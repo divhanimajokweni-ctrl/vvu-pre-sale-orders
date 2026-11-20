@@ -1,0 +1,3348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="aurora">
+  <meta name="theme-color" content="#0c1214">
+  <title>Gqeberha Digital Twin · Extrusion · Surveillance · Generative Twin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+      --outline: #38515c;
+      --outline-variant: #213138;
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --viewport-gradient: radial-gradient(circle at 50% 35%, #162328 0%, #0b1012 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+      --coral-tint: color-mix(in srgb, var(--data-4) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+      --scrim-bg: color-mix(in srgb, var(--background) 86%, transparent);
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+      --body-size: 0.9375rem;
+      --label-size: 0.75rem;
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --dur-micro: 120ms;
+      --scene-sky: #0b1114;
+      --scene-fog: #0d1417;
+      --scene-terrain-low: #122126;
+      --scene-terrain-mid: #1a3136;
+      --scene-terrain-high: #274445;
+      --scene-grid: #273d45;
+      --scene-edge: #7ad8e6;
+      --scene-selected: #87d69b;
+      --scene-hover: #e8b954;
+      --scene-geofence: #63c7d6;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+    header { position: static !important; }
+    button, input, select, textarea { font-family: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    /* ── Shell ── */
+    .app-shell {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: var(--space-sm) var(--space-sm) calc(var(--space-lg) + env(safe-area-inset-bottom));
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* ── Header with view nav ── */
+    .top-header {
+      display: grid;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+    .header-copy { display: grid; gap: 2px; }
+    .title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: clamp(1.0625rem, 0.98rem + 1vw, 1.9rem);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.12;
+      text-wrap: balance;
+    }
+    .title-divider { color: var(--outline); font-weight: 400; }
+    .subtitle {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* View tab navigation */
+    .view-nav {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: 4px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(8px);
+    }
+    .view-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+    .view-tab:hover { color: var(--on-surface); }
+    .view-tab.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+    .view-tab i { width: 14px; height: 14px; }
+
+    .header-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .btn:hover { background: var(--surface-container-high); border-color: var(--primary); }
+    .btn-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
+    .btn-primary:hover { background: var(--on-primary-container); border-color: var(--on-primary-container); }
+    .btn-compact { min-height: 40px; padding: 0 var(--space-xs); font-size: 0.625rem; }
+    .btn-label { display: none; }
+    .btn.is-active { background: var(--primary-container); color: var(--on-primary-container); border-color: var(--primary); }
+
+    /* ── Panels ── */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--hairline);
+    }
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .panel-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Map view workspace ── */
+    .workspace-grid {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .workspace-grid > * { min-width: 0; }
+    .control-rail, .viewport-column { display: contents; }
+    #panel-locations { order: 1; }
+    .kpi-grid { order: 2; }
+    .viewer-panel { order: 3; }
+    #panel-camera { order: 4; }
+    #panel-extrusion { order: 5; }
+    #panel-layers { order: 6; }
+    .inspector-grid { order: 7; }
+    .source-note { order: 8; }
+
+    /* ── City list ── */
+    .city-list {
+      display: flex;
+      gap: var(--space-xs);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x proximity;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .city-list::-webkit-scrollbar { display: none; }
+    .city-btn {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-xs);
+      align-items: center;
+      text-align: left;
+      min-height: 52px;
+      width: 190px;
+      scroll-snap-align: start;
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .city-btn:hover { background: var(--surface-container-high); border-color: var(--outline); }
+    .city-btn.is-active { background: var(--primary-container); border-color: var(--primary); }
+    .city-name { font-family: var(--font-headline); font-weight: 600; font-size: 0.8125rem; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .city-meta { font-family: var(--font-label); font-size: 0.625rem; color: var(--on-surface-variant); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .city-count { font-family: var(--font-label); font-size: 0.625rem; color: var(--tertiary); background: var(--sage-tint); border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent); border-radius: var(--rounded); padding: 2px 5px; font-variant-numeric: tabular-nums; }
+
+    /* ── Locator ── */
+    .locator-box { display: none; background: var(--background); border: var(--hairline); border-radius: var(--rounded); padding: var(--space-sm); gap: var(--space-xs); }
+    #sa-locator-svg { width: 100%; height: 156px; min-height: 156px; display: block; }
+    .locator-caption { font-family: var(--font-label); font-size: 0.625rem; color: var(--on-surface-variant); display: flex; justify-content: space-between; gap: var(--space-sm); }
+
+    /* ── Controls ── */
+    .control-group { display: grid; gap: 2px; }
+    .control-header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); }
+    .control-label { font-family: var(--font-label); font-size: 0.6875rem; color: var(--on-surface-variant); text-transform: uppercase; letter-spacing: var(--label-tracking); }
+    .control-val { font-family: var(--font-label); font-size: 0.6875rem; color: var(--primary); font-variant-numeric: tabular-nums; }
+    .well { background: var(--background); border: var(--hairline); border-radius: var(--rounded); padding: var(--space-sm) var(--space-md); display: grid; gap: var(--space-sm); }
+
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 8px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-high);
+      cursor: pointer; margin: 6px 0; touch-action: pan-y;
+    }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: var(--rounded-full); background: var(--primary); border: 2px solid var(--on-primary); cursor: pointer; }
+    input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: var(--rounded-full); background: var(--primary); border: 2px solid var(--on-primary); cursor: pointer; }
+
+    .preset-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+    .seg-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); }
+
+    /* ── Layer toggles ── */
+    .toggle-list { display: grid; gap: var(--space-xs); }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm);
+      min-height: 52px; padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded); background: var(--background);
+      border: var(--hairline); cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    .toggle-row:hover { border-color: var(--outline); }
+    .toggle-text { display: flex; align-items: center; gap: var(--space-sm); font-size: 0.8125rem; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+    .swatch-cyan { background: var(--data-1); }
+    .swatch-sage { background: var(--data-2); }
+    .swatch-amber { background: var(--data-3); }
+    .swatch-coral { background: var(--data-4); }
+    .swatch-slate { background: var(--secondary); }
+    .toggle-input { width: 22px; height: 22px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+
+    /* ── KPI ── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+    .kpi-tile { background: var(--panel-gradient); border: var(--hairline); border-radius: var(--rounded-lg); padding: 0.625rem 0.75rem; display: grid; gap: 2px; min-width: 0; }
+    .metric-value { font-family: var(--font-headline); font-size: clamp(0.9375rem, 0.88rem + 0.5vw, 1.375rem); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: var(--heading-tracking); line-height: 1.2; overflow-wrap: anywhere; }
+    .metric-delta { font-family: var(--font-label); font-size: 0.625rem; color: var(--tertiary); font-variant-numeric: tabular-nums; }
+    .metric-sub { font-family: var(--font-label); font-size: 0.625rem; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+    .kpi-tile .data-label { font-size: 0.625rem; }
+
+    /* ── Viewer ── */
+    .viewer-panel { background: var(--panel-gradient); border: var(--hairline); border-radius: var(--rounded-lg); overflow: hidden; display: grid; }
+    .viewer-stage { position: relative; width: 100%; height: clamp(340px, 54dvh, 520px); background: var(--viewport-gradient); overflow: hidden; touch-action: none; }
+    #gl-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    #gl-canvas:active { cursor: grabbing; }
+
+    .hud-top-left { position: absolute; top: var(--space-sm); left: var(--space-sm); display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; max-width: calc(100% - 76px); }
+    .hud-chip { background: var(--scrim-bg); border: var(--hairline); border-radius: var(--rounded); padding: 3px 6px; font-family: var(--font-label); font-size: 0.5625rem; letter-spacing: 0.04em; color: var(--on-surface); backdrop-filter: blur(6px); display: inline-flex; align-items: center; gap: 4px; pointer-events: auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hud-chip-sage { border-color: color-mix(in srgb, var(--tertiary) 40%, transparent); color: var(--tertiary); }
+    #chip-precinct-tag { display: none; }
+
+    .compass-btn { position: absolute; top: var(--space-sm); right: var(--space-sm); width: 46px; height: 46px; border-radius: var(--rounded-full); background: var(--scrim-bg); border: var(--hairline-strong); color: var(--on-surface); display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(6px); transition: border-color var(--dur-micro) var(--ease-out); }
+    .compass-btn:hover { border-color: var(--primary); }
+    .compass-dial { width: 30px; height: 30px; transition: transform 80ms linear; }
+
+    .hud-bottom-left { display: none; }
+    .ramp-bar { height: 8px; border-radius: var(--rounded-full); background: linear-gradient(90deg, var(--secondary) 0%, var(--data-1) 35%, var(--data-2) 65%, var(--data-3) 85%, var(--data-4) 100%); }
+    .ramp-labels { display: flex; justify-content: space-between; font-family: var(--font-label); font-size: 0.625rem; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; gap: var(--space-sm); }
+
+    .hud-bottom-right { position: absolute; bottom: var(--space-sm); right: var(--space-sm); display: flex; flex-direction: column; gap: 6px; }
+    .nav-icon-btn { width: 44px; height: 44px; border-radius: var(--rounded); background: var(--scrim-bg); border: var(--hairline-strong); color: var(--on-surface); display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(6px); font-family: var(--font-label); font-size: 1rem; font-weight: 600; -webkit-user-select: none; user-select: none; }
+    .nav-icon-btn:hover, .nav-icon-btn:active { border-color: var(--primary); color: var(--primary); }
+
+    .pin-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .pin-tag { position: absolute; transform: translate(-50%, -100%); background: var(--scrim-bg); border: var(--hairline); border-radius: var(--rounded); padding: 2px 6px; font-family: var(--font-label); font-size: 0.5625rem; color: var(--on-surface); white-space: nowrap; pointer-events: auto; cursor: pointer; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+    .pin-tag.is-selected { border-color: var(--tertiary); color: var(--tertiary); }
+
+    .hover-tooltip { position: absolute; z-index: 20; pointer-events: none; background: var(--surface-container-high); border: 1px solid var(--primary); border-radius: var(--rounded); padding: var(--space-sm); min-width: 190px; max-width: min(270px, calc(100% - 24px)); display: none; gap: 2px; box-shadow: 0 8px 24px color-mix(in srgb, var(--background) 75%, transparent); }
+    .hover-tooltip.is-visible { display: grid; }
+    .tt-title { font-family: var(--font-headline); font-weight: 600; font-size: 0.8125rem; }
+    .tt-row { display: flex; justify-content: space-between; gap: var(--space-md); font-family: var(--font-label); font-size: 0.625rem; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+    .tt-val { color: var(--primary); }
+
+    .stage-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); background: var(--surface-container-low); border-top: var(--hairline); font-family: var(--font-label); font-size: 0.625rem; color: var(--on-surface-variant); }
+    .status-msg { color: var(--tertiary); }
+    .status-msg.is-error { color: var(--error); }
+    .hint-desktop { display: none; }
+
+    /* ── Inspector ── */
+    .inspector-grid { display: grid; gap: var(--space-sm); }
+    .inspector-grid > * { min-width: 0; }
+    .attr-table { width: 100%; border-collapse: collapse; }
+    .attr-table th, .attr-table td { padding: 6px 0; border-bottom: var(--hairline); text-align: left; }
+    .attr-table th { font-family: var(--font-label); font-size: 0.625rem; text-transform: uppercase; letter-spacing: var(--label-tracking); color: var(--on-surface-variant); font-weight: 500; width: 44%; }
+    .attr-table td { font-family: var(--font-label); font-size: 0.6875rem; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .code-well { background: var(--background); border: var(--hairline); border-radius: var(--rounded); padding: var(--space-sm); font-family: var(--font-label); font-size: 0.625rem; color: var(--on-primary-container); overflow: auto; margin: 0; max-height: 200px; line-height: 1.55; white-space: pre; -webkit-overflow-scrolling: touch; }
+    .empty-inspector { padding: var(--space-sm); background: var(--background); border: var(--hairline); border-radius: var(--rounded); color: var(--on-surface-variant); font-size: 0.8125rem; display: grid; gap: var(--space-xs); }
+
+    .source-note { font-family: var(--font-label); font-size: 0.625rem; line-height: 1.5; color: var(--on-surface-variant); border-top: var(--hairline); padding-top: var(--space-sm); display: grid; gap: var(--space-xs); }
+
+    /* ═════════════════════════════════════════════════════════════
+       VIEW PANES
+    ═════════════════════════════════════════════════════════════ */
+    .view-pane { display: none; }
+    .view-pane.is-active { display: grid; gap: var(--space-sm); }
+
+    /* ═════════════════════════════════════════════════════════════
+       SURVEILLANCE VIEW
+    ═════════════════════════════════════════════════════════════ */
+    .surv-layout { display: grid; gap: var(--space-sm); }
+    .surv-sidebar { display: grid; gap: var(--space-sm); }
+    .surv-main { display: grid; gap: var(--space-sm); min-width: 0; }
+
+    .stream-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .stream-tile {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #0a0f11;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    .stream-tile:hover { border-color: var(--primary); }
+    .stream-tile.is-active { border-color: var(--tertiary); box-shadow: 0 0 0 1px var(--tertiary); }
+    .stream-tile canvas { display: block; width: 100%; height: 100%; }
+    .stream-tile-hud {
+      position: absolute; inset: 0;
+      pointer-events: none;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: 0.5625rem;
+      letter-spacing: 0.04em;
+    }
+    .stream-tile-hud .hud-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .stream-id {
+      background: var(--scrim-bg);
+      border: var(--hairline);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: var(--on-surface);
+      max-width: 70%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .stream-status {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--scrim-bg);
+      border: var(--hairline);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: var(--tertiary);
+    }
+    .stream-status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--tertiary); animation: pulse 1.6s ease-in-out infinite; }
+    .stream-status.is-offline { color: var(--error); }
+    .stream-status.is-offline .dot { background: var(--error); animation: none; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .stream-meta {
+      background: var(--scrim-bg);
+      border: var(--hairline);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: var(--on-surface-variant);
+    }
+    .stream-det {
+      display: inline-block;
+      background: var(--error-tint);
+      border: 1px solid color-mix(in srgb, var(--error) 50%, transparent);
+      color: var(--error);
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .stream-det.is-snipped {
+      background: var(--surface-container-high);
+      border-color: var(--outline-variant);
+      color: var(--on-surface-variant);
+      font-weight: 400;
+    }
+
+    .expander-btn {
+      position: absolute;
+      top: 6px; right: 6px;
+      width: 26px; height: 26px;
+      border-radius: var(--rounded);
+      background: var(--scrim-bg);
+      border: var(--hairline-strong);
+      color: var(--on-surface);
+      display: grid; place-items: center;
+      cursor: pointer;
+      z-index: 2;
+      pointer-events: auto;
+    }
+    .expander-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* Event log */
+    .event-log { display: grid; gap: var(--space-xs); max-height: 300px; overflow-y: auto; }
+    .event-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-sm);
+      align-items: center;
+      padding: var(--space-sm);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+    }
+    .event-row.is-snipped { opacity: 0.55; }
+    .event-row.is-alarm { border-color: color-mix(in srgb, var(--error) 50%, transparent); }
+    .event-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tertiary); }
+    .event-row.is-alarm .event-dot { background: var(--error); }
+    .event-row.is-snipped .event-dot { background: var(--secondary); }
+    .event-body { min-width: 0; display: grid; gap: 2px; }
+    .event-title { font-family: var(--font-headline); font-weight: 600; font-size: 0.75rem; color: var(--on-surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .event-sub { font-size: 0.5625rem; color: var(--on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .event-conf { font-variant-numeric: tabular-nums; text-align: right; color: var(--primary); }
+    .event-conf.is-snipped { color: var(--on-surface-variant); }
+    .event-conf.is-alarm { color: var(--error); }
+
+    .surv-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); }
+    .surv-stat { background: var(--background); border: var(--hairline); border-radius: var(--rounded); padding: var(--space-sm); display: grid; gap: 2px; }
+    .surv-stat .metric-value { font-size: 1rem; }
+
+    /* ═════════════════════════════════════════════════════════════
+       DIGITAL TWIN VIEW
+    ═════════════════════════════════════════════════════════════ */
+    .twin-hero {
+      background: linear-gradient(140deg, color-mix(in srgb, var(--primary) 12%, var(--panel-gradient)) 0%, var(--panel-gradient) 100%);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .twin-hero h2 {
+      font-family: var(--font-headline);
+      font-size: clamp(1.125rem, 1rem + 1vw, 1.6rem);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      margin: 0;
+      text-wrap: balance;
+    }
+    .twin-narrative {
+      font-size: 0.9375rem;
+      line-height: 1.7;
+      color: var(--on-surface);
+      max-width: 72ch;
+    }
+    .twin-narrative strong { color: var(--primary); font-weight: 600; }
+    .twin-narrative em { color: var(--tertiary); font-style: normal; font-weight: 500; }
+
+    .twin-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+    .twin-stat { background: var(--background); border: var(--hairline); border-radius: var(--rounded); padding: var(--space-sm) var(--space-md); display: grid; gap: 2px; }
+    .twin-stat .metric-value { font-size: 1rem; }
+
+    .insight-list { display: grid; gap: var(--space-sm); }
+    .insight-card {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .insight-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-sm); }
+    .insight-head h3 {
+      font-family: var(--font-headline);
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0;
+      letter-spacing: var(--heading-tracking);
+    }
+    .insight-badge {
+      font-family: var(--font-label);
+      font-size: 0.5625rem;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      padding: 2px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--outline);
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+    }
+    .insight-badge.is-fused { border-color: var(--tertiary); color: var(--tertiary); background: var(--sage-tint); }
+    .insight-badge.is-anomaly { border-color: var(--error); color: var(--error); background: var(--error-tint); }
+    .insight-body {
+      font-size: 0.875rem;
+      line-height: 1.65;
+      color: var(--on-surface-variant);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .insight-body strong { color: var(--on-surface); font-weight: 600; }
+    .insight-body em { color: var(--primary); font-style: normal; }
+    .insight-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.5625rem;
+      color: var(--on-surface-variant);
+      padding-top: var(--space-sm);
+      border-top: var(--hairline);
+    }
+    .merkle-tag {
+      font-family: var(--font-label);
+      font-size: 0.5625rem;
+      color: var(--primary);
+      background: var(--cyan-tint);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+      border-radius: 3px;
+      padding: 1px 5px;
+      letter-spacing: 0.03em;
+    }
+
+    /* ═════════════════════════════════════════════════════════════
+       IMMERSIVE FULL-SCREEN OVERLAY
+    ═════════════════════════════════════════════════════════════ */
+    .immersive-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: #040708;
+      display: none;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+    .immersive-overlay.is-open { display: grid; }
+    .immersive-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: linear-gradient(180deg, rgba(4,7,8,0.95), rgba(4,7,8,0.55));
+      backdrop-filter: blur(8px);
+      border-bottom: var(--hairline);
+    }
+    .immersive-title {
+      display: grid;
+      gap: 1px;
+      min-width: 0;
+    }
+    .immersive-title h2 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .immersive-title p {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: 0.5625rem;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .immersive-actions { display: flex; gap: var(--space-xs); flex-shrink: 0; }
+    .immersive-stage {
+      position: relative;
+      background: #05090a;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+    .immersive-stage canvas { display: block; width: 100%; height: 100%; }
+    .immersive-hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      padding: var(--space-md);
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: var(--space-sm);
+    }
+    .immersive-hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .immersive-rec {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--scrim-bg);
+      border: 1px solid color-mix(in srgb, var(--error) 50%, transparent);
+      border-radius: var(--rounded);
+      padding: 4px 8px;
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+      color: var(--error);
+      letter-spacing: 0.08em;
+    }
+    .immersive-rec .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--error);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    .immersive-det {
+      background: var(--scrim-bg);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: 6px 10px;
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+      color: var(--on-surface);
+      display: grid;
+      gap: 2px;
+      min-width: 180px;
+      max-width: 260px;
+      backdrop-filter: blur(6px);
+    }
+    .immersive-det .row { display: flex; justify-content: space-between; gap: var(--space-sm); }
+    .immersive-det .val { color: var(--primary); font-variant-numeric: tabular-nums; }
+    .immersive-det .val.is-snipped { color: var(--on-surface-variant); }
+    .immersive-hud-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .immersive-pill {
+      background: var(--scrim-bg);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 3px 8px;
+      font-family: var(--font-label);
+      font-size: 0.5625rem;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(6px);
+    }
+    .immersive-pill strong { color: var(--on-surface); font-weight: 500; }
+    .immersive-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: linear-gradient(0deg, rgba(4,7,8,0.95), rgba(4,7,8,0.55));
+      backdrop-filter: blur(8px);
+      border-top: var(--hairline);
+    }
+    .immersive-foot-hint {
+      font-family: var(--font-label);
+      font-size: 0.5625rem;
+      color: var(--on-surface-variant);
+      letter-spacing: 0.04em;
+    }
+
+    /* ═════════════════════════════════════════════════════════════
+       BREAKPOINTS
+    ═════════════════════════════════════════════════════════════ */
+    @media (min-width: 640px) {
+      .app-shell { padding: var(--space-md) var(--space-md) var(--space-xl); gap: var(--space-md); }
+      .top-header { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+      .view-nav { position: static; grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 480px; }
+      .header-actions { display: flex; justify-content: flex-end; gap: var(--space-xs); }
+      .btn { min-height: 44px; padding: 0 var(--space-md); font-size: var(--label-size); }
+      .btn-label { display: inline; }
+      .btn-compact { min-height: 40px; padding: 0 var(--space-sm); }
+
+      .locator-box { display: grid; }
+      .city-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); overflow: visible; scroll-snap-type: none; }
+      .city-btn { width: auto; }
+      .city-name { font-size: 0.875rem; }
+      .city-meta { font-size: 0.6875rem; }
+      .city-count { font-size: 0.6875rem; }
+
+      .viewer-stage { height: clamp(420px, 58dvh, 640px); }
+      .hud-chip { font-size: 0.625rem; padding: 3px 8px; }
+      #chip-precinct-tag { display: inline-flex; }
+      .inspector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+
+      .stream-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .surv-layout { grid-template-columns: 280px minmax(0, 1fr); align-items: start; }
+      .surv-sidebar { position: sticky; top: var(--space-md); }
+      .twin-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    @media (min-width: 1024px) {
+      .app-shell { padding: var(--space-md) var(--space-lg) var(--space-xl); gap: var(--space-md); }
+
+      .workspace-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: var(--space-md); align-items: start; }
+      .control-rail { display: grid; gap: var(--space-md); align-content: start; position: sticky; top: var(--space-md); max-height: calc(100dvh - var(--space-lg)); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--outline) transparent; }
+      .viewport-column { display: grid; gap: var(--space-md); }
+
+      #panel-locations, .kpi-grid, .viewer-panel, #panel-camera, #panel-extrusion, #panel-layers, .inspector-grid, .source-note { order: 0; }
+
+      .panel { padding: var(--space-md); gap: var(--space-md); }
+      .title { font-size: clamp(1.55rem, 1.25rem + 1vw, 2.05rem); }
+      .subtitle { font-size: var(--body-size); -webkit-line-clamp: initial; }
+      .viewer-stage { height: clamp(540px, 66vh, 740px); }
+      .hud-bottom-left { display: grid; position: absolute; bottom: var(--space-md); left: var(--space-md); background: var(--scrim-bg); border: var(--hairline); border-radius: var(--rounded); padding: var(--space-sm) var(--space-md); backdrop-filter: blur(6px); gap: var(--space-xs); pointer-events: none; max-width: 280px; }
+      .hint-desktop { display: inline; }
+      .hint-mobile { display: none; }
+      .code-well { max-height: 250px; font-size: var(--label-size); }
+      .source-note { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-md); }
+      .metric-value { font-size: clamp(1.15rem, 1.05rem + 0.4vw, 1.375rem); }
+
+      .stream-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); }
+      .surv-layout { grid-template-columns: 320px minmax(0, 1fr); gap: var(--space-md); }
+      .twin-hero { padding: var(--space-xl); }
+    }
+
+    @media (min-width: 1280px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); }
+      .kpi-tile { padding: var(--space-md); }
+      .metric-delta, .metric-sub, .kpi-tile .data-label { font-size: var(--label-size); }
+      .stream-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="header-copy">
+        <h1 class="title">Gqeberha Digital Twin <span class="title-divider">·</span> Extrusion · Surveillance · Generative Surface</h1>
+        <p class="subtitle">
+          Mobile-first 3D extrusion viewer fused with live Lynx CCTV streams and a generative digital twin page synthesised from census, surveillance footage, and ambient audio.
+        </p>
+      </div>
+      <nav class="view-nav" aria-label="View">
+        <button type="button" class="view-tab is-active" data-view="map" aria-pressed="true">
+          <i data-lucide="map" aria-hidden="true"></i><span>Map</span>
+        </button>
+        <button type="button" class="view-tab" data-view="surveillance" aria-pressed="false">
+          <i data-lucide="video" aria-hidden="true"></i><span>Surveillance</span>
+        </button>
+        <button type="button" class="view-tab" data-view="twin" aria-pressed="false">
+          <i data-lucide="sparkles" aria-hidden="true"></i><span>Twin</span>
+        </button>
+      </nav>
+      <div class="header-actions">
+        <input type="file" id="geojson-upload" class="sr-only" accept=".geojson,.json">
+        <button type="button" class="btn" id="btn-upload-geojson" aria-label="Load a GeoJSON file">
+          <i data-lucide="upload" aria-hidden="true" width="16" height="16"></i>
+          <span class="btn-label">Load</span>
+        </button>
+        <button type="button" class="btn" id="btn-export-geojson" aria-label="Export current dataset as GeoJSON">
+          <i data-lucide="download" aria-hidden="true" width="16" height="16"></i>
+          <span class="btn-label">Export</span>
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-reset-view" aria-label="Reset camera to default view">
+          <i data-lucide="rotate-ccw" aria-hidden="true" width="16" height="16"></i>
+          <span class="btn-label">Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ═════════════════════════════════════════════════════════
+         VIEW: MAP
+    ═════════════════════════════════════════════════════════ -->
+    <div class="workspace-grid view-pane is-active" id="view-map">
+      <!-- ── Control rail ── -->
+      <aside class="control-rail" aria-label="3D Viewer Controls">
+        <section class="panel" id="panel-locations" aria-labelledby="heading-locations">
+          <div class="panel-head">
+            <h2 class="data-label" id="heading-locations">South African Urban Precincts</h2>
+            <span class="panel-badge" id="badge-city-count">5 Cities</span>
+          </div>
+          <div class="city-list" id="city-list"></div>
+          <div class="locator-box">
+            <svg id="sa-locator-svg" viewBox="0 0 300 160" role="img" aria-label="South Africa regional locator map"></svg>
+            <div class="locator-caption">
+              <span>Natural Earth 50m</span>
+              <span id="locator-coords">25.6192° E, 33.9581° S</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-camera" aria-labelledby="heading-camera">
+          <div class="panel-head">
+            <h2 class="data-label" id="heading-camera">3D Camera Tilt &amp; Bearing</h2>
+            <span class="panel-badge" id="badge-camera-mode">Orbit Ready</span>
+          </div>
+          <div class="well">
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="slider-pitch">Camera Tilt (Pitch)</label>
+                <span class="control-val" id="val-pitch">52°</span>
+              </div>
+              <input type="range" id="slider-pitch" min="0" max="75" step="1" value="52">
+            </div>
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="slider-bearing">Compass Bearing</label>
+                <span class="control-val" id="val-bearing">328°</span>
+              </div>
+              <input type="range" id="slider-bearing" min="0" max="359" step="1" value="328">
+            </div>
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="slider-zoom">Zoom Level</label>
+                <span class="control-val" id="val-zoom">15.8</span>
+              </div>
+              <input type="range" id="slider-zoom" min="13.8" max="17.6" step="0.1" value="15.8">
+            </div>
+          </div>
+          <div class="preset-row">
+            <button type="button" class="btn btn-compact" id="btn-cam-top">Top-Down 0°</button>
+            <button type="button" class="btn btn-compact" id="btn-cam-iso">Isometric 48°</button>
+            <button type="button" class="btn btn-compact" id="btn-cam-canyon">Canyon 70°</button>
+            <button type="button" class="btn btn-compact" id="btn-cam-orbit">Auto-Orbit</button>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-extrusion" aria-labelledby="heading-extrusion">
+          <div class="panel-head">
+            <h2 class="data-label" id="heading-extrusion">Extrusion &amp; Terrain</h2>
+            <span class="panel-badge" id="badge-visible-bldgs">0 / 0</span>
+          </div>
+          <div class="well">
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="slider-extrude">Height Extrusion Scale</label>
+                <span class="control-val" id="val-extrude">1.0×</span>
+              </div>
+              <input type="range" id="slider-extrude" min="0.2" max="3.0" step="0.1" value="1.0">
+            </div>
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="slider-min-height">Min Height Filter</label>
+                <span class="control-val" id="val-min-height">0 m</span>
+              </div>
+              <input type="range" id="slider-min-height" min="0" max="120" step="2" value="0">
+            </div>
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="slider-terrain">Terrain Exaggeration (DTM)</label>
+                <span class="control-val" id="val-terrain">1.2×</span>
+              </div>
+              <input type="range" id="slider-terrain" min="0" max="3.0" step="0.1" value="1.2">
+            </div>
+          </div>
+          <div class="control-group">
+            <span class="control-label">Extrusion Color Mapping</span>
+            <div class="seg-row" role="group" aria-label="Color Mode">
+              <button type="button" class="btn btn-compact is-active" data-colormode="height">Height</button>
+              <button type="button" class="btn btn-compact" data-colormode="landuse">Land Use</button>
+              <button type="button" class="btn btn-compact" data-colormode="epistemic">Source</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-layers" aria-labelledby="heading-layers">
+          <div class="panel-head">
+            <h2 class="data-label" id="heading-layers">Spatial Layer Toggles</h2>
+            <span class="panel-badge">6 Layers</span>
+          </div>
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <span class="toggle-text"><span class="swatch swatch-cyan"></span>3D Building Extrusions</span>
+              <input type="checkbox" class="toggle-input" id="toggle-buildings" checked>
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-text"><span class="swatch swatch-slate"></span>Crisp Vector Outlines</span>
+              <input type="checkbox" class="toggle-input" id="toggle-edges" checked>
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-text"><span class="swatch swatch-sage"></span>DTM Terrain Surface</span>
+              <input type="checkbox" class="toggle-input" id="toggle-terrain" checked>
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-text"><span class="swatch swatch-amber"></span>Coordinate &amp; Elevation Grid</span>
+              <input type="checkbox" class="toggle-input" id="toggle-grid" checked>
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-text"><span class="swatch swatch-coral"></span>Campus &amp; Landmark Pins</span>
+              <input type="checkbox" class="toggle-input" id="toggle-pins" checked>
+            </label>
+            <label class="toggle-row">
+              <span class="toggle-text"><span class="swatch swatch-cyan"></span>Precinct Geofence Bounds</span>
+              <input type="checkbox" class="toggle-input" id="toggle-geofence" checked>
+            </label>
+          </div>
+        </section>
+      </aside>
+
+      <!-- ── Main viewport column ── -->
+      <main class="viewport-column">
+        <section class="kpi-grid" aria-label="Active Precinct Telemetry">
+          <div class="kpi-tile">
+            <span class="data-label">Active Precinct</span>
+            <div class="metric-value" id="kpi-city">Bird Street Campus</div>
+            <div class="metric-sub" id="kpi-coords">25.6192° E, 33.9581° S</div>
+          </div>
+          <div class="kpi-tile">
+            <span class="data-label">Rendered Footprints</span>
+            <div class="metric-value" id="kpi-buildings">28 / 28</div>
+            <div class="metric-delta" id="kpi-max-height">Max extruded: 44.0 m</div>
+          </div>
+          <div class="kpi-tile">
+            <span class="data-label">Camera Orientation</span>
+            <div class="metric-value" id="kpi-camera">52° · 328°</div>
+            <div class="metric-sub" id="kpi-zoom">Zoom 15.8 · ENU Local</div>
+          </div>
+          <div class="kpi-tile">
+            <span class="data-label">DTM Terrain Datum</span>
+            <div class="metric-value" id="kpi-terrain">6–78 m ASL</div>
+            <div class="metric-delta" id="kpi-terrain-scale">Exaggeration: 1.2×</div>
+          </div>
+        </section>
+
+        <section class="viewer-panel" aria-label="3D Map Viewport">
+          <div class="viewer-stage" id="viewer-stage">
+            <canvas id="gl-canvas"></canvas>
+
+            <div class="hud-top-left">
+              <span class="hud-chip hud-chip-sage" id="chip-data-source">PARAMETRIC GEOJSON FIXTURE · WGS84</span>
+              <span class="hud-chip" id="chip-precinct-tag">Gqeberha Central · Escarpment DTM</span>
+            </div>
+
+            <button type="button" class="compass-btn" id="btn-compass-north" title="Reset bearing to North (0°)" aria-label="Reset compass bearing to North">
+              <svg class="compass-dial" id="compass-dial" viewBox="0 0 36 36" aria-hidden="true">
+                <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="1" opacity="0.4"></circle>
+                <polygon points="18,4 22,18 18,15 14,18" fill="var(--primary)"></polygon>
+                <polygon points="18,32 22,18 18,21 14,18" fill="var(--secondary)"></polygon>
+                <text x="18" y="13" text-anchor="middle" font-size="6" font-family="Geist Mono, monospace" fill="var(--on-primary)">N</text>
+              </svg>
+            </button>
+
+            <div class="pin-layer" id="pin-layer" aria-hidden="true"></div>
+
+            <div class="hud-bottom-left" id="legend-box">
+              <span class="data-label" id="legend-title">Extrusion Height Ramp (m)</span>
+              <div class="ramp-bar" id="legend-ramp"></div>
+              <div class="ramp-labels" id="legend-labels">
+                <span>0 m</span>
+                <span>25 m</span>
+                <span>60 m</span>
+                <span>120 m+</span>
+              </div>
+            </div>
+
+            <div class="hud-bottom-right">
+              <button type="button" class="nav-icon-btn" id="btn-zoom-in" aria-label="Zoom in">+</button>
+              <button type="button" class="nav-icon-btn" id="btn-zoom-out" aria-label="Zoom out">−</button>
+              <button type="button" class="nav-icon-btn" id="btn-tilt-up" aria-label="Increase camera tilt" title="Tilt up (+10°)">⏶</button>
+              <button type="button" class="nav-icon-btn" id="btn-tilt-down" aria-label="Decrease camera tilt" title="Tilt down (-10°)">⏷</button>
+            </div>
+
+            <div class="hover-tooltip" id="hover-tooltip" role="status">
+              <div class="tt-title" id="tt-title">Building</div>
+              <div class="tt-row"><span>Height (Extruded)</span><span class="tt-val" id="tt-height">0 m</span></div>
+              <div class="tt-row"><span>Levels / Base</span><span class="tt-val" id="tt-levels">1 lvl · 0 m</span></div>
+              <div class="tt-row"><span>Terrain DTM</span><span class="tt-val" id="tt-dtm">0 m ASL</span></div>
+              <div class="tt-row"><span>OSM / Feature ID</span><span class="tt-val" id="tt-id">—</span></div>
+            </div>
+          </div>
+
+          <div class="stage-footer">
+            <span class="stage-hint">
+              <span class="hint-desktop">Drag: Orbit Tilt &amp; Bearing · Shift+Drag / Right-Drag: Pan · Scroll: Zoom · Click Building: Inspect</span>
+              <span class="hint-mobile">Drag to orbit · Pinch to zoom · Tap to inspect</span>
+            </span>
+            <span class="status-msg" id="status-msg">Ready · 28 extruded footprints active</span>
+          </div>
+        </section>
+
+        <section class="inspector-grid" aria-label="Feature Inspection and GeoJSON Schema">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="data-label">Selected Feature Inspector</h2>
+              <span class="panel-badge" id="inspector-badge">None Selected</span>
+            </div>
+            <div id="inspector-body">
+              <div class="empty-inspector">
+                <strong>No building selected</strong>
+                <span>Tap any 3D extruded building in the viewport or select a landmark pin to inspect its Lidar DTM/DSM elevation, storey levels, and WGS84 footprint metadata.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="data-label">GeoJSON Feature</h2>
+              <span class="panel-badge" id="geojson-badge">WGS84 · EPSG:4326</span>
+            </div>
+            <pre class="code-well" id="geojson-preview"></pre>
+          </div>
+        </section>
+
+        <footer class="source-note">
+          <span>
+            Sources: Bird Street Campus &amp; Gqeberha Geofence from VVU Free City Digital Twin; GeoJSON extrusion schema (`height`, `min_height`, `building:levels`, `osm_id`) and DTM/DSM Lidar workflow from OpenFreeMap / QGIS Zonal Statistics; regional coastline from Natural Earth 50m TopoJSON.
+          </span>
+          <span>WebGL ENU Projection · Zero external tile servers</span>
+        </footer>
+      </main>
+    </div>
+
+    <!-- ═════════════════════════════════════════════════════════
+         VIEW: SURVEILLANCE
+    ═════════════════════════════════════════════════════════ -->
+    <div class="view-pane" id="view-surveillance">
+      <div class="surv-layout">
+        <aside class="surv-sidebar">
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="data-label">Lynx CCTV Streams</h2>
+              <span class="panel-badge" id="surv-stream-count">0 streams</span>
+            </div>
+            <div class="surv-stats">
+              <div class="surv-stat">
+                <span class="data-label">Online</span>
+                <span class="metric-value" id="surv-online">0</span>
+              </div>
+              <div class="surv-stat">
+                <span class="data-label">Alarms</span>
+                <span class="metric-value" id="surv-alarms">0</span>
+              </div>
+              <div class="surv-stat">
+                <span class="data-label">Snipped</span>
+                <span class="metric-value" id="surv-snipped">0</span>
+              </div>
+            </div>
+            <div class="well">
+              <div class="control-group">
+                <div class="control-header">
+                  <label class="control-label" for="slider-conf">Detection Confidence Threshold</label>
+                  <span class="control-val" id="val-conf">35%</span>
+                </div>
+                <input type="range" id="slider-conf" min="10" max="90" step="1" value="35">
+              </div>
+              <p class="control-label" style="margin:0; line-height:1.5; text-transform:none; letter-spacing:0; color: var(--on-surface-variant);">
+                Detections below the threshold are <strong style="color:var(--primary);">snipped</strong> (no alert, no snapshot). Crossings above threshold raise a signed event with Merkle root hash.
+              </p>
+            </div>
+            <div class="preset-row">
+              <input type="file" id="stream-import" class="sr-only" accept=".json,application/json">
+              <button type="button" class="btn btn-compact" id="btn-stream-import">Import Lynx</button>
+              <button type="button" class="btn btn-compact" id="btn-stream-export">Export Lynx</button>
+              <button type="button" class="btn btn-compact" id="btn-stream-sample">Load Sample</button>
+              <button type="button" class="btn btn-compact" id="btn-stream-clear">Clear All</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="data-label">Edge Agents (Kilo)</h2>
+              <span class="panel-badge" id="edge-status">2 online</span>
+            </div>
+            <div class="toggle-list">
+              <div class="toggle-row">
+                <span class="toggle-text"><span class="swatch swatch-cyan"></span>edge-trainer-1 · Jetson Orin</span>
+                <span class="merkle-tag" id="edge1-fps">30 fps</span>
+              </div>
+              <div class="toggle-row">
+                <span class="toggle-text"><span class="swatch swatch-cyan"></span>edge-trainer-2 · Jetson Orin</span>
+                <span class="merkle-tag" id="edge2-fps">28 fps</span>
+              </div>
+              <div class="toggle-row">
+                <span class="toggle-text"><span class="swatch swatch-amber"></span>Merkle Mountain Tree</span>
+                <span class="merkle-tag" id="mmt-status">verified</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="data-label">Immersive View</h2>
+            </div>
+            <p class="control-label" style="margin:0; text-transform:none; letter-spacing:0; line-height:1.55; color:var(--on-surface-variant);">
+              Full-screen, distraction-free surveillance wall. Pick a tile to focus it, then tap <strong style="color:var(--primary);">Expand</strong> or press <strong style="color:var(--primary);">F</strong>.
+            </p>
+            <button type="button" class="btn btn-primary" id="btn-open-immersive" style="justify-content:center;">
+              <i data-lucide="maximize-2" aria-hidden="true" width="16" height="16"></i>
+              Open Immersive Wall
+            </button>
+          </section>
+        </aside>
+
+        <main class="surv-main">
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="data-label">Surveillance Wall · Lynx CCTV</h2>
+              <span class="panel-badge" id="surv-wall-badge">0 / 0 online</span>
+            </div>
+            <div class="stream-grid" id="stream-grid" role="list"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="data-label">Detection Event Log</h2>
+              <span class="panel-badge" id="event-badge">0 events</span>
+            </div>
+            <div class="event-log" id="event-log" role="log" aria-live="polite">
+              <div class="empty-inspector">
+                <strong>No detections yet</strong>
+                <span>Events above the confidence threshold will appear here with a Merkle root hash and the delivery status of the alert fan-out (WhatsApp · Telegram · Admin endpoint).</span>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- ═════════════════════════════════════════════════════════
+         VIEW: DIGITAL TWIN
+    ═════════════════════════════════════════════════════════ -->
+    <div class="view-pane" id="view-twin">
+      <section class="twin-hero">
+        <span class="data-label" style="color: var(--tertiary);">Generative Digital Twin · Fusion Narrative</span>
+        <h2 id="twin-title">Bird Street Campus &amp; Central</h2>
+        <div class="twin-narrative" id="twin-narrative"></div>
+        <div class="twin-stats">
+          <div class="twin-stat">
+            <span class="data-label">Footprints Fused</span>
+            <span class="metric-value" id="twin-footprints">0</span>
+          </div>
+          <div class="twin-stat">
+            <span class="data-label">Streams Attached</span>
+            <span class="metric-value" id="twin-streams">0</span>
+          </div>
+          <div class="twin-stat">
+            <span class="data-label">Census Density</span>
+            <span class="metric-value" id="twin-density">0 /km²</span>
+          </div>
+          <div class="twin-stat">
+            <span class="data-label">Audio Events (24h)</span>
+            <span class="metric-value" id="twin-audio">0</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="data-label">Model Insights · Surface of Extrusion</h2>
+          <span class="panel-badge" id="twin-insight-count">0 insights</span>
+        </div>
+        <div class="insight-list" id="twin-insights"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="data-label">Cross-Reference · Spatial Fingerprint</h2>
+          <span class="panel-badge" id="twin-fingerprint">—</span>
+        </div>
+        <div class="code-well" id="twin-fingerprint-well" style="max-height:180px;"></div>
+      </section>
+
+      <footer class="source-note">
+        <span>
+          The digital twin narrative is generated on-device from the fused extrusion surface, attached Lynx CCTV streams, census block density, and ambient audio event stream. No raw PII leaves the edge — only Merkle-rooted summaries are published.
+        </span>
+        <span>Generative surface · extrusion-anchored</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════════════════════════════════
+       IMMERSIVE OVERLAY
+  ═════════════════════════════════════════════════════════ -->
+  <div class="immersive-overlay" id="immersive-overlay" role="dialog" aria-modal="true" aria-label="Full-screen surveillance feed">
+    <div class="immersive-top">
+      <div class="immersive-title">
+        <h2 id="immersive-cam-name">—</h2>
+        <p id="immersive-cam-meta">—</p>
+      </div>
+      <div class="immersive-actions">
+        <button type="button" class="btn btn-compact" id="btn-immersive-prev" aria-label="Previous stream">◀</button>
+        <button type="button" class="btn btn-compact" id="btn-immersive-next" aria-label="Next stream">▶</button>
+        <button type="button" class="btn btn-primary btn-compact" id="btn-immersive-close" aria-label="Close immersive view">Close</button>
+      </div>
+    </div>
+    <div class="immersive-stage">
+      <canvas id="immersive-canvas"></canvas>
+      <div class="immersive-hud">
+        <div class="immersive-hud-top">
+          <div class="immersive-rec"><span class="dot"></span><span>REC · LIVE</span></div>
+          <div class="immersive-det" id="immersive-det">
+            <div class="row"><span>Detected</span><span class="val" id="im-det-class">—</span></div>
+            <div class="row"><span>Confidence</span><span class="val" id="im-det-conf">—</span></div>
+            <div class="row"><span>Threshold</span><span class="val" id="im-det-thr">35%</span></div>
+            <div class="row"><span>Action</span><span class="val" id="im-det-action">—</span></div>
+          </div>
+        </div>
+        <div></div>
+        <div class="immersive-hud-bottom">
+          <div class="immersive-pill">STREAM <strong id="im-stream-id">—</strong></div>
+          <div class="immersive-pill">WGS84 <strong id="im-stream-coords">—</strong></div>
+          <div class="immersive-pill">MERKLE <strong id="im-merkle">—</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="immersive-footer">
+      <span class="immersive-foot-hint">Tap tiles in the wall to swap · Esc closes</span>
+      <span class="status-msg" id="immersive-status">Live · edge-trainer-1</span>
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =====================================================================
+    // 0. UTILITIES
+    // =====================================================================
+    function escapeHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function hash32(str) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+      }
+      return h >>> 0;
+    }
+    function shortHash(str) {
+      const a = hash32(str).toString(16).padStart(8, '0');
+      const b = hash32(str + ':' + a).toString(16).padStart(8, '0');
+      return (a + b).slice(0, 16);
+    }
+    function merkleRoot(items) {
+      if (!items.length) return '0'.repeat(16);
+      let level = items.map(it => hash32(it).toString(16).padStart(8, '0'));
+      while (level.length > 1) {
+        const next = [];
+        for (let i = 0; i < level.length; i += 2) {
+          const a = level[i];
+          const b = level[i + 1] || a;
+          next.push(hash32(a + b).toString(16).padStart(8, '0'));
+        }
+        level = next;
+      }
+      return level[0].slice(0, 16);
+    }
+    function nowTs() {
+      const d = new Date();
+      return d.toISOString().replace('T', ' ').slice(0, 19) + 'Z';
+    }
+
+    // =====================================================================
+    // 1. DATASETS
+    // =====================================================================
+    function rectPoly(cLon, cLat, wMeters, dMeters, angleDeg) {
+      const cosLat = Math.cos(cLat * Math.PI / 180);
+      const mPerDegLon = 111412.84 * cosLat;
+      const mPerDegLat = 111132.92;
+      const hw = wMeters / 2, hd = dMeters / 2;
+      const rad = (angleDeg || 0) * Math.PI / 180;
+      const cosA = Math.cos(rad), sinA = Math.sin(rad);
+      const corners = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [-hw, -hd]];
+      return [corners.map(pt => {
+        const rx = pt[0] * cosA - pt[1] * sinA;
+        const ry = pt[0] * sinA + pt[1] * cosA;
+        return [+(cLon + rx / mPerDegLon).toFixed(6), +(cLat + ry / mPerDegLat).toFixed(6)];
+      })];
+    }
+    function lShapePoly(cLon, cLat, w1, d1, cutW, cutD, angleDeg) {
+      const cosLat = Math.cos(cLat * Math.PI / 180);
+      const mPerDegLon = 111412.84 * cosLat;
+      const mPerDegLat = 111132.92;
+      const hw = w1 / 2, hd = d1 / 2;
+      const rad = (angleDeg || 0) * Math.PI / 180;
+      const cosA = Math.cos(rad), sinA = Math.sin(rad);
+      const pts = [[-hw, -hd], [hw, -hd], [hw, hd - cutD], [hw - cutW, hd - cutD], [hw - cutW, hd], [-hw, hd], [-hw, -hd]];
+      return [pts.map(pt => {
+        const rx = pt[0] * cosA - pt[1] * sinA;
+        const ry = pt[0] * sinA + pt[1] * cosA;
+        return [+(cLon + rx / mPerDegLon).toFixed(6), +(cLat + ry / mPerDegLat).toFixed(6)];
+      })];
+    }
+    function makeFeature(id, name, category, cLon, cLat, polyCoords, height, minHeight, levels, landmark) {
+      return {
+        type: 'Feature',
+        properties: {
+          osm_id: id, name, building: 'yes', category,
+          height: +height.toFixed(1), min_height: +(minHeight || 0).toFixed(1),
+          'building:levels': levels,
+          height_mean: +(height * 0.92).toFixed(2),
+          height_max: +(height * 1.04).toFixed(2),
+          source_type: 'PARAMETRIC_FIXTURE',
+          landmark: Boolean(landmark)
+        },
+        geometry: { type: 'Polygon', coordinates: polyCoords }
+      };
+    }
+
+    const URBAN_PRESETS = {
+      gqeberha: {
+        id: 'gqeberha',
+        city: 'Gqeberha (Port Elizabeth)',
+        precinct: 'Bird Street Campus & Central',
+        center: [25.6192, -33.9581],
+        geofence: { minLon: 25.60, maxLon: 25.64, minLat: -33.97, maxLat: -33.94 },
+        terrainLabel: '6–78 m ASL',
+        terrainSubtitle: 'Coastal Escarpment & Baakens Rim',
+        defaultZoom: 15.8, defaultPitch: 52, defaultBearing: 328,
+        censusDensity: 4200,
+        audioEvents24h: 318,
+        terrainHeight: function (x, northM) {
+          const escarpment = 54 / (1 + Math.exp((x - 240) / 110));
+          const ridge = 14 * Math.exp(-((x + 120) * (x + 120) + (northM - 40) * (northM - 40)) / 180000);
+          const baakensDip = -22 * Math.exp(-((northM + 480) * (northM + 480)) / 24000);
+          const undulation = 3.2 * Math.sin(x / 160) * Math.cos(northM / 180);
+          return Math.max(3, 12 + escarpment + ridge + baakensDip + undulation);
+        },
+        features: [
+          makeFeature(266879684, 'Bird Street Main Academic Wing', 'Academic', 25.6184, -33.9606, lShapePoly(25.6184, -33.9606, 68, 52, 34, 26, -24), 16.3, 0, 4, true),
+          makeFeature(266879685, '20 Bird Street Art Gallery', 'Cultural', 25.6194, -33.9601, rectPoly(25.6194, -33.9601, 36, 22, -24), 11.4, 0, 2, true),
+          makeFeature(266879686, 'Bird Street Business & Law Annex', 'Academic', 25.6177, -33.9598, rectPoly(25.6177, -33.9598, 44, 28, -24), 19.2, 0, 5, false),
+          makeFeature(266879687, 'Campus Recital & Auditorium Hall', 'Cultural', 25.6189, -33.9613, rectPoly(25.6189, -33.9613, 38, 26, -24), 14.0, 0, 3, false),
+          makeFeature(266879688, 'Central Postgraduate Studio', 'Academic', 25.6172, -33.9608, rectPoly(25.6172, -33.9608, 30, 22, -24), 12.8, 0, 3, false),
+          makeFeature(266879689, 'Athenaeum Cultural Centre', 'Heritage', 25.6202, -33.9607, rectPoly(25.6202, -33.9607, 42, 26, -22), 15.6, 0, 3, true),
+          makeFeature(266879701, 'Donkin Lighthouse & Pyramid', 'Civic', 25.6227, -33.9614, rectPoly(25.6227, -33.9614, 16, 16, -20), 22.5, 0, 4, true),
+          makeFeature(266879702, 'Port Elizabeth Opera House', 'Cultural', 25.6222, -33.9602, rectPoly(25.6222, -33.9602, 50, 32, -18), 19.8, 0, 4, true),
+          makeFeature(266879703, "St Augustine's Cathedral", 'Heritage', 25.6213, -33.9595, lShapePoly(25.6213, -33.9595, 48, 30, 24, 14, -20), 29.4, 0, 5, true),
+          makeFeature(266879704, 'City Hall & Feather Market', 'Civic', 25.6238, -33.9592, lShapePoly(25.6238, -33.9592, 66, 46, 26, 20, -18), 24.6, 0, 4, true),
+          makeFeature(266879705, 'Central Public Library', 'Civic', 25.6231, -33.9584, rectPoly(25.6231, -33.9584, 38, 28, -18), 17.2, 0, 3, false),
+          makeFeature(266879710, 'Govan Mbeki Tower North', 'Commercial', 25.6218, -33.9565, rectPoly(25.6218, -33.9565, 38, 34, -18), 44.0, 0, 13, true),
+          makeFeature(266879711, 'Algoa Mutual Chambers', 'Commercial', 25.6208, -33.9574, rectPoly(25.6208, -33.9574, 34, 28, -18), 36.5, 0, 11, false),
+          makeFeature(266879712, 'Central Civic Exchange', 'Commercial', 25.6197, -33.9569, rectPoly(25.6197, -33.9569, 46, 30, -20), 31.2, 0, 9, false),
+          makeFeature(266879713, 'Rink Street Terrace Block', 'Mixed-Use', 25.6156, -33.9586, rectPoly(25.6156, -33.9586, 52, 26, -24), 18.6, 0, 5, false),
+          makeFeature(266879714, 'Havelock Square Residences', 'Residential', 25.6164, -33.9575, lShapePoly(25.6164, -33.9575, 48, 38, 22, 18, -24), 22.0, 0, 6, false),
+          makeFeature(266879715, 'Cape Road Gateway Offices', 'Commercial', 25.6144, -33.9564, rectPoly(25.6144, -33.9564, 54, 30, -24), 28.4, 0, 8, false),
+          makeFeature(266879716, "St George's Park Pavilion", 'Cultural', 25.6126, -33.9612, rectPoly(25.6126, -33.9612, 46, 24, -15), 11.8, 0, 2, true),
+          makeFeature(266879717, 'Park Drive Residential Flats', 'Residential', 25.6138, -33.9624, rectPoly(25.6138, -33.9624, 42, 22, -15), 25.6, 0, 8, false),
+          makeFeature(266879718, 'Cuyler Street Heritage Row', 'Residential', 25.6186, -33.9623, rectPoly(25.6186, -33.9623, 56, 18, -24), 9.6, 0, 2, false),
+          makeFeature(266879719, 'Parliament Street Arcade', 'Mixed-Use', 25.6176, -33.9582, rectPoly(25.6176, -33.9582, 42, 24, -22), 16.0, 0, 4, false),
+          makeFeature(266879720, 'Pearson Street Terraces', 'Residential', 25.6194, -33.9587, rectPoly(25.6194, -33.9587, 36, 22, -22), 14.2, 0, 4, false),
+          makeFeature(266879721, 'Westbourne Academic Courts', 'Academic', 25.6161, -33.9598, rectPoly(25.6161, -33.9598, 38, 26, -24), 13.5, 0, 3, false),
+          makeFeature(266879722, 'Strand Street Coastal Lofts', 'Commercial', 25.6249, -33.9574, rectPoly(25.6249, -33.9574, 44, 28, -18), 27.2, 0, 8, false),
+          makeFeature(266879723, 'Victoria Quay Terminal', 'Commercial', 25.6258, -33.9598, rectPoly(25.6258, -33.9598, 62, 30, -16), 13.8, 0, 3, false),
+          makeFeature(266879724, 'Baakens Valley Tech Hub', 'Commercial', 25.6226, -33.9629, rectPoly(25.6226, -33.9629, 48, 26, -12), 15.0, 0, 4, false),
+          makeFeature(266879725, 'Russell Road North Block', 'Mixed-Use', 25.6182, -33.9554, rectPoly(25.6182, -33.9554, 48, 28, -20), 21.4, 0, 6, false),
+          makeFeature(266879726, 'Albany Road Innovation Yard', 'Mixed-Use', 25.6157, -33.9549, rectPoly(25.6157, -33.9549, 44, 30, -22), 17.8, 0, 5, false)
+        ]
+      },
+      pretoria: {
+        id: 'pretoria', city: 'Pretoria (Tshwane)', precinct: 'Church Square & Union Precinct',
+        center: [28.1879, -25.7461],
+        geofence: { minLon: 28.175, maxLon: 28.215, minLat: -25.758, maxLat: -25.734 },
+        terrainLabel: '1,330–1,415 m ASL', terrainSubtitle: 'Apies Basin to Meintjieskop Ridge',
+        defaultZoom: 15.3, defaultPitch: 54, defaultBearing: 28,
+        censusDensity: 3100, audioEvents24h: 212,
+        terrainHeight: function (x, northM) {
+          const hill = 62 * Math.exp(-((x - 420) * (x - 420) + (northM - 380) * (northM - 380)) / 180000);
+          const ridge = 18 * Math.sin((x + 200) / 300) + 10 * Math.cos(northM / 280);
+          return Math.max(15, 34 + hill + ridge);
+        },
+        features: [
+          makeFeature(301001, 'SA Reserve Bank Tower', 'Civic', 28.1932, -25.7462, rectPoly(28.1932, -25.7462, 48, 42, 2), 148.0, 0, 38, true),
+          makeFeature(301002, 'Poyntons Complex', 'Civic', 28.1843, -25.7478, lShapePoly(28.1843, -25.7478, 76, 62, 34, 28, 0), 110.0, 0, 30, true),
+          makeFeature(301003, 'Telkom / TPA Towers', 'Commercial', 28.1862, -25.7445, rectPoly(28.1862, -25.7445, 58, 38, 0), 88.5, 0, 24, false),
+          makeFeature(301004, 'ABSA Vermeulen Tower', 'Commercial', 28.1912, -25.7453, rectPoly(28.1912, -25.7453, 44, 38, 0), 96.0, 0, 26, false),
+          makeFeature(301005, 'Palace of Justice', 'Heritage', 28.1879, -25.7451, lShapePoly(28.1879, -25.7451, 68, 44, 28, 18, 0), 28.0, 0, 4, true),
+          makeFeature(301006, 'Ou Raadsaal (Church Square)', 'Heritage', 28.1879, -25.7471, rectPoly(28.1879, -25.7471, 64, 36, 0), 26.5, 0, 4, true),
+          makeFeature(301007, 'South African State Theatre', 'Cultural', 28.1941, -25.7476, lShapePoly(28.1941, -25.7476, 82, 58, 32, 24, 0), 34.0, 0, 6, true),
+          makeFeature(301008, 'Tudor Chambers', 'Heritage', 28.1869, -25.7460, rectPoly(28.1869, -25.7460, 32, 28, 0), 24.0, 0, 5, false),
+          makeFeature(301009, 'Sammy Marks Square', 'Commercial', 28.1952, -25.7464, rectPoly(28.1952, -25.7464, 62, 48, 0), 38.0, 0, 9, false),
+          makeFeature(301010, 'Pretoria High Court', 'Civic', 28.1895, -25.7442, rectPoly(28.1895, -25.7442, 54, 40, 0), 42.0, 0, 10, false),
+          makeFeature(301011, 'Union Buildings West Wing', 'Civic', 28.1974, -25.7406, rectPoly(28.1974, -25.7406, 82, 32, -12), 29.0, 0, 4, true),
+          makeFeature(301012, 'Central Post Office', 'Civic', 28.1891, -25.7461, rectPoly(28.1891, -25.7461, 46, 36, 0), 31.0, 0, 7, false),
+          makeFeature(301013, 'Gautrain Bosman Precinct', 'Mixed-Use', 28.1856, -25.7501, rectPoly(28.1856, -25.7501, 56, 36, 0), 35.0, 0, 9, false),
+          makeFeature(301014, 'Pretorius Street Plaza', 'Commercial', 28.1918, -25.7484, rectPoly(28.1918, -25.7484, 52, 34, 0), 54.0, 0, 15, false)
+        ]
+      },
+      capetown: {
+        id: 'capetown', city: 'Cape Town', precinct: 'City Bowl & Foreshore',
+        center: [18.4241, -33.9249],
+        geofence: { minLon: 18.410, maxLon: 18.442, minLat: -33.936, maxLat: -33.912 },
+        terrainLabel: '3–195 m ASL', terrainSubtitle: 'Foreshore Shelf to Table Mountain Slopes',
+        defaultZoom: 15.2, defaultPitch: 56, defaultBearing: 215,
+        censusDensity: 5600, audioEvents24h: 402,
+        terrainHeight: function (x, northM) {
+          const bowlSlope = Math.max(0, (-x * 0.42 - northM * 0.65 - 120) * 0.24);
+          const signalRidge = 34 * Math.exp(-((x + 520) * (x + 520) + (northM - 80) * (northM - 80)) / 220000);
+          return Math.max(3, 6 + bowlSlope + signalRidge);
+        },
+        features: [
+          makeFeature(401001, 'Portside Tower', 'Commercial', 18.4228, -33.9182, rectPoly(18.4228, -33.9182, 44, 38, 32), 139.0, 0, 32, true),
+          makeFeature(401002, '1 Thibault Square', 'Commercial', 18.4246, -33.9195, rectPoly(18.4246, -33.9195, 42, 42, 32), 127.0, 0, 31, true),
+          makeFeature(401003, 'Cape Town Civic Centre', 'Civic', 18.4292, -33.9212, rectPoly(18.4292, -33.9212, 92, 26, 32), 98.0, 12.0, 22, true),
+          makeFeature(401004, 'The Foreshore Place', 'Mixed-Use', 18.4234, -33.9209, rectPoly(18.4234, -33.9209, 38, 34, 32), 114.0, 0, 34, false),
+          makeFeature(401005, 'CTICC Convention Hall', 'Cultural', 18.4265, -33.9163, lShapePoly(18.4265, -33.9163, 110, 74, 42, 28, 32), 28.0, 0, 4, true),
+          makeFeature(401006, 'Castle of Good Hope', 'Heritage', 18.4278, -33.9258, lShapePoly(18.4278, -33.9258, 96, 92, 24, 24, 14), 14.0, 0, 2, true),
+          makeFeature(401007, 'Cape Town City Hall', 'Heritage', 18.4239, -33.9254, rectPoly(18.4239, -33.9254, 68, 44, 32), 34.0, 0, 4, true),
+          makeFeature(401008, 'Greenmarket Square Block', 'Commercial', 18.4202, -33.9228, rectPoly(18.4202, -33.9228, 52, 44, 32), 46.0, 0, 12, false),
+          makeFeature(401009, 'Long Street Heritage Strip', 'Mixed-Use', 18.4184, -33.9242, rectPoly(18.4184, -33.9242, 46, 26, 32), 24.5, 0, 6, false),
+          makeFeature(401010, 'Iziko Slave Lodge & Parliament', 'Civic', 18.4196, -33.9259, lShapePoly(18.4196, -33.9259, 72, 48, 30, 20, 32), 26.0, 0, 4, true),
+          makeFeature(401011, 'Bree Street Towers', 'Mixed-Use', 18.4208, -33.9194, rectPoly(18.4208, -33.9194, 42, 36, 32), 88.0, 0, 24, false),
+          makeFeature(401012, 'Kloof Street Edge Apartments', 'Residential', 18.4148, -33.9284, rectPoly(18.4148, -33.9284, 54, 32, 28), 32.0, 0, 9, false)
+        ]
+      },
+      johannesburg: {
+        id: 'johannesburg', city: 'Johannesburg', precinct: 'Sandton Central CBD',
+        center: [28.0543, -26.1076],
+        geofence: { minLon: 28.042, maxLon: 28.068, minLat: -26.118, maxLat: -26.096 },
+        terrainLabel: '1,610–1,648 m ASL', terrainSubtitle: 'Highveld Ridge & Maude Street Spine',
+        defaultZoom: 15.2, defaultPitch: 55, defaultBearing: 315,
+        censusDensity: 2400, audioEvents24h: 356,
+        terrainHeight: function (x, northM) {
+          const highveld = 24 + 14 * Math.exp(-(x * x + northM * northM) / 360000);
+          const slope = 8 * Math.sin(x / 240) + 6 * Math.cos(northM / 220);
+          return Math.max(8, highveld + slope);
+        },
+        features: [
+          makeFeature(501001, 'The Leonardo', 'Mixed-Use', 28.0559, -26.1059, rectPoly(28.0559, -26.1059, 44, 38, -18), 227.0, 0, 55, true),
+          makeFeature(501002, 'Sandton City Office Tower', 'Commercial', 28.0528, -26.1083, rectPoly(28.0528, -26.1083, 46, 40, -18), 141.0, 0, 32, true),
+          makeFeature(501003, 'Michelangelo Towers', 'Residential', 28.0539, -26.1069, rectPoly(28.0539, -26.1069, 42, 42, -18), 143.0, 0, 34, true),
+          makeFeature(501004, '90 Rivonia Road', 'Commercial', 28.0554, -26.1092, rectPoly(28.0554, -26.1092, 56, 36, -18), 86.0, 0, 20, false),
+          makeFeature(501005, 'Discovery Place', 'Commercial', 28.0523, -26.1045, lShapePoly(28.0523, -26.1045, 96, 64, 38, 28, -18), 92.0, 0, 18, true),
+          makeFeature(501006, 'Sandton Convention Centre', 'Cultural', 28.0548, -26.1062, rectPoly(28.0548, -26.1062, 74, 52, -18), 38.0, 0, 6, false),
+          makeFeature(501007, 'Alice Lane Towers', 'Commercial', 28.0512, -26.1072, rectPoly(28.0512, -26.1072, 52, 34, -18), 78.0, 0, 18, false),
+          makeFeature(501008, 'Gautrain Sandton Station', 'Civic', 28.0570, -26.1084, rectPoly(28.0570, -26.1084, 68, 34, -18), 22.0, 0, 3, true),
+          makeFeature(501009, 'Nelson Mandela Square', 'Mixed-Use', 28.0543, -26.1077, lShapePoly(28.0543, -26.1077, 72, 58, 32, 26, -18), 28.0, 0, 5, true),
+          makeFeature(501010, '115 West Street', 'Commercial', 28.0566, -26.1071, rectPoly(28.0566, -26.1071, 48, 34, -18), 72.0, 0, 16, false),
+          makeFeature(501011, 'SASOL Place (Katherine St)', 'Commercial', 28.0582, -26.1049, rectPoly(28.0582, -26.1049, 64, 42, -18), 64.0, 0, 14, false)
+        ]
+      },
+      durban: {
+        id: 'durban', city: 'Durban', precinct: 'Golden Mile & Civic CBD',
+        center: [31.0268, -29.8576],
+        geofence: { minLon: 31.012, maxLon: 31.042, minLat: -29.869, maxLat: -29.845 },
+        terrainLabel: '3–92 m ASL', terrainSubtitle: 'Berea Ridge to Indian Ocean Foreshore',
+        defaultZoom: 15.2, defaultPitch: 52, defaultBearing: 295,
+        censusDensity: 3800, audioEvents24h: 288,
+        terrainHeight: function (x, northM) {
+          const berea = 68 / (1 + Math.exp((x + 180) / 140));
+          return Math.max(3, 5 + berea + 4 * Math.sin(northM / 200));
+        },
+        features: [
+          makeFeature(601001, '88 on Field (Pixley KaSeme)', 'Commercial', 31.0218, -29.8589, rectPoly(31.0218, -29.8589, 42, 36, 8), 146.0, 0, 35, true),
+          makeFeature(601002, 'Embassy Building', 'Commercial', 31.0238, -29.8594, rectPoly(31.0238, -29.8594, 44, 32, 8), 120.0, 0, 28, true),
+          makeFeature(601003, 'Durban City Hall', 'Heritage', 31.0258, -29.8583, lShapePoly(31.0258, -29.8583, 74, 56, 28, 22, 8), 44.0, 0, 4, true),
+          makeFeature(601004, 'The Playhouse Complex', 'Cultural', 31.0249, -29.8599, rectPoly(31.0249, -29.8599, 58, 38, 8), 26.0, 0, 4, false),
+          makeFeature(601005, 'Durban ICC Arena', 'Cultural', 31.0308, -29.8528, lShapePoly(31.0308, -29.8528, 108, 76, 40, 30, 10), 32.0, 0, 4, true),
+          makeFeature(601006, 'Golden Mile Beachfront Tower', 'Residential', 31.0352, -29.8535, rectPoly(31.0352, -29.8535, 38, 28, 14), 108.0, 0, 30, true),
+          makeFeature(601007, 'North Beach Marine Suites', 'Residential', 31.0344, -29.8511, rectPoly(31.0344, -29.8511, 44, 26, 14), 86.0, 0, 24, false),
+          makeFeature(601008, 'South Beach Promenade Hotel', 'Mixed-Use', 31.0359, -29.8565, rectPoly(31.0359, -29.8565, 48, 28, 14), 94.0, 0, 26, false),
+          makeFeature(601009, 'Dr Yusuf Dadoo Commercial Block', 'Commercial', 31.0196, -29.8576, rectPoly(31.0196, -29.8576, 54, 36, 8), 68.0, 0, 17, false),
+          makeFeature(601010, 'Workshop Precinct', 'Mixed-Use', 31.0279, -29.8562, rectPoly(31.0279, -29.8562, 68, 44, 8), 28.0, 0, 5, false)
+        ]
+      }
+    };
+
+    // =====================================================================
+    // 2. APPLICATION STATE
+    // =====================================================================
+    const appState = {
+      activeView: 'map',
+      activeCityId: 'gqeberha',
+      pitch: 52, bearing: 328, cameraZoom: 15.8,
+      extrudeScale: 1.0, minHeightFilter: 0, terrainExaggeration: 1.2,
+      colorMode: 'height', autoOrbit: false,
+      layers: { buildings: true, edges: true, terrain: true, grid: true, pins: true, geofence: true },
+      customGeoJSON: null, customFileName: null,
+      selectedFeatureId: null,
+      confThreshold: 0.35,
+      streams: [],
+      events: [],
+      activeStreamId: null,
+      immersiveStreamId: null
+    };
+
+    let saveTimer = null;
+    function scheduleSaveState() {
+      if (!window.notebookAppApi || !window.notebookAppApi.setAppState) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        window.notebookAppApi.setAppState({
+          activeView: appState.activeView,
+          activeCityId: appState.activeCityId,
+          pitch: appState.pitch, bearing: appState.bearing, cameraZoom: appState.cameraZoom,
+          extrudeScale: appState.extrudeScale, minHeightFilter: appState.minHeightFilter,
+          terrainExaggeration: appState.terrainExaggeration, colorMode: appState.colorMode,
+          layers: appState.layers, selectedFeatureId: appState.selectedFeatureId,
+          confThreshold: appState.confThreshold,
+          streams: appState.streams.map(s => ({ id: s.id, name: s.name, url: s.url, lon: s.lon, lat: s.lat, status: s.status }))
+        }).catch(() => {});
+      }, 250);
+    }
+
+    // =====================================================================
+    // 3. THREE.JS SCENE
+    // =====================================================================
+    let renderer, scene, camera;
+    let terrainGroup, buildingsGroup, edgesGroup, gridGroup, geofenceGroup;
+    let buildingMeshes = [];
+    let raycaster, pointerNDC;
+    let hoveredMesh = null, selectedMesh = null;
+    let animFrameId = null;
+    let targetPan = new THREE.Vector3(0, 0, 0);
+    let currentPan = new THREE.Vector3(0, 0, 0);
+
+    function cssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+    const PALETTE = {};
+    function loadPaletteFromCSS() {
+      PALETTE.sky = cssToken('--scene-sky') || '#0b1114';
+      PALETTE.fog = cssToken('--scene-fog') || '#0d1417';
+      PALETTE.terrainLow = cssToken('--scene-terrain-low') || '#122126';
+      PALETTE.terrainMid = cssToken('--scene-terrain-mid') || '#1a3136';
+      PALETTE.terrainHigh = cssToken('--scene-terrain-high') || '#274445';
+      PALETTE.grid = cssToken('--scene-grid') || '#273d45';
+      PALETTE.edge = cssToken('--scene-edge') || '#7ad8e6';
+      PALETTE.selected = cssToken('--scene-selected') || '#87d69b';
+      PALETTE.hover = cssToken('--scene-hover') || '#e8b954';
+      PALETTE.geofence = cssToken('--scene-geofence') || '#63c7d6';
+      PALETTE.data1 = cssToken('--data-1') || '#63c7d6';
+      PALETTE.data2 = cssToken('--data-2') || '#87d69b';
+      PALETTE.data3 = cssToken('--data-3') || '#e8b954';
+      PALETTE.data4 = cssToken('--data-4') || '#f08c70';
+      PALETTE.secondary = cssToken('--secondary') || '#5d7882';
+      PALETTE.error = cssToken('--error') || '#f27474';
+    }
+
+    function getActiveDataset() {
+      if (appState.customGeoJSON) return appState.customGeoJSON;
+      return URBAN_PRESETS[appState.activeCityId] || URBAN_PRESETS.gqeberha;
+    }
+
+    function projectLonLat(lon, lat, center) {
+      const mPerDegLat = 111132.92;
+      const mPerDegLon = 111412.84 * Math.cos(center[1] * Math.PI / 180);
+      return [(lon - center[0]) * mPerDegLon, (lat - center[1]) * mPerDegLat];
+    }
+
+    function getColorForFeature(props) {
+      const h = Number(props.height) || 10;
+      if (appState.colorMode === 'landuse') {
+        const cat = String(props.category || '').toLowerCase();
+        if (cat.includes('academic') || cat.includes('civic')) return PALETTE.data1;
+        if (cat.includes('heritage') || cat.includes('cultural')) return PALETTE.data3;
+        if (cat.includes('residential')) return PALETTE.data2;
+        if (cat.includes('commercial') || cat.includes('mixed')) return PALETTE.data4;
+        return PALETTE.secondary;
+      }
+      if (appState.colorMode === 'epistemic') {
+        return props.source_type === 'CUSTOM_GEOJSON' ? PALETTE.data2 : PALETTE.data1;
+      }
+      if (h >= 100) return PALETTE.data4;
+      if (h >= 45) return PALETTE.data3;
+      if (h >= 20) return PALETTE.data2;
+      if (h >= 12) return PALETTE.data1;
+      return PALETTE.secondary;
+    }
+
+    function computeCentroid(ring) {
+      if (!ring || ring.length === 0) return [0, 0];
+      let sumLon = 0, sumLat = 0;
+      const count = ring.length > 1 ? ring.length - 1 : ring.length;
+      for (let i = 0; i < count; i++) { sumLon += ring[i][0]; sumLat += ring[i][1]; }
+      return [sumLon / count, sumLat / count];
+    }
+
+    function initThreeScene() {
+      loadPaletteFromCSS();
+      const canvas = document.getElementById('gl-canvas');
+      const stage = document.getElementById('viewer-stage');
+      if (!canvas || !stage) return;
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(stage.clientWidth, stage.clientHeight, false);
+      renderer.setClearColor(new THREE.Color(PALETTE.sky), 1);
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(PALETTE.fog, 0.00028);
+
+      camera = new THREE.PerspectiveCamera(45, stage.clientWidth / stage.clientHeight, 2, 12000);
+
+      scene.add(new THREE.HemisphereLight(0xdaf0f5, 0x162429, 1.05));
+      const dirLight = new THREE.DirectionalLight(0xf6fbfd, 1.35);
+      dirLight.position.set(600, 950, 480);
+      scene.add(dirLight);
+      const fillLight = new THREE.DirectionalLight(0x63c7d6, 0.45);
+      fillLight.position.set(-550, 380, -600);
+      scene.add(fillLight);
+
+      terrainGroup = new THREE.Group();
+      buildingsGroup = new THREE.Group();
+      edgesGroup = new THREE.Group();
+      gridGroup = new THREE.Group();
+      geofenceGroup = new THREE.Group();
+      scene.add(terrainGroup, buildingsGroup, edgesGroup, gridGroup, geofenceGroup);
+
+      raycaster = new THREE.Raycaster();
+      pointerNDC = new THREE.Vector2();
+
+      bindCanvasEvents(canvas, stage);
+      window.addEventListener('resize', handleResize);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', handleResize);
+    }
+
+    function handleResize() {
+      const stage = document.getElementById('viewer-stage');
+      if (!stage || !renderer || !camera) return;
+      const w = stage.clientWidth, h = stage.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+
+    function clearGroup(grp) {
+      while (grp.children.length > 0) {
+        const child = grp.children[0];
+        grp.remove(child);
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+          else child.material.dispose();
+        }
+      }
+    }
+
+    function buildTerrainAndGrid() {
+      const dataset = getActiveDataset();
+      clearGroup(terrainGroup); clearGroup(gridGroup); clearGroup(geofenceGroup);
+
+      const span = 2200, segs = 72;
+      const geom = new THREE.PlaneGeometry(span, span, segs, segs);
+      geom.rotateX(-Math.PI / 2);
+      const pos = geom.attributes.position;
+      const colors = [];
+      const lowC = new THREE.Color(PALETTE.terrainLow);
+      const midC = new THREE.Color(PALETTE.terrainMid);
+      const highC = new THREE.Color(PALETTE.terrainHigh);
+      let minY = Infinity, maxY = -Infinity;
+      const rawHeights = new Float32Array(pos.count);
+
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i), vz = pos.getZ(i);
+        const h = dataset.terrainHeight(vx, -vz) * appState.terrainExaggeration;
+        rawHeights[i] = h;
+        if (h < minY) minY = h;
+        if (h > maxY) maxY = h;
+      }
+      const range = Math.max(1, maxY - minY);
+      for (let i = 0; i < pos.count; i++) {
+        const h = rawHeights[i];
+        pos.setY(i, h);
+        const t = (h - minY) / range;
+        const c = t < 0.5 ? lowC.clone().lerp(midC, t * 2) : midC.clone().lerp(highC, (t - 0.5) * 2);
+        colors.push(c.r, c.g, c.b);
+      }
+      geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geom.computeVertexNormals();
+
+      const mat = new THREE.MeshStandardMaterial({
+        vertexColors: true, roughness: 0.92, metalness: 0.06,
+        polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+      });
+      terrainGroup.add(new THREE.Mesh(geom, mat));
+
+      const wireGeom = new THREE.WireframeGeometry(geom);
+      const wireMat = new THREE.LineBasicMaterial({ color: new THREE.Color(PALETTE.grid), transparent: true, opacity: 0.35 });
+      gridGroup.add(new THREE.LineSegments(wireGeom, wireMat));
+
+      const gridHelper = new THREE.GridHelper(span, 22, new THREE.Color(PALETTE.grid), new THREE.Color(PALETTE.grid));
+      gridHelper.position.y = 0.5;
+      if (gridHelper.material) { gridHelper.material.transparent = true; gridHelper.material.opacity = 0.25; }
+      gridGroup.add(gridHelper);
+
+      const gf = dataset.geofence;
+      if (gf) {
+        const sw = projectLonLat(gf.minLon, gf.minLat, dataset.center);
+        const se = projectLonLat(gf.maxLon, gf.minLat, dataset.center);
+        const ne = projectLonLat(gf.maxLon, gf.maxLat, dataset.center);
+        const nw = projectLonLat(gf.minLon, gf.maxLat, dataset.center);
+        const pts = [sw, se, ne, nw, sw].map(p => {
+          const y = dataset.terrainHeight(p[0], p[1]) * appState.terrainExaggeration + 3;
+          return new THREE.Vector3(p[0], y, -p[1]);
+        });
+        const gfGeom = new THREE.BufferGeometry().setFromPoints(pts);
+        const gfMat = new THREE.LineBasicMaterial({ color: new THREE.Color(PALETTE.geofence), transparent: true, opacity: 0.8 });
+        geofenceGroup.add(new THREE.Line(gfGeom, gfMat));
+      }
+
+      applyLayerVisibility();
+    }
+
+    function buildExtrusions() {
+      const dataset = getActiveDataset();
+      clearGroup(buildingsGroup); clearGroup(edgesGroup);
+      buildingMeshes = [];
+      hoveredMesh = null; selectedMesh = null;
+
+      let visibleCount = 0, maxExtruded = 0;
+      dataset.features.forEach((feat, idx) => {
+        if (!feat.geometry || feat.geometry.type !== 'Polygon') return;
+        const ring = feat.geometry.coordinates[0];
+        if (!ring || ring.length < 3) return;
+
+        const props = feat.properties || {};
+        const rawH = Number(props.height) || (props['building:levels'] ? Number(props['building:levels']) * 3.2 : 10);
+        const rawMinH = Number(props.min_height) || 0;
+        if (rawH < appState.minHeightFilter) return;
+
+        visibleCount++;
+        const extrudedH = Math.max(1.2, (rawH - rawMinH) * appState.extrudeScale);
+        if (rawH * appState.extrudeScale > maxExtruded) maxExtruded = rawH * appState.extrudeScale;
+
+        const shape = new THREE.Shape();
+        for (let i = 0; i < ring.length; i++) {
+          const p = projectLonLat(ring[i][0], ring[i][1], dataset.center);
+          if (i === 0) shape.moveTo(p[0], p[1]);
+          else shape.lineTo(p[0], p[1]);
+        }
+        const centroidLonLat = computeCentroid(ring);
+        const centroidMeters = projectLonLat(centroidLonLat[0], centroidLonLat[1], dataset.center);
+        const baseDTM = dataset.terrainHeight(centroidMeters[0], centroidMeters[1]) * appState.terrainExaggeration;
+
+        const geom = new THREE.ExtrudeGeometry(shape, { depth: extrudedH, bevelEnabled: false, steps: 1 });
+        geom.rotateX(-Math.PI / 2);
+
+        const baseHex = getColorForFeature(props);
+        const mat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(baseHex), roughness: 0.48, metalness: 0.14,
+          transparent: true, opacity: 0.94
+        });
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.position.y = baseDTM + rawMinH * appState.extrudeScale;
+        mesh.userData = {
+          featureIndex: idx, feature: feat, baseColor: baseHex,
+          centroidLonLat, centroidMeters, baseDTM, extrudedH, rawH
+        };
+        buildingsGroup.add(mesh);
+        buildingMeshes.push(mesh);
+
+        const edgeGeom = new THREE.EdgesGeometry(geom, 24);
+        const edgeMat = new THREE.LineBasicMaterial({ color: new THREE.Color(PALETTE.edge), transparent: true, opacity: 0.36 });
+        const line = new THREE.LineSegments(edgeGeom, edgeMat);
+        line.position.y = mesh.position.y;
+        edgesGroup.add(line);
+
+        if (appState.selectedFeatureId && String(props.osm_id) === String(appState.selectedFeatureId)) {
+          selectedMesh = mesh;
+          mesh.material.emissive.set(PALETTE.selected);
+          mesh.material.emissiveIntensity = 0.45;
+        }
+      });
+
+      const badgeVisible = document.getElementById('badge-visible-bldgs');
+      if (badgeVisible) badgeVisible.textContent = visibleCount + ' / ' + dataset.features.length;
+      const kpiBldgs = document.getElementById('kpi-buildings');
+      if (kpiBldgs) kpiBldgs.textContent = visibleCount + ' / ' + dataset.features.length;
+      const kpiMax = document.getElementById('kpi-max-height');
+      if (kpiMax) kpiMax.textContent = 'Max extruded: ' + maxExtruded.toFixed(1) + ' m';
+      const statusMsg = document.getElementById('status-msg');
+      if (statusMsg) {
+        statusMsg.classList.remove('is-error');
+        statusMsg.textContent = 'Ready · ' + visibleCount + ' extruded footprints rendered';
+      }
+      applyLayerVisibility();
+    }
+
+    function applyLayerVisibility() {
+      if (buildingsGroup) buildingsGroup.visible = appState.layers.buildings;
+      if (edgesGroup) edgesGroup.visible = appState.layers.edges;
+      if (terrainGroup) terrainGroup.visible = appState.layers.terrain;
+      if (gridGroup) gridGroup.visible = appState.layers.grid;
+      if (geofenceGroup) geofenceGroup.visible = appState.layers.geofence;
+      const pinLayer = document.getElementById('pin-layer');
+      if (pinLayer) pinLayer.style.display = appState.layers.pins ? 'block' : 'none';
+    }
+
+    function updateCameraTransform() {
+      if (!camera) return;
+      currentPan.lerp(targetPan, 0.25);
+      const dist = 2600 / Math.pow(2, appState.cameraZoom - 14.0);
+      const pitchRad = Math.max(0.02, appState.pitch) * Math.PI / 180;
+      const bearingRad = appState.bearing * Math.PI / 180;
+      const horiz = dist * Math.sin(pitchRad);
+      const vert = dist * Math.cos(pitchRad);
+      const dataset = getActiveDataset();
+      const groundY = dataset.terrainHeight(currentPan.x, -currentPan.z) * appState.terrainExaggeration;
+      camera.position.set(
+        currentPan.x - horiz * Math.sin(bearingRad),
+        groundY + vert,
+        currentPan.z + horiz * Math.cos(bearingRad)
+      );
+      camera.lookAt(currentPan.x, groundY + 12, currentPan.z);
+    }
+
+    function projectLandmarkPins() {
+      const pinLayer = document.getElementById('pin-layer');
+      const stage = document.getElementById('viewer-stage');
+      if (!pinLayer || !stage || !camera) return;
+      if (!appState.layers.pins) { pinLayer.innerHTML = ''; return; }
+      const w = stage.clientWidth, h = stage.clientHeight;
+      const landmarks = buildingMeshes.filter(m => m.userData.feature.properties.landmark);
+
+      while (pinLayer.children.length > landmarks.length) pinLayer.removeChild(pinLayer.lastChild);
+      while (pinLayer.children.length < landmarks.length) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pin-tag';
+        btn.addEventListener('click', ev => {
+          ev.stopPropagation();
+          const fId = btn.dataset.osmId;
+          const match = buildingMeshes.find(m => String(m.userData.feature.properties.osm_id) === String(fId));
+          if (match) selectBuildingMesh(match);
+        });
+        pinLayer.appendChild(btn);
+      }
+      const v = new THREE.Vector3();
+      for (let i = 0; i < landmarks.length; i++) {
+        const m = landmarks[i];
+        const ud = m.userData;
+        const pinEl = pinLayer.children[i];
+        v.set(ud.centroidMeters[0], m.position.y + ud.extrudedH + 10, -ud.centroidMeters[1]);
+        v.project(camera);
+        if (v.z > 1 || v.x < -0.95 || v.x > 0.95 || v.y < -0.95 || v.y > 0.95) {
+          pinEl.style.display = 'none';
+          continue;
+        }
+        pinEl.style.display = 'block';
+        pinEl.style.left = ((v.x * 0.5 + 0.5) * w).toFixed(1) + 'px';
+        pinEl.style.top = ((-v.y * 0.5 + 0.5) * h).toFixed(1) + 'px';
+        pinEl.textContent = ud.feature.properties.name;
+        pinEl.dataset.osmId = String(ud.feature.properties.osm_id);
+        pinEl.classList.toggle('is-selected', String(ud.feature.properties.osm_id) === String(appState.selectedFeatureId));
+      }
+    }
+
+    function animate() {
+      animFrameId = requestAnimationFrame(animate);
+      if (appState.autoOrbit) {
+        appState.bearing = (appState.bearing + 0.25) % 360;
+        syncCameraUI();
+      }
+      if (appState.activeView === 'map') {
+        updateCameraTransform();
+        if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+          projectLandmarkPins();
+        }
+      }
+      drawAllStreams();
+    }
+
+    // =====================================================================
+    // 4. INTERACTION (map)
+    // =====================================================================
+    function bindCanvasEvents(canvas, stage) {
+      let dragging = false;
+      let dragMode = 'orbit';
+      let startX = 0, startY = 0;
+      let movedDist = 0;
+      let pinchStartDist = 0;
+      let pinchStartZoom = appState.cameraZoom;
+
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+      canvas.addEventListener('pointerdown', e => {
+        dragging = true;
+        startX = e.clientX; startY = e.clientY;
+        movedDist = 0;
+        dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      canvas.addEventListener('pointermove', e => {
+        const rect = canvas.getBoundingClientRect();
+        const relX = e.clientX - rect.left;
+        const relY = e.clientY - rect.top;
+        if (dragging) {
+          const dx = e.clientX - startX, dy = e.clientY - startY;
+          movedDist += Math.hypot(dx, dy);
+          startX = e.clientX; startY = e.clientY;
+          if (dragMode === 'orbit') {
+            appState.bearing = (appState.bearing - dx * 0.35 + 360) % 360;
+            appState.pitch = clamp(appState.pitch + dy * 0.28, 0, 75);
+            syncCameraUI();
+          } else {
+            const bRad = appState.bearing * Math.PI / 180;
+            const scale = (2600 / Math.pow(2, appState.cameraZoom - 14.0)) * 0.0014;
+            const rightX = Math.cos(bRad), rightZ = Math.sin(bRad);
+            const fwdX = Math.sin(bRad), fwdZ = -Math.cos(bRad);
+            targetPan.x = clamp(targetPan.x - (dx * rightX + dy * fwdX) * scale, -950, 950);
+            targetPan.z = clamp(targetPan.z - (dx * rightZ + dy * fwdZ) * scale, -950, 950);
+          }
+          hideTooltip();
+          return;
+        }
+        performHoverRaycast(relX, relY, rect.width, rect.height);
+      });
+      canvas.addEventListener('pointerup', e => {
+        if (!dragging) return;
+        dragging = false;
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (movedDist < 6 && e.button === 0) {
+          const rect = canvas.getBoundingClientRect();
+          performClickRaycast(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+        } else scheduleSaveState();
+      });
+      canvas.addEventListener('pointercancel', () => { dragging = false; });
+      canvas.addEventListener('pointerleave', () => {
+        hideTooltip();
+        if (hoveredMesh && hoveredMesh !== selectedMesh) hoveredMesh.material.emissiveIntensity = 0;
+        hoveredMesh = null;
+      });
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const delta = -Math.sign(e.deltaY) * 0.18;
+        appState.cameraZoom = clamp(+(appState.cameraZoom + delta).toFixed(2), 13.8, 17.6);
+        syncCameraUI();
+        scheduleSaveState();
+      }, { passive: false });
+      stage.addEventListener('touchstart', e => {
+        if (e.touches.length === 2) {
+          pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchStartZoom = appState.cameraZoom;
+        }
+      }, { passive: true });
+      stage.addEventListener('touchmove', e => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const ratio = dist / pinchStartDist;
+          appState.cameraZoom = clamp(+(pinchStartZoom + Math.log2(ratio) * 1.4).toFixed(2), 13.8, 17.6);
+          syncCameraUI();
+        }
+      }, { passive: true });
+    }
+
+    function performHoverRaycast(px, py, w, h) {
+      if (!raycaster || !camera || !appState.layers.buildings) { hideTooltip(); return; }
+      pointerNDC.x = (px / w) * 2 - 1;
+      pointerNDC.y = -(py / h) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(buildingMeshes, false);
+      if (hoveredMesh && hoveredMesh !== selectedMesh) hoveredMesh.material.emissiveIntensity = 0;
+      if (hits.length > 0) {
+        const hit = hits[0].object;
+        hoveredMesh = hit;
+        if (hit !== selectedMesh) {
+          hit.material.emissive.set(PALETTE.hover);
+          hit.material.emissiveIntensity = 0.32;
+        }
+        showTooltip(hit.userData, px, py, w, h);
+      } else {
+        hoveredMesh = null;
+        hideTooltip();
+      }
+    }
+    function performClickRaycast(px, py, w, h) {
+      if (!raycaster || !camera || !appState.layers.buildings) return;
+      pointerNDC.x = (px / w) * 2 - 1;
+      pointerNDC.y = -(py / h) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(buildingMeshes, false);
+      if (hits.length > 0) selectBuildingMesh(hits[0].object);
+    }
+    function showTooltip(ud, px, py, w, h) {
+      const tt = document.getElementById('hover-tooltip');
+      if (!tt) return;
+      const p = ud.feature.properties;
+      document.getElementById('tt-title').textContent = p.name || ('Building #' + (p.osm_id || ud.featureIndex));
+      document.getElementById('tt-height').textContent = ud.extrudedH.toFixed(1) + ' m (' + ud.rawH.toFixed(1) + ' m raw)';
+      document.getElementById('tt-levels').textContent = (p['building:levels'] || '—') + ' lvl · ' + (p.min_height || 0) + ' m';
+      document.getElementById('tt-dtm').textContent = ud.baseDTM.toFixed(1) + ' m ASL';
+      document.getElementById('tt-id').textContent = p.osm_id != null ? String(p.osm_id) : 'fid:' + ud.featureIndex;
+      tt.classList.add('is-visible');
+      const maxW = Math.min(270, w - 24);
+      tt.style.left = Math.min(w - maxW - 12, Math.max(12, px + 16)) + 'px';
+      tt.style.top = Math.min(h - 140, Math.max(12, py - 12)) + 'px';
+    }
+    function hideTooltip() {
+      const tt = document.getElementById('hover-tooltip');
+      if (tt) tt.classList.remove('is-visible');
+    }
+    function selectBuildingMesh(mesh) {
+      if (selectedMesh && selectedMesh !== mesh) selectedMesh.material.emissiveIntensity = 0;
+      selectedMesh = mesh;
+      mesh.material.emissive.set(PALETTE.selected);
+      mesh.material.emissiveIntensity = 0.45;
+      const ud = mesh.userData;
+      const p = ud.feature.properties;
+      appState.selectedFeatureId = p.osm_id != null ? String(p.osm_id) : String(ud.featureIndex);
+      const badge = document.getElementById('inspector-badge');
+      if (badge) badge.textContent = p.category || 'Building';
+      const body = document.getElementById('inspector-body');
+      if (body) {
+        body.innerHTML = `
+          <table class="attr-table"><tbody>
+            <tr><th>Feature Name</th><td>${escapeHtml(p.name || 'Unnamed Structure')}</td></tr>
+            <tr><th>Classification</th><td>building=${escapeHtml(String(p.building || 'yes'))} · ${escapeHtml(String(p.category || 'Urban'))}</td></tr>
+            <tr><th>OSM / Feature ID</th><td>${escapeHtml(String(p.osm_id != null ? p.osm_id : ud.featureIndex))}</td></tr>
+            <tr><th>Height (Raw / Scaled)</th><td>${ud.rawH.toFixed(1)} m / ${ud.extrudedH.toFixed(1)} m</td></tr>
+            <tr><th>Storey Levels</th><td>${escapeHtml(String(p['building:levels'] || '—'))} levels (min_h: ${Number(p.min_height || 0).toFixed(1)} m)</td></tr>
+            <tr><th>DTM Ground / DSM Roof</th><td>${ud.baseDTM.toFixed(1)} m / ${(ud.baseDTM + ud.extrudedH).toFixed(1)} m ASL</td></tr>
+            <tr><th>Lidar Mean / Max</th><td>${p.height_mean != null ? p.height_mean + ' m' : '—'} / ${p.height_max != null ? p.height_max + ' m' : '—'}</td></tr>
+            <tr><th>WGS84 Centroid</th><td>${ud.centroidLonLat[0].toFixed(5)}°, ${ud.centroidLonLat[1].toFixed(5)}°</td></tr>
+          </tbody></table>`;
+      }
+      const pre = document.getElementById('geojson-preview');
+      if (pre) pre.textContent = JSON.stringify(ud.feature, null, 2);
+      scheduleSaveState();
+    }
+
+    // =====================================================================
+    // 5. LOCATOR MAP
+    // =====================================================================
+    function renderSouthAfricaLocator() {
+      const svgEl = document.getElementById('sa-locator-svg');
+      if (!svgEl || typeof d3 === 'undefined') return;
+      const svg = d3.select(svgEl);
+      svg.selectAll('*').remove();
+      const width = 300, height = 160;
+      const projection = d3.geoMercator().center([24.8, -28.8]).scale(620).translate([width / 2, height / 2]);
+      const pathGen = d3.geoPath(projection);
+      svg.append('path')
+        .datum(d3.geoGraticule().step([5, 5])())
+        .attr('d', pathGen).attr('fill', 'none')
+        .attr('stroke', 'var(--outline-variant)').attr('stroke-width', 0.6);
+
+      function drawCityMarkers() {
+        const group = svg.append('g');
+        Object.values(URBAN_PRESETS).forEach(c => {
+          const pt = projection(c.center);
+          if (!pt) return;
+          const isActive = !appState.customGeoJSON && appState.activeCityId === c.id;
+          const marker = group.append('g').style('cursor', 'pointer')
+            .on('click', () => switchCityPreset(c.id));
+          if (isActive) {
+            marker.append('circle')
+              .attr('cx', pt[0]).attr('cy', pt[1]).attr('r', 8)
+              .attr('fill', 'var(--cyan-tint)')
+              .attr('stroke', 'var(--primary)').attr('stroke-width', 1.2);
+          }
+          marker.append('circle')
+            .attr('cx', pt[0]).attr('cy', pt[1])
+            .attr('r', isActive ? 4 : 3)
+            .attr('fill', isActive ? 'var(--primary)' : 'var(--tertiary)');
+          marker.append('text')
+            .attr('x', pt[0] + 6).attr('y', pt[1] + 3)
+            .attr('font-family', 'Geist Mono, monospace')
+            .attr('font-size', '9px')
+            .attr('fill', isActive ? 'var(--on-surface)' : 'var(--on-surface-variant)')
+            .text(c.id === 'gqeberha' ? 'Gqeberha' : c.city.split(' ')[0]);
+        });
+      }
+
+      fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json')
+        .then(r => r.json())
+        .then(topo => {
+          if (typeof topojson === 'undefined') { drawCityMarkers(); return; }
+          const countries = topojson.feature(topo, topo.objects.countries);
+          const sa = countries.features.filter(f =>
+            f.properties && ['South Africa', 'Lesotho', 'eSwatini', 'Namibia', 'Botswana'].indexOf(f.properties.name) !== -1
+          );
+          svg.append('g').selectAll('path').data(sa).join('path')
+            .attr('d', pathGen)
+            .attr('fill', d => d.properties.name === 'South Africa' ? 'var(--surface-container-high)' : 'var(--surface-container-low)')
+            .attr('stroke', d => d.properties.name === 'South Africa' ? 'var(--outline)' : 'var(--outline-variant)')
+            .attr('stroke-width', d => d.properties.name === 'South Africa' ? 1.1 : 0.6);
+          drawCityMarkers();
+        })
+        .catch(drawCityMarkers);
+    }
+
+    // =====================================================================
+    // 6. UI SYNC
+    // =====================================================================
+    function renderCityList() {
+      const list = document.getElementById('city-list');
+      if (!list) return;
+      list.innerHTML = '';
+      Object.values(URBAN_PRESETS).forEach(preset => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'city-btn' + (!appState.customGeoJSON && appState.activeCityId === preset.id ? ' is-active' : '');
+        btn.innerHTML = `
+          <div>
+            <span class="city-name">${escapeHtml(preset.city)}</span>
+            <span class="city-meta">${escapeHtml(preset.precinct)}</span>
+          </div>
+          <span class="city-count">${preset.features.length}</span>`;
+        btn.addEventListener('click', () => switchCityPreset(preset.id));
+        list.appendChild(btn);
+      });
+    }
+
+    function switchCityPreset(cityId) {
+      const preset = URBAN_PRESETS[cityId];
+      if (!preset) return;
+      appState.customGeoJSON = null;
+      appState.customFileName = null;
+      appState.activeCityId = cityId;
+      appState.pitch = preset.defaultPitch;
+      appState.bearing = preset.defaultBearing;
+      appState.cameraZoom = preset.defaultZoom;
+      appState.selectedFeatureId = null;
+      targetPan.set(0, 0, 0);
+      currentPan.set(0, 0, 0);
+      rebuildAll();
+      scheduleSaveState();
+      if (window.matchMedia('(max-width: 1023px)').matches) {
+        const stage = document.getElementById('viewer-stage');
+        if (stage && stage.scrollIntoView) stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function rebuildAll() {
+      const dataset = getActiveDataset();
+      renderCityList();
+      renderSouthAfricaLocator();
+      syncCameraUI();
+      syncExtrusionUI();
+      syncLayerUI();
+      buildTerrainAndGrid();
+      buildExtrusions();
+      updateKpiHeader();
+      updateTwinView();
+      const pre = document.getElementById('geojson-preview');
+      if (pre && dataset.features.length > 0 && !appState.selectedFeatureId) {
+        pre.textContent = JSON.stringify(dataset.features[0], null, 2);
+      }
+      if (!appState.selectedFeatureId) {
+        const badge = document.getElementById('inspector-badge');
+        if (badge) badge.textContent = 'None Selected';
+        const body = document.getElementById('inspector-body');
+        if (body) {
+          body.innerHTML = `
+            <div class="empty-inspector">
+              <strong>No building selected</strong>
+              <span>Tap any 3D extruded building in the viewport or select a landmark pin to inspect its Lidar DTM/DSM elevation, storey levels, and WGS84 footprint metadata.</span>
+            </div>`;
+        }
+      }
+    }
+
+    function updateKpiHeader() {
+      const dataset = getActiveDataset();
+      const latStr = Math.abs(dataset.center[1]).toFixed(4) + '° ' + (dataset.center[1] < 0 ? 'S' : 'N');
+      const lonStr = Math.abs(dataset.center[0]).toFixed(4) + '° ' + (dataset.center[0] >= 0 ? 'E' : 'W');
+      const kpiCity = document.getElementById('kpi-city');
+      const kpiCoords = document.getElementById('kpi-coords');
+      const kpiTerrain = document.getElementById('kpi-terrain');
+      const locCoords = document.getElementById('locator-coords');
+      const chipSrc = document.getElementById('chip-data-source');
+      const chipTag = document.getElementById('chip-precinct-tag');
+      if (kpiCity) kpiCity.textContent = dataset.precinct;
+      if (kpiCoords) kpiCoords.textContent = lonStr + ', ' + latStr;
+      if (locCoords) locCoords.textContent = lonStr + ', ' + latStr;
+      if (kpiTerrain) kpiTerrain.textContent = dataset.terrainLabel;
+      if (chipSrc) chipSrc.textContent = appState.customGeoJSON
+        ? 'CUSTOM GEOJSON · ' + appState.customFileName
+        : 'PARAMETRIC GEOJSON FIXTURE · WGS84';
+      if (chipTag) chipTag.textContent = dataset.city + ' · ' + dataset.terrainSubtitle;
+      const kpiTerrainScale = document.getElementById('kpi-terrain-scale');
+      if (kpiTerrainScale) kpiTerrainScale.textContent = 'Exaggeration: ' + appState.terrainExaggeration.toFixed(1) + '×';
+    }
+
+    function syncCameraUI() {
+      const p = Math.round(appState.pitch);
+      const b = Math.round((appState.bearing + 360) % 360);
+      const z = appState.cameraZoom.toFixed(1);
+      const pitchSlider = document.getElementById('slider-pitch');
+      const bearingSlider = document.getElementById('slider-bearing');
+      const zoomSlider = document.getElementById('slider-zoom');
+      if (pitchSlider) pitchSlider.value = String(p);
+      if (bearingSlider) bearingSlider.value = String(b);
+      if (zoomSlider) zoomSlider.value = String(z);
+      const valPitch = document.getElementById('val-pitch');
+      const valBearing = document.getElementById('val-bearing');
+      const valZoom = document.getElementById('val-zoom');
+      if (valPitch) valPitch.textContent = p + '°';
+      if (valBearing) valBearing.textContent = b + '°';
+      if (valZoom) valZoom.textContent = z;
+      const kpiCam = document.getElementById('kpi-camera');
+      const kpiZoom = document.getElementById('kpi-zoom');
+      if (kpiCam) kpiCam.textContent = p + '° · ' + b + '°';
+      if (kpiZoom) kpiZoom.textContent = 'Zoom ' + z + ' · ENU Local';
+      const dial = document.getElementById('compass-dial');
+      if (dial) dial.style.transform = 'rotate(' + (-b) + 'deg)';
+      const orbitBtn = document.getElementById('btn-cam-orbit');
+      if (orbitBtn) orbitBtn.classList.toggle('is-active', appState.autoOrbit);
+      const camBadge = document.getElementById('badge-camera-mode');
+      if (camBadge) camBadge.textContent = appState.autoOrbit ? 'Auto-Orbit' : 'Orbit Ready';
+    }
+
+    function syncExtrusionUI() {
+      const valExtrude = document.getElementById('val-extrude');
+      const valMin = document.getElementById('val-min-height');
+      const valTerrain = document.getElementById('val-terrain');
+      if (valExtrude) valExtrude.textContent = appState.extrudeScale.toFixed(1) + '×';
+      if (valMin) valMin.textContent = appState.minHeightFilter + ' m';
+      if (valTerrain) valTerrain.textContent = appState.terrainExaggeration.toFixed(1) + '×';
+      document.querySelectorAll('[data-colormode]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.colormode === appState.colorMode);
+      });
+    }
+
+    function syncLayerUI() {
+      const map = {
+        'toggle-buildings': 'buildings', 'toggle-edges': 'edges',
+        'toggle-terrain': 'terrain', 'toggle-grid': 'grid',
+        'toggle-pins': 'pins', 'toggle-geofence': 'geofence'
+      };
+      Object.entries(map).forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = !!appState.layers[key];
+      });
+    }
+
+    // =====================================================================
+    // 7. VIEW SWITCH
+    // =====================================================================
+    function setActiveView(view) {
+      if (!['map', 'surveillance', 'twin'].includes(view)) return;
+      appState.activeView = view;
+      document.querySelectorAll('.view-tab').forEach(tab => {
+        const active = tab.dataset.view === view;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-pressed', String(active));
+      });
+      document.querySelectorAll('.view-pane').forEach(pane => {
+        pane.classList.toggle('is-active', pane.id === 'view-' + view);
+      });
+      if (view === 'map') {
+        setTimeout(() => {
+          handleResize();
+          if (renderer && scene && camera) renderer.render(scene, camera);
+        }, 30);
+      } else if (view === 'surveillance') {
+        renderStreamGrid();
+        renderEventLog();
+        updateSurvStats();
+      } else if (view === 'twin') {
+        updateTwinView();
+      }
+      scheduleSaveState();
+    }
+
+    // =====================================================================
+    // 8. SURVEILLANCE STREAMS
+    // =====================================================================
+    const SAMPLE_STREAMS = [
+      { id: 'lynx-01', name: 'Bird St / Main Wing', url: 'rtsp://lynx.edge/cam-01', lon: 25.6184, lat: -33.9606, status: 'online' },
+      { id: 'lynx-02', name: 'Opera House Plaza', url: 'rtsp://lynx.edge/cam-02', lon: 25.6222, lat: -33.9602, status: 'online' },
+      { id: 'lynx-03', name: 'City Hall Forecourt', url: 'rtsp://lynx.edge/cam-03', lon: 25.6238, lat: -33.9592, status: 'online' },
+      { id: 'lynx-04', name: 'Govan Mbeki North', url: 'rtsp://lynx.edge/cam-04', lon: 25.6218, lat: -33.9565, status: 'online' },
+      { id: 'lynx-05', name: 'Donkin Reserve', url: 'rtsp://lynx.edge/cam-05', lon: 25.6227, lat: -33.9614, status: 'offline' },
+      { id: 'lynx-06', name: 'Strand St Coastal', url: 'rtsp://lynx.edge/cam-06', lon: 25.6249, lat: -33.9574, status: 'online' }
+    ];
+
+    function loadSampleStreams() {
+      appState.streams = SAMPLE_STREAMS.map(s => ({ ...s, motionSeed: Math.random() * 1000, det: null }));
+      appState.activeStreamId = appState.streams[0] ? appState.streams[0].id : null;
+      appState.events = [];
+      renderStreamGrid();
+      renderEventLog();
+      updateSurvStats();
+      scheduleSaveState();
+    }
+
+    function renderStreamGrid() {
+      const grid = document.getElementById('stream-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      appState.streams.forEach(stream => {
+        const tile = document.createElement('div');
+        tile.className = 'stream-tile' + (stream.id === appState.activeStreamId ? ' is-active' : '');
+        tile.setAttribute('role', 'listitem');
+        tile.dataset.streamId = stream.id;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 320;
+        canvas.height = 200;
+        tile.appendChild(canvas);
+        stream._canvas = canvas;
+        stream._ctx = canvas.getContext('2d');
+
+        const hud = document.createElement('div');
+        hud.className = 'stream-tile-hud';
+        hud.innerHTML = `
+          <div class="hud-row">
+            <span class="stream-id">${escapeHtml(stream.name)}</span>
+            <span class="stream-status ${stream.status === 'online' ? '' : 'is-offline'}">
+              <span class="dot"></span>${stream.status === 'online' ? 'LIVE' : 'OFFLINE'}
+            </span>
+          </div>
+          <div class="hud-row">
+            <span class="stream-meta">${escapeHtml(stream.id)}</span>
+            <span class="stream-det is-snipped" data-det>—</span>
+          </div>`;
+        tile.appendChild(hud);
+
+        const expand = document.createElement('button');
+        expand.type = 'button';
+        expand.className = 'expander-btn';
+        expand.innerHTML = '<i data-lucide="maximize-2" aria-hidden="true" width="14" height="14"></i>';
+        expand.setAttribute('aria-label', 'Expand stream to full-screen');
+        expand.addEventListener('click', ev => {
+          ev.stopPropagation();
+          openImmersive(stream.id);
+        });
+        tile.appendChild(expand);
+
+        tile.addEventListener('click', () => {
+          appState.activeStreamId = stream.id;
+          document.querySelectorAll('.stream-tile').forEach(t => t.classList.toggle('is-active', t.dataset.streamId === stream.id));
+        });
+        tile.addEventListener('dblclick', () => openImmersive(stream.id));
+
+        grid.appendChild(tile);
+      });
+      if (window.lucide) window.lucide.createIcons();
+      updateSurvStats();
+    }
+
+    // Synthetic feed renderer — draws a stylised city feed per stream.
+    function drawStreamFeed(ctx, stream, t, w, h) {
+      if (!ctx) return;
+      const seed = hash32(stream.id);
+      const phase = t * 0.001 + (seed % 1000) * 0.01;
+
+      // Sky gradient
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      if (stream.status === 'offline') {
+        g.addColorStop(0, '#141a1d');
+        g.addColorStop(1, '#080b0d');
+      } else {
+        g.addColorStop(0, '#0e1a20');
+        g.addColorStop(0.55, '#0a1216');
+        g.addColorStop(1, '#060a0c');
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      if (stream.status === 'offline') {
+        ctx.fillStyle = 'rgba(148,168,176,0.35)';
+        ctx.font = '11px Geist Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('SIGNAL LOST', w / 2, h / 2);
+        return;
+      }
+
+      // Horizon glow
+      const glow = ctx.createRadialGradient(w * 0.5, h * 0.72, 6, w * 0.5, h * 0.72, w * 0.6);
+      glow.addColorStop(0, 'rgba(99,199,214,0.14)');
+      glow.addColorStop(1, 'rgba(99,199,214,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+
+      // Skyline silhouettes
+      const buildingsCount = 12;
+      for (let i = 0; i < buildingsCount; i++) {
+        const sx = ((seed >> (i % 24)) & 0xff) / 255;
+        const bh = 30 + ((seed >> (i * 3 % 24)) & 0x3f);
+        const bw = 12 + ((seed >> (i * 5 % 24)) & 0x1f);
+        const bx = (i / buildingsCount) * w + (sx - 0.5) * 8;
+        const by = h - 40 - bh;
+        ctx.fillStyle = i % 3 === 0 ? '#152428' : '#0f1b1f';
+        ctx.fillRect(bx, by, bw, bh);
+        // windows
+        for (let wy = by + 4; wy < h - 42; wy += 6) {
+          for (let wx = bx + 3; wx < bx + bw - 2; wx += 6) {
+            if (((wx + wy + i + Math.floor(phase * 2)) & 7) === 0) {
+              ctx.fillStyle = 'rgba(232,185,84,0.55)';
+              ctx.fillRect(wx, wy, 2, 2);
+            }
+          }
+        }
+      }
+
+      // Road / ground
+      ctx.fillStyle = '#080d0f';
+      ctx.fillRect(0, h - 40, w, 40);
+      ctx.strokeStyle = 'rgba(99,199,214,0.18)';
+      ctx.beginPath();
+      ctx.moveTo(0, h - 40); ctx.lineTo(w, h - 40);
+      ctx.stroke();
+      // lane dashes
+      ctx.strokeStyle = 'rgba(232,185,84,0.35)';
+      ctx.lineWidth = 1;
+      for (let lx = -(phase * 40 % 24); lx < w; lx += 24) {
+        ctx.beginPath();
+        ctx.moveTo(lx, h - 20); ctx.lineTo(lx + 12, h - 20);
+        ctx.stroke();
+      }
+
+      // Pedestrians (moving dots)
+      const peds = 4;
+      for (let i = 0; i < peds; i++) {
+        const speed = 0.4 + ((seed >> (i * 7 % 24)) & 0x1f) / 80;
+        const px = ((phase * 30 * speed) + i * (w / peds) + (seed >> (i * 3 % 24)) % 40) % (w + 20) - 10;
+        const py = h - 44 + (i % 3) * 3;
+        ctx.fillStyle = i === 0 ? 'rgba(135,214,155,0.95)' : 'rgba(148,168,176,0.7)';
+        ctx.beginPath();
+        ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Vehicles (rectangles)
+      const vCount = 3;
+      for (let i = 0; i < vCount; i++) {
+        const speed = 0.9 + ((seed >> (i * 11 % 24)) & 0x1f) / 40;
+        const dir = (i % 2 === 0) ? 1 : -1;
+        const vx = dir > 0
+          ? ((phase * 40 * speed) + i * 90) % (w + 60) - 30
+          : w - ((phase * 40 * speed) + i * 90) % (w + 60) + 30;
+        const vy = h - 36 + (i % 2) * 10;
+        ctx.fillStyle = 'rgba(99,199,214,0.55)';
+        ctx.fillRect(vx, vy, 14, 6);
+        ctx.fillStyle = 'rgba(232,185,84,0.6)';
+        ctx.fillRect(vx + 2, vy + 2, 3, 2);
+      }
+
+      // Vignette
+      const vg = ctx.createRadialGradient(w / 2, h / 2, h * 0.4, w / 2, h / 2, h * 0.95);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Detection bounding box
+      const det = stream._det;
+      if (det) {
+        const bx = w * 0.35 + Math.sin(phase) * 12;
+        const by = h * 0.5 + Math.cos(phase * 0.8) * 6;
+        const bw = 34, bh = 52;
+        const isAlarm = det.confidence >= appState.confThreshold;
+        ctx.strokeStyle = isAlarm ? '#f27474' : 'rgba(148,168,176,0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.fillStyle = isAlarm ? '#f27474' : 'rgba(148,168,176,0.55)';
+        ctx.font = '9px Geist Mono, monospace';
+        ctx.textAlign = 'left';
+        const label = (det.label || 'object') + ' ' + Math.round(det.confidence * 100) + '%';
+        ctx.fillRect(bx, by - 12, label.length * 5.4 + 6, 11);
+        ctx.fillStyle = '#0b1114';
+        ctx.fillText(label, bx + 3, by - 4);
+      }
+
+      // Timestamp overlay
+      ctx.font = '8px Geist Mono, monospace';
+      ctx.fillStyle = 'rgba(237,243,245,0.55)';
+      ctx.textAlign = 'left';
+      ctx.fillText(nowTs(), 6, h - 6);
+    }
+
+    function drawAllStreams() {
+      const t = performance.now();
+      appState.streams.forEach(stream => {
+        if (!stream._ctx) return;
+        const w = stream._canvas.width, h = stream._canvas.height;
+        // Simulate detection every frame with slight jitter
+        if (stream.status === 'online') {
+          const r = Math.sin(t * 0.0006 + hash32(stream.id) % 1000) * 0.5 + 0.5;
+          stream._det = {
+            label: (hash32(stream.id) % 2 === 0) ? 'person' : 'vehicle',
+            confidence: Math.max(0.05, Math.min(0.97, 0.35 + r * 0.55 + (Math.sin(t * 0.002 + hash32(stream.id)) * 0.08)))
+          };
+        } else {
+          stream._det = null;
+        }
+        drawStreamFeed(stream._ctx, stream, t, w, h);
+
+        const detEl = stream._canvas.parentElement.querySelector('[data-det]');
+        if (detEl) {
+          if (stream._det) {
+            const pct = Math.round(stream._det.confidence * 100);
+            const below = stream._det.confidence < appState.confThreshold;
+            detEl.textContent = stream._det.label + ' ' + pct + '%' + (below ? ' · snipped' : '');
+            detEl.classList.toggle('is-snipped', below);
+          } else {
+            detEl.textContent = 'no detection';
+            detEl.classList.add('is-snipped');
+          }
+        }
+      });
+      drawImmersiveFrame(t);
+    }
+
+    // =====================================================================
+    // 9. EVENT LOG (35% confidence crossing)
+    // =====================================================================
+    function pushEvent(stream, det) {
+      const event = {
+        id: 'surv-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 999),
+        streamId: stream.id,
+        streamName: stream.name,
+        label: det.label,
+        confidence: det.confidence,
+        snipped: det.confidence < appState.confThreshold,
+        merkle: shortHash(stream.id + det.label + det.confidence + Date.now()),
+        ts: nowTs()
+      };
+      appState.events.unshift(event);
+      if (appState.events.length > 40) appState.events.length = 40;
+      renderEventLog();
+      updateSurvStats();
+      if (!event.snipped && appState.activeView === 'surveillance') {
+        // auto-scroll the log to top to show the alarm
+        const log = document.getElementById('event-log');
+        if (log) log.scrollTop = 0;
+      }
+    }
+
+    // Periodic detection crossing
+    let eventTimer = null;
+    function startEventLoop() {
+      if (eventTimer) return;
+      eventTimer = setInterval(() => {
+        const online = appState.streams.filter(s => s.status === 'online');
+        if (!online.length) return;
+        const stream = online[Math.floor(Math.random() * online.length)];
+        if (!stream._det) return;
+        // Add jitter and occasionally cross threshold
+        const crossing = Math.random() < 0.35;
+        const conf = crossing
+          ? Math.min(0.97, appState.confThreshold + Math.random() * (0.97 - appState.confThreshold))
+          : Math.max(0.05, appState.confThreshold * Math.random());
+        pushEvent(stream, { label: stream._det.label, confidence: conf });
+      }, 3200);
+    }
+
+    function renderEventLog() {
+      const log = document.getElementById('event-log');
+      if (!log) return;
+      const badge = document.getElementById('event-badge');
+      if (badge) badge.textContent = appState.events.length + ' events';
+      if (!appState.events.length) {
+        log.innerHTML = `<div class="empty-inspector">
+          <strong>No detections yet</strong>
+          <span>Events above the confidence threshold will appear here with a Merkle root hash and the delivery status of the alert fan-out (WhatsApp · Telegram · Admin endpoint).</span>
+        </div>`;
+        return;
+      }
+      log.innerHTML = appState.events.map(ev => {
+        const cls = ev.snipped ? 'is-snipped' : (ev.confidence >= appState.confThreshold ? 'is-alarm' : '');
+        const confCls = ev.snipped ? 'is-snipped' : (ev.confidence >= appState.confThreshold ? 'is-alarm' : '');
+        return `<div class="event-row ${cls}">
+          <span class="event-dot"></span>
+          <div class="event-body">
+            <span class="event-title">${escapeHtml(ev.label)} · ${escapeHtml(ev.streamName)}</span>
+            <span class="event-sub">${escapeHtml(ev.id)} · ${escapeHtml(ev.ts)} · merkle ${escapeHtml(ev.merkle)} · ${ev.snipped ? 'SNIPPED' : 'ALERT → WhatsApp · Telegram'}</span>
+          </div>
+          <span class="event-conf ${confCls}">${Math.round(ev.confidence * 100)}%</span>
+        </div>`;
+      }).join('');
+    }
+
+    function updateSurvStats() {
+      const online = appState.streams.filter(s => s.status === 'online').length;
+      const alarms = appState.events.filter(e => !e.snipped).length;
+      const snipped = appState.events.filter(e => e.snipped).length;
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setText('surv-stream-count', appState.streams.length + ' streams');
+      setText('surv-online', online);
+      setText('surv-alarms', alarms);
+      setText('surv-snipped', snipped);
+      setText('edge-status', online + ' online');
+      const badge = document.getElementById('surv-wall-badge');
+      if (badge) badge.textContent = online + ' / ' + appState.streams.length + ' online';
+    }
+
+    // =====================================================================
+    // 10. IMMERSIVE OVERLAY
+    // =====================================================================
+    let immersiveCanvas, immersiveCtx, immersiveRaf = null;
+
+    function openImmersive(streamId) {
+      const stream = appState.streams.find(s => s.id === streamId) || appState.streams[0];
+      if (!stream) return;
+      appState.immersiveStreamId = stream.id;
+      const overlay = document.getElementById('immersive-overlay');
+      overlay.classList.add('is-open');
+      document.getElementById('immersive-cam-name').textContent = stream.name;
+      document.getElementById('immersive-cam-meta').textContent = stream.id + ' · ' + (stream.status === 'online' ? 'LIVE' : 'OFFLINE') + ' · edge-trainer-1';
+      document.getElementById('im-stream-id').textContent = stream.id;
+      const lon = stream.lon != null ? stream.lon.toFixed(4) + '° E' : '—';
+      const lat = stream.lat != null ? Math.abs(stream.lat).toFixed(4) + '° S' : '—';
+      document.getElementById('im-stream-coords').textContent = lon + ', ' + lat;
+      document.getElementById('im-merkle').textContent = shortHash(stream.id + 'live');
+      const detEl = document.getElementById('immersive-det');
+      if (detEl) detEl.style.display = stream.status === 'online' ? '' : 'none';
+
+      immersiveCanvas = document.getElementById('immersive-canvas');
+      immersiveCtx = immersiveCanvas.getContext('2d');
+      resizeImmersiveCanvas();
+      window.addEventListener('resize', resizeImmersiveCanvas);
+      if (immersiveRaf) cancelAnimationFrame(immersiveRaf);
+      immersiveLoop();
+      scheduleSaveState();
+    }
+    function resizeImmersiveCanvas() {
+      if (!immersiveCanvas) return;
+      const rect = immersiveCanvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      immersiveCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      immersiveCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      immersiveCanvas.style.width = rect.width + 'px';
+      immersiveCanvas.style.height = rect.height + 'px';
+    }
+    function immersiveLoop() {
+      immersiveRaf = requestAnimationFrame(immersiveLoop);
+      drawImmersiveFrame(performance.now());
+    }
+    function drawImmersiveFrame(t) {
+      if (!immersiveCtx) return;
+      const stream = appState.streams.find(s => s.id === appState.immersiveStreamId);
+      if (!stream) return;
+      const w = immersiveCanvas.width, h = immersiveCanvas.height;
+      drawStreamFeed(immersiveCtx, stream, t, w, h);
+
+      // Update detection readout
+      const det = stream._det;
+      const detClass = document.getElementById('im-det-class');
+      const detConf = document.getElementById('im-det-conf');
+      const detAction = document.getElementById('im-det-action');
+      const detThr = document.getElementById('im-det-thr');
+      if (detThr) detThr.textContent = Math.round(appState.confThreshold * 100) + '%';
+      if (det && detClass && detConf && detAction) {
+        detClass.textContent = det.label;
+        detConf.textContent = Math.round(det.confidence * 100) + '%';
+        const below = det.confidence < appState.confThreshold;
+        detConf.classList.toggle('is-snipped', below);
+        detAction.textContent = below ? 'SNIPPED' : 'ALERT → WhatsApp · Telegram';
+        detAction.classList.toggle('is-snipped', below);
+      } else if (detClass && detConf && detAction) {
+        detClass.textContent = '—';
+        detConf.textContent = '—';
+        detAction.textContent = stream.status === 'online' ? 'IDLE' : 'OFFLINE';
+      }
+    }
+    function closeImmersive() {
+      const overlay = document.getElementById('immersive-overlay');
+      overlay.classList.remove('is-open');
+      if (immersiveRaf) { cancelAnimationFrame(immersiveRaf); immersiveRaf = null; }
+      window.removeEventListener('resize', resizeImmersiveCanvas);
+      appState.immersiveStreamId = null;
+      scheduleSaveState();
+    }
+    function cycleImmersive(dir) {
+      const list = appState.streams.filter(s => s.status === 'online');
+      if (!list.length) return;
+      const cur = list.findIndex(s => s.id === appState.immersiveStreamId);
+      const next = (cur + dir + list.length) % list.length;
+      openImmersive(list[next].id);
+    }
+
+    // =====================================================================
+    // 11. DIGITAL TWIN VIEW
+    // =====================================================================
+    function updateTwinView() {
+      const dataset = getActiveDataset();
+      const titleEl = document.getElementById('twin-title');
+      if (titleEl) titleEl.textContent = dataset.city + ' — ' + dataset.precinct;
+
+      const footprints = dataset.features.length;
+      const heights = dataset.features.map(f => Number(f.properties.height) || 0);
+      const maxH = Math.max.apply(null, heights);
+      const avgH = heights.reduce((a, b) => a + b, 0) / Math.max(1, heights.length);
+      const landmarks = dataset.features.filter(f => f.properties.landmark).length;
+      const streams = appState.streams.length;
+      const online = appState.streams.filter(s => s.status === 'online').length;
+      const density = dataset.censusDensity || 0;
+      const audio = dataset.audioEvents24h || 0;
+
+      const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setText('twin-footprints', footprints);
+      setText('twin-streams', streams);
+      setText('twin-density', density.toLocaleString() + ' /km²');
+      setText('twin-audio', audio);
+
+      const narrative = document.getElementById('twin-narrative');
+      if (narrative) {
+        narrative.innerHTML = `
+          The generative twin of <strong>${escapeHtml(dataset.precinct)}</strong> is synthesised on-device from
+          <em>${footprints} extruded footprints</em> (mean height <em>${avgH.toFixed(1)} m</em>, max
+          <em>${maxH.toFixed(1)} m</em>, ${landmarks} landmarks), <em>${streams} Lynx CCTV streams</em>
+          (${online} online), <em>${density.toLocaleString()} residents / km²</em> of census block density, and
+          <em>${audio} ambient audio events</em> in the last 24 h.
+
+          The surface of extrusion is the anchor: every observation is registered to a building
+          footprint and to its DTM/DSM Lidar elevation band, so the twin can be queried by address,
+          by storey level, and by camera line-of-sight. Local edge agents on
+          <strong>edge-trainer-1</strong> and <strong>edge-trainer-2</strong> fuse the detections into
+          Merkle-rooted summaries that are published to the twin without exposing raw frames.
+        `;
+      }
+
+      const insightList = document.getElementById('twin-insights');
+      const insightCount = document.getElementById('twin-insight-count');
+      if (insightList) {
+        const insights = generateTwinInsights(dataset);
+        if (insightCount) insightCount.textContent = insights.length + ' insights';
+        insightList.innerHTML = insights.map(ins => `
+          <article class="insight-card">
+            <div class="insight-head">
+              <h3>${escapeHtml(ins.title)}</h3>
+              <span class="insight-badge ${ins.badgeClass}">${escapeHtml(ins.badge)}</span>
+            </div>
+            <div class="insight-body">${ins.body}</div>
+            <div class="insight-meta">
+              <span>sources: ${escapeHtml(ins.sources)}</span>
+              <span class="merkle-tag">merkle ${escapeHtml(ins.merkle)}</span>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      const fp = document.getElementById('twin-fingerprint');
+      const fpWell = document.getElementById('twin-fingerprint-well');
+      const fingerprint = shortHash(dataset.id + ':' + footprints + ':' + maxH + ':' + streams + ':' + audio);
+      if (fp) fp.textContent = fingerprint;
+      if (fpWell) {
+        fpWell.textContent = JSON.stringify({
+          type: 'twin-fingerprint',
+          precinct: dataset.precinct,
+          city: dataset.city,
+          center: dataset.center,
+          footprints,
+          mean_height_m: +avgH.toFixed(2),
+          max_height_m: maxH,
+          landmarks,
+          streams_attached: streams,
+          streams_online: online,
+          census_density_per_km2: density,
+          audio_events_24h: audio,
+          merkle_root: fingerprint,
+          generated_at: nowTs(),
+          surface: 'extrusion'
+        }, null, 2);
+      }
+    }
+
+    function generateTwinInsights(dataset) {
+      const features = dataset.features;
+      const heights = features.map(f => Number(f.properties.height) || 0);
+      const avgH = heights.reduce((a, b) => a + b, 0) / Math.max(1, heights.length);
+      const maxH = Math.max.apply(null, heights);
+      const landmarks = features.filter(f => f.properties.landmark);
+      const categories = {};
+      features.forEach(f => {
+        const c = f.properties.category || 'Other';
+        categories[c] = (categories[c] || 0) + 1;
+      });
+      const dominantCat = Object.entries(categories).sort((a, b) => b[1] - a[1])[0] || ['Other', 0];
+      const tall = features.filter(f => Number(f.properties.height) >= avgH * 1.5);
+      const streams = appState.streams;
+      const online = streams.filter(s => s.status === 'online');
+      const alarms = appState.events.filter(e => !e.snipped).length;
+      const snipped = appState.events.filter(e => e.snipped).length;
+
+      const insights = [
+        {
+          title: 'Occupancy concentration under surveillance',
+          badge: 'FUSED',
+          badgeClass: 'is-fused',
+          sources: 'extrusion · census · Lynx CCTV',
+          body: `
+            <p>The twin registers <strong>${landmarks.length} landmark footprints</strong> inside the geofence.
+            The dominant building class is <em>${escapeHtml(dominantCat[0])}</em> (${dominantCat[1]} footprints).
+            When weighted by storey volume, the extruded surface concentrates mass on the
+            <em>${tall.length}</em> tallest structures, which also carry the highest camera exposure.</p>
+            <p>Edge agents report <em>${online.length}</em> live streams inside this footprint; the twin
+            recomputes line-of-sight from each camera's centroid to the nearest landmark slab on every
+            extrusion update.</p>
+          `,
+          merkle: shortHash('insight-occupancy' + dataset.id + landmarks.length)
+        },
+        {
+          title: 'Surveillance confidence & snip rate',
+          badge: snipped > alarms ? 'DRIFT' : 'NOMINAL',
+          badgeClass: snipped > alarms ? 'is-anomaly' : 'is-fused',
+          sources: 'Lynx CCTV · edge-trainer-1/2',
+          body: `
+            <p>In the current window the twin has ingested <strong>${alarms + snipped}</strong> crossing events:
+            <em>${alarms}</em> above the <strong>${Math.round(appState.confThreshold * 100)}%</strong> threshold
+            (alert fan-out triggered) and <em>${snipped}</em> snipped below it.</p>
+            <p>${snipped > alarms
+              ? 'Snip rate is currently higher than the alert rate — the twin flags this as a possible model drift or a quiet period, and suggests re-validating against the local labelled set before deployment.'
+              : 'Alert-to-snip ratio is healthy; the twin keeps the current model as the canonical detector.'}</p>
+          `,
+          merkle: shortHash('insight-confidence' + alarms + ':' + snipped)
+        },
+        {
+          title: 'Terrain and skyline shape',
+          badge: 'SURFACE',
+          badgeClass: '',
+          sources: 'DTM/DSM · extrusion',
+          body: `
+            <p>The active DTM is <strong>${escapeHtml(dataset.terrainLabel)}</strong>
+            (<em>${escapeHtml(dataset.terrainSubtitle)}</em>), exaggerated <em>${appState.terrainExaggeration.toFixed(1)}×</em>
+            for legibility. Mean footprint height is <em>${avgH.toFixed(1)} m</em>; the tallest extrusion is
+            <em>${maxH.toFixed(1)} m</em>.</p>
+            <p>The generative twin treats the extruded surface itself as its primitive — every narrative
+            statement above is traceable to a footprint id and to a storey band, which is how the twin
+            can be queried by address rather than by pixel.</p>
+          `,
+          merkle: shortHash('insight-terrain' + dataset.id + maxH.toFixed(1))
+        },
+        {
+          title: 'Audio and crowd inference',
+          badge: 'AMBIGUOUS',
+          badgeClass: '',
+          sources: 'ambient audio · census',
+          body: `
+            <p>The twin has ingested <strong>${dataset.audioEvents24h} audio events</strong> in the last 24 h
+            across the geofence. Cross-referencing the audio event envelope with camera detection peaks
+            suggests peak activity on the street-facing edges of the <em>${escapeHtml(dominantCat[0])}</em>
+            block.</p>
+            <p>Census density <em>${dataset.censusDensity.toLocaleString()} /km²</em> is used as a prior so that
+            low-confidence visual detections are not inflated by nearby high-density blocks.</p>
+          `,
+          merkle: shortHash('insight-audio' + dataset.audioEvents24h)
+        }
+      ];
+      return insights;
+    }
+
+    // =====================================================================
+    // 12. STREAM IMPORT / EXPORT
+    // =====================================================================
+    function exportStreams() {
+      const payload = {
+        type: 'lynx-cctv-streams',
+        version: 1,
+        exported_at: nowTs(),
+        streams: appState.streams.map(s => ({
+          id: s.id, name: s.name, url: s.url,
+          lon: s.lon, lat: s.lat, status: s.status
+        }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'lynx-streams-' + Date.now() + '.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    function importStreamsFromFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          const list = Array.isArray(data) ? data : (data.streams || []);
+          if (!Array.isArray(list) || !list.length) throw new Error('No streams in file');
+          appState.streams = list.map((s, i) => ({
+            id: String(s.id || ('lynx-' + (i + 1))),
+            name: String(s.name || s.id || ('Stream ' + (i + 1))),
+            url: String(s.url || ''),
+            lon: typeof s.lon === 'number' ? s.lon : null,
+            lat: typeof s.lat === 'number' ? s.lat : null,
+            status: s.status === 'offline' ? 'offline' : 'online',
+            motionSeed: Math.random() * 1000,
+            det: null
+          }));
+          appState.activeStreamId = appState.streams[0].id;
+          renderStreamGrid();
+          renderEventLog();
+          updateSurvStats();
+          scheduleSaveState();
+        } catch (err) {
+          alert('Could not import streams: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =====================================================================
+    // 13. GEOJSON IMPORT / EXPORT
+    // =====================================================================
+    function exportGeoJSON() {
+      const dataset = getActiveDataset();
+      const fc = { type: 'FeatureCollection', features: dataset.features };
+      const blob = new Blob([JSON.stringify(fc, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (appState.customFileName || dataset.id || 'dataset') + '-extrusion.geojson';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    function importGeoJSONFromFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          const features = data.type === 'FeatureCollection' ? data.features : (Array.isArray(data) ? data : [data]);
+          if (!features.length) throw new Error('No features in file');
+          const first = features[0];
+          const ring = first.geometry && first.geometry.coordinates && first.geometry.coordinates[0];
+          const centroid = ring ? computeCentroid(ring) : [25.6192, -33.9581];
+          const heights = features.map(f => Number(f.properties.height) || 10);
+          const maxH = Math.max.apply(null, heights);
+          appState.customGeoJSON = {
+            id: 'custom', city: 'Custom Upload',
+            precinct: file.name.replace(/\.(geojson|json)$/i, ''),
+            center: centroid,
+            geofence: {
+              minLon: centroid[0] - 0.01, maxLon: centroid[0] + 0.01,
+              minLat: centroid[1] - 0.01, maxLat: centroid[1] + 0.01
+            },
+            terrainLabel: '0–' + Math.round(maxH * 0.1) + ' m ASL',
+            terrainSubtitle: 'Imported GeoJSON',
+            defaultZoom: 15.4, defaultPitch: 50, defaultBearing: 0,
+            censusDensity: 3000, audioEvents24h: 120,
+            terrainHeight: function () { return 8; },
+            features: features.map((f, i) => ({
+              type: 'Feature',
+              properties: Object.assign({
+                osm_id: (f.properties && f.properties.osm_id) || ('custom-' + i),
+                name: (f.properties && f.properties.name) || ('Feature ' + (i + 1)),
+                category: (f.properties && f.properties.category) || 'Imported',
+                height: Number(f.properties && f.properties.height) || 10,
+                min_height: Number(f.properties && f.properties.min_height) || 0,
+                'building:levels': Number(f.properties && f.properties['building:levels']) || 3,
+                source_type: 'CUSTOM_GEOJSON',
+                landmark: false
+              }, f.properties || {}),
+              geometry: f.geometry
+            }))
+          };
+          appState.customFileName = file.name;
+          appState.activeCityId = 'gqeberha';
+          appState.pitch = 50;
+          appState.bearing = 0;
+          appState.cameraZoom = 15.4;
+          appState.selectedFeatureId = null;
+          targetPan.set(0, 0, 0);
+          currentPan.set(0, 0, 0);
+          rebuildAll();
+          scheduleSaveState();
+          setActiveView('map');
+        } catch (err) {
+          alert('Could not import GeoJSON: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =====================================================================
+    // 14. EVENT WIRING
+    // =====================================================================
+    function wireEvents() {
+      // View tabs
+      document.querySelectorAll('.view-tab').forEach(tab => {
+        tab.addEventListener('click', () => setActiveView(tab.dataset.view));
+      });
+
+      // Sliders (map)
+      const pitchSlider = document.getElementById('slider-pitch');
+      const bearingSlider = document.getElementById('slider-bearing');
+      const zoomSlider = document.getElementById('slider-zoom');
+      if (pitchSlider) pitchSlider.addEventListener('input', e => { appState.pitch = Number(e.target.value); syncCameraUI(); scheduleSaveState(); });
+      if (bearingSlider) bearingSlider.addEventListener('input', e => { appState.bearing = Number(e.target.value); syncCameraUI(); scheduleSaveState(); });
+      if (zoomSlider) zoomSlider.addEventListener('input', e => { appState.cameraZoom = Number(e.target.value); syncCameraUI(); scheduleSaveState(); });
+
+      const extrudeSlider = document.getElementById('slider-extrude');
+      const minHeightSlider = document.getElementById('slider-min-height');
+      const terrainSlider = document.getElementById('slider-terrain');
+      if (extrudeSlider) extrudeSlider.addEventListener('input', e => {
+        appState.extrudeScale = Number(e.target.value);
+        syncExtrusionUI(); buildExtrusions(); scheduleSaveState();
+      });
+      if (minHeightSlider) minHeightSlider.addEventListener('input', e => {
+        appState.minHeightFilter = Number(e.target.value);
+        syncExtrusionUI(); buildExtrusions(); scheduleSaveState();
+      });
+      if (terrainSlider) terrainSlider.addEventListener('input', e => {
+        appState.terrainExaggeration = Number(e.target.value);
+        syncExtrusionUI(); buildTerrainAndGrid(); buildExtrusions(); updateKpiHeader(); scheduleSaveState();
+      });
+
+      document.querySelectorAll('[data-colormode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.colorMode = btn.dataset.colormode;
+          syncExtrusionUI();
+          buildExtrusions();
+          scheduleSaveState();
+        });
+      });
+
+      ['toggle-buildings','toggle-edges','toggle-terrain','toggle-grid','toggle-pins','toggle-geofence'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('change', () => {
+          const key = id.replace('toggle-', '');
+          appState.layers[key] = el.checked;
+          applyLayerVisibility();
+          scheduleSaveState();
+        });
+      });
+
+      // Camera presets
+      const btnTop = document.getElementById('btn-cam-top');
+      const btnIso = document.getElementById('btn-cam-iso');
+      const btnCanyon = document.getElementById('btn-cam-canyon');
+      const btnOrbit = document.getElementById('btn-cam-orbit');
+      if (btnTop) btnTop.addEventListener('click', () => { appState.pitch = 0; syncCameraUI(); scheduleSaveState(); });
+      if (btnIso) btnIso.addEventListener('click', () => { appState.pitch = 48; syncCameraUI(); scheduleSaveState(); });
+      if (btnCanyon) btnCanyon.addEventListener('click', () => { appState.pitch = 70; syncCameraUI(); scheduleSaveState(); });
+      if (btnOrbit) btnOrbit.addEventListener('click', () => {
+        appState.autoOrbit = !appState.autoOrbit;
+        syncCameraUI(); scheduleSaveState();
+      });
+
+      // Zoom & tilt nav buttons
+      const btnZoomIn = document.getElementById('btn-zoom-in');
+      const btnZoomOut = document.getElementById('btn-zoom-out');
+      const btnTiltUp = document.getElementById('btn-tilt-up');
+      const btnTiltDown = document.getElementById('btn-tilt-down');
+      if (btnZoomIn) btnZoomIn.addEventListener('click', () => { appState.cameraZoom = clamp(appState.cameraZoom + 0.3, 13.8, 17.6); syncCameraUI(); });
+      if (btnZoomOut) btnZoomOut.addEventListener('click', () => { appState.cameraZoom = clamp(appState.cameraZoom - 0.3, 13.8, 17.6); syncCameraUI(); });
+      if (btnTiltUp) btnTiltUp.addEventListener('click', () => { appState.pitch = clamp(appState.pitch + 10, 0, 75); syncCameraUI(); });
+      if (btnTiltDown) btnTiltDown.addEventListener('click', () => { appState.pitch = clamp(appState.pitch - 10, 0, 75); syncCameraUI(); });
+
+      // Compass
+      const compass = document.getElementById('btn-compass-north');
+      if (compass) compass.addEventListener('click', () => { appState.bearing = 0; syncCameraUI(); scheduleSaveState(); });
+
+      // Reset view
+      const resetBtn = document.getElementById('btn-reset-view');
+      if (resetBtn) resetBtn.addEventListener('click', () => {
+        const dataset = getActiveDataset();
+        appState.pitch = dataset.defaultPitch || 52;
+        appState.bearing = dataset.defaultBearing || 328;
+        appState.cameraZoom = dataset.defaultZoom || 15.8;
+        appState.autoOrbit = false;
+        targetPan.set(0, 0, 0);
+        currentPan.set(0, 0, 0);
+        syncCameraUI(); scheduleSaveState();
+      });
+
+      // GeoJSON import / export
+      const btnUpload = document.getElementById('btn-upload-geojson');
+      const fileInput = document.getElementById('geojson-upload');
+      const btnExport = document.getElementById('btn-export-geojson');
+      if (btnUpload && fileInput) {
+        btnUpload.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', e => {
+          if (e.target.files && e.target.files[0]) importGeoJSONFromFile(e.target.files[0]);
+          fileInput.value = '';
+        });
+      }
+      if (btnExport) btnExport.addEventListener('click', exportGeoJSON);
+
+      // Surveillance: stream import/export
+      const btnStreamImport = document.getElementById('btn-stream-import');
+      const streamInput = document.getElementById('stream-import');
+      const btnStreamExport = document.getElementById('btn-stream-export');
+      const btnStreamSample = document.getElementById('btn-stream-sample');
+      const btnStreamClear = document.getElementById('btn-stream-clear');
+      if (btnStreamImport && streamInput) {
+        btnStreamImport.addEventListener('click', () => streamInput.click());
+        streamInput.addEventListener('change', e => {
+          if (e.target.files && e.target.files[0]) importStreamsFromFile(e.target.files[0]);
+          streamInput.value = '';
+        });
+      }
+      if (btnStreamExport) btnStreamExport.addEventListener('click', exportStreams);
+      if (btnStreamSample) btnStreamSample.addEventListener('click', loadSampleStreams);
+      if (btnStreamClear) btnStreamClear.addEventListener('click', () => {
+        appState.streams = [];
+        appState.events = [];
+        appState.activeStreamId = null;
+        renderStreamGrid();
+        renderEventLog();
+        updateSurvStats();
+        scheduleSaveState();
+      });
+
+      // Confidence threshold
+      const sliderConf = document.getElementById('slider-conf');
+      const valConf = document.getElementById('val-conf');
+      if (sliderConf) {
+        sliderConf.addEventListener('input', e => {
+          appState.confThreshold = clamp(Number(e.target.value) / 100, 0.1, 0.9);
+          if (valConf) valConf.textContent = Math.round(appState.confThreshold * 100) + '%';
+          renderEventLog();
+          const thrEl = document.getElementById('im-det-thr');
+          if (thrEl) thrEl.textContent = Math.round(appState.confThreshold * 100) + '%';
+          scheduleSaveState();
+        });
+      }
+      if (valConf) valConf.textContent = Math.round(appState.confThreshold * 100) + '%';
+
+      // Immersive
+      const btnImmersive = document.getElementById('btn-open-immersive');
+      const btnClose = document.getElementById('btn-immersive-close');
+      const btnPrev = document.getElementById('btn-immersive-prev');
+      const btnNext = document.getElementById('btn-immersive-next');
+      if (btnImmersive) btnImmersive.addEventListener('click', () => {
+        const id = appState.activeStreamId || (appState.streams[0] && appState.streams[0].id);
+        if (id) openImmersive(id);
+      });
+      if (btnClose) btnClose.addEventListener('click', closeImmersive);
+      if (btnPrev) btnPrev.addEventListener('click', () => cycleImmersive(-1));
+      if (btnNext) btnNext.addEventListener('click', () => cycleImmersive(1));
+
+      // Keyboard
+      window.addEventListener('keydown', e => {
+        const overlay = document.getElementById('immersive-overlay');
+        const isOpen = overlay.classList.contains('is-open');
+        if (isOpen) {
+          if (e.key === 'Escape') { e.preventDefault(); closeImmersive(); }
+          if (e.key === 'ArrowRight') { e.preventDefault(); cycleImmersive(1); }
+          if (e.key === 'ArrowLeft') { e.preventDefault(); cycleImmersive(-1); }
+        } else if (e.key === 'f' || e.key === 'F') {
+          if (appState.activeView === 'surveillance') {
+            const id = appState.activeStreamId || (appState.streams[0] && appState.streams[0].id);
+            if (id) { e.preventDefault(); openImmersive(id); }
+          }
+        }
+      });
+
+      // Init lucide icons
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // =====================================================================
+    // 15. BOOTSTRAP
+    // =====================================================================
+    function hydrateFromSavedState(saved) {
+      if (!saved || typeof saved !== 'object') return;
+      try {
+        if (saved.activeView) appState.activeView = saved.activeView;
+        if (saved.activeCityId && URBAN_PRESETS[saved.activeCityId]) appState.activeCityId = saved.activeCityId;
+        if (typeof saved.pitch === 'number') appState.pitch = saved.pitch;
+        if (typeof saved.bearing === 'number') appState.bearing = saved.bearing;
+        if (typeof saved.cameraZoom === 'number') appState.cameraZoom = saved.cameraZoom;
+        if (typeof saved.extrudeScale === 'number') appState.extrudeScale = saved.extrudeScale;
+        if (typeof saved.minHeightFilter === 'number') appState.minHeightFilter = saved.minHeightFilter;
+        if (typeof saved.terrainExaggeration === 'number') appState.terrainExaggeration = saved.terrainExaggeration;
+        if (saved.colorMode) appState.colorMode = saved.colorMode;
+        if (saved.layers) Object.assign(appState.layers, saved.layers);
+        if (typeof saved.confThreshold === 'number') appState.confThreshold = saved.confThreshold;
+        if (saved.selectedFeatureId) appState.selectedFeatureId = saved.selectedFeatureId;
+        if (Array.isArray(saved.streams) && saved.streams.length) {
+          appState.streams = saved.streams.map((s, i) => ({
+            id: String(s.id || ('lynx-' + (i + 1))),
+            name: String(s.name || s.id || ('Stream ' + (i + 1))),
+            url: String(s.url || ''),
+            lon: typeof s.lon === 'number' ? s.lon : null,
+            lat: typeof s.lat === 'number' ? s.lat : null,
+            status: s.status === 'offline' ? 'offline' : 'online',
+            motionSeed: Math.random() * 1000,
+            det: null
+          }));
+          appState.activeStreamId = appState.streams[0].id;
+        }
+      } catch (_) {}
+    }
+
+    async function boot() {
+      loadPaletteFromCSS();
+      initThreeScene();
+      wireEvents();
+
+      // Attempt to hydrate saved state
+      if (window.notebookAppApi && window.notebookAppApi.getAppState) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          hydrateFromSavedState(saved);
+        } catch (_) {}
+      }
+
+      if (!appState.streams.length) {
+        loadSampleStreams();
+      } else {
+        renderStreamGrid();
+        renderEventLog();
+        updateSurvStats();
+      }
+
+      // Reflect UI from state
+      const pitchSlider = document.getElementById('slider-pitch');
+      const bearingSlider = document.getElementById('slider-bearing');
+      const zoomSlider = document.getElementById('slider-zoom');
+      if (pitchSlider) pitchSlider.value = String(Math.round(appState.pitch));
+      if (bearingSlider) bearingSlider.value = String(Math.round(appState.bearing));
+      if (zoomSlider) zoomSlider.value = appState.cameraZoom.toFixed(1);
+      const extrudeSlider = document.getElementById('slider-extrude');
+      const minHeightSlider = document.getElementById('slider-min-height');
+      const terrainSlider = document.getElementById('slider-terrain');
+      if (extrudeSlider) extrudeSlider.value = String(appState.extrudeScale);
+      if (minHeightSlider) minHeightSlider.value = String(appState.minHeightFilter);
+      if (terrainSlider) terrainSlider.value = String(appState.terrainExaggeration);
+      const confSlider = document.getElementById('slider-conf');
+      if (confSlider) confSlider.value = String(Math.round(appState.confThreshold * 100));
+      const valConf = document.getElementById('val-conf');
+      if (valConf) valConf.textContent = Math.round(appState.confThreshold * 100) + '%';
+
+      renderCityList();
+      renderSouthAfricaLocator();
+      syncCameraUI();
+      syncExtrusionUI();
+      syncLayerUI();
+      buildTerrainAndGrid();
+      buildExtrusions();
+      updateKpiHeader();
+      updateTwinView();
+      setActiveView(appState.activeView || 'map');
+      startEventLoop();
+      animate();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+  </script>
+</body>
+</html>

@@ -145,3 +145,10 @@ export type CommandCenterView =
 
 export type VisualMode = 'cyberpunk' | 'contrast' | 'focus'
 export type BootPhase = 'IDLE' | 'BOOTING' | 'CONNECTING' | 'SYNCING' | 'READY' | 'DEGRADED'
+
+// ── Operational mode — SIM vs LIVE production (Constitution: No-Primitives Law) ─
+// SIM   : the engine fabricates sensor values via random walk + leak injection (demo).
+// LIVE  : the engine NEVER fabricates — real values arrive only via /api/hydro/ingest.
+//         Absence > 15s ⇒ SENSOR_ABSENT, never interpolated, never fabricated.
+// Class A (Founder) only may toggle the mode. Operators see it read-only.
+export type SystemMode = 'SIM' | 'LIVE'

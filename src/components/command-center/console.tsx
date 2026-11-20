@@ -24,6 +24,7 @@ import {
   Droplets,
   Eye,
   Factory,
+  FlaskConical,
   Gauge,
   Link2,
   MessageSquare,
@@ -58,7 +59,7 @@ import { IntegrationHub } from '@/components/command-center/integration-hub'
 import { useBusinessAction, useBusinessState } from '@/lib/business/client'
 import { estateCounts, useKariega } from '@/store/kariega'
 import { ROLE_VIEWS, useCommandCenter } from '@/store/command-center'
-import type { BusinessNode, CommandCenterView, ConsentBasis, TrustGateInfo, UserRole } from '@/lib/business/types'
+import type { BusinessNode, CommandCenterView, ConsentBasis, SystemMode, TrustGateInfo, UserRole } from '@/lib/business/types'
 import { ROLE_LABELS } from '@/lib/business/types'
 import { cn } from '@/lib/utils'
 
@@ -190,6 +191,7 @@ export function Console() {
             WORM {engine.chainMeta?.seq ?? business?.chain.seq ?? 0}
           </span>
           <SimBadge className="hidden xs:inline-flex" />
+          <OperationalModePill role={role} />
         </div>
 
         {/* WIDGET | GRID toggle (the two natures of the dashboard) */}
@@ -408,6 +410,86 @@ function RailGroup({ items, view, setView, label }: { items: NavItem[]; view: Co
         )
       })}
     </>
+  )
+}
+
+// ── Operational mode pill (SIM/LIVE toggle, Class A only) ───────────────────
+
+function OperationalModePill({ role }: { role: UserRole }) {
+  const operationalMode = useCommandCenter((s) => s.operationalMode)
+  const setOperationalMode = useCommandCenter((s) => s.setOperationalMode)
+  const { toast } = useToast()
+  const isLive = operationalMode === 'LIVE'
+  const canToggle = role === 'FOUNDER_CLASS_A'
+
+  const toggle = async () => {
+    if (!canToggle) return
+    const next: SystemMode = isLive ? 'SIM' : 'LIVE'
+    // Persist to the server so every route/module instance flips with us.
+    try {
+      const res = await fetch('/api/hydro/mode', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ mode: next }),
+      })
+      if (!res.ok) throw new Error(`mode route ${res.status}`)
+    } catch {
+      toast({
+        title: 'Mode switch failed',
+        description: 'The server did not acknowledge the SIM/LIVE switch. Reverting.',
+        variant: 'destructive',
+      })
+      return
+    }
+    setOperationalMode(next)
+    toast({
+      title: next === 'LIVE' ? 'SIM → LIVE' : 'LIVE → SIM',
+      description:
+        next === 'LIVE'
+          ? 'Simulated telemetry disabled; sensors read SENSOR_ABSENT until a real ingest arrives.'
+          : 'Simulated telemetry re-enabled; random walk + leak injection resume.',
+      variant: next === 'LIVE' ? 'default' : 'default',
+    })
+  }
+
+  const title = canToggle
+    ? 'Operational mode — SIM uses simulated telemetry; LIVE ingests real sensor data (Class A toggles)'
+    : `Operational mode — Class A only may switch mode (currently ${operationalMode})`
+  const ariaLabel = canToggle
+    ? `operational mode ${operationalMode} — click to toggle to ${isLive ? 'SIM' : 'LIVE'}`
+    : `operational mode ${operationalMode} — Class A only may switch`
+
+  const className = cn(
+    'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[8.5px] font-bold tracking-widest whitespace-nowrap',
+    isLive
+      ? 'border-[#10b981]/50 bg-[var(--k-green-t)] text-[#34d399]'
+      : 'border-[#f59e0b]/50 bg-[var(--k-amber-t)] text-[#fbbf24]',
+    canToggle && 'hover:opacity-80 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]',
+  )
+
+  if (!canToggle) {
+    return (
+      <span className={className} title={title} aria-live="polite" aria-label={ariaLabel}>
+        <span className={cn('k-dot', isLive ? 'k-dot-live' : 'k-dot-warn', isLive && 'animate-pulse')} aria-hidden />
+        {operationalMode}
+      </span>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      className={className}
+      title={title}
+      aria-live="polite"
+      aria-label={ariaLabel}
+      aria-pressed={isLive}
+    >
+      <FlaskConical className="h-3 w-3" aria-hidden />
+      <span className={cn('k-dot', isLive ? 'k-dot-live' : 'k-dot-warn', isLive && 'animate-pulse')} aria-hidden />
+      {operationalMode}
+    </button>
   )
 }
 

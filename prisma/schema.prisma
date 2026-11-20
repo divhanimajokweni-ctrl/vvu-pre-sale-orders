@@ -199,5 +199,34 @@ model HydroConfig {
   posteriorThreshold Float @default(0.62)
   visualThreshold    Float @default(0.5)
   captureFrames      Int    @default(3)
+  operationalMode   String @default("SIM") // SIM | LIVE — persisted so the engine + all API routes agree
   updatedAt          DateTime @updatedAt
+}
+
+// ── Hydro-Gateway production ingestion (LIVE mode receipts, append-only) ───
+// These tables log real sensor + camera ingest events in LIVE mode (and SIM
+// ingests too — the `sim` column honestly tags each row). No DELETE anywhere.
+model HydroFrame {
+  id          String   @id @default(cuid())
+  eventId     String   // links to HydroEvent.eventId
+  frameIndex  Int      // 1..3
+  score       Float?   // classifier score (real ROCm hook or heuristic)
+  bytesLen    Int?     // JPEG byte length (we do NOT store the image blob in SQLite for size; log metadata only)
+  source      String   @default("esp32-s3-cam") // hardware source id
+  sim         Boolean  @default(false)
+  ingestedAt  DateTime @default(now())
+
+  @@index([eventId])
+}
+
+model HydroIngestLog {
+  id          String   @id @default(cuid())
+  source      String   @default("hydro-gateway-01")
+  acousticDb  Float
+  pressureKpa Float
+  sim         Boolean  @default(false)
+  posterior   Float?
+  ingestedAt  DateTime @default(now())
+
+  @@index([ingestedAt])
 }

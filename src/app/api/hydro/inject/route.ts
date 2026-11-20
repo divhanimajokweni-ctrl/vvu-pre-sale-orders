@@ -6,7 +6,7 @@ import { injectLeak, tick } from '@/lib/hydro/engine'
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: Request) {
-  tick()
+  await tick()
   let on: boolean | undefined
   try {
     const body = (await req.json()) as { on?: boolean }

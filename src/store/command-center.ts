@@ -15,7 +15,7 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { BootReport, CommandCenterView, UserRole, VisualMode } from '@/lib/business/types'
+import type { BootReport, CommandCenterView, SystemMode, UserRole, VisualMode } from '@/lib/business/types'
 
 export type { CommandCenterView }
 
@@ -34,6 +34,8 @@ export interface CommandCenterState {
   paletteOpen: boolean
   // fail-closed override window (ms epoch; null = no active override)
   unlockUntil: number | null
+  // operational mode — SIM (fabricated telemetry, demo) | LIVE (real ingest only, No-Primitives Law)
+  operationalMode: SystemMode
 
   setBootPhase: (phase: CommandCenterState['bootPhase']) => void
   setBootReport: (report: BootReport | null) => void
@@ -44,6 +46,7 @@ export interface CommandCenterState {
   toggleLiveFeedMute: () => void
   setPaletteOpen: (open: boolean) => void
   setUnlockUntil: (until: number | null) => void
+  setOperationalMode: (mode: SystemMode) => void
   reBoot: () => void
 }
 
@@ -61,6 +64,7 @@ export const useCommandCenter = create<CommandCenterState>()(
       liveFeedMuted: false,
       paletteOpen: false,
       unlockUntil: null,
+      operationalMode: 'SIM',
 
       setBootPhase: (bootPhase) => set({ bootPhase }),
       setBootReport: (bootReport) => set({ bootReport }),
@@ -71,6 +75,7 @@ export const useCommandCenter = create<CommandCenterState>()(
       toggleLiveFeedMute: () => set((s) => ({ liveFeedMuted: !s.liveFeedMuted })),
       setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
       setUnlockUntil: (unlockUntil) => set({ unlockUntil }),
+      setOperationalMode: (operationalMode) => set({ operationalMode }),
       // a fresh login re-runs the whole handshake — trust is re-earned, not cached
       reBoot: () => set({ bootPhase: 'IDLE', bootReport: null, unlockUntil: null }),
     }),
@@ -81,6 +86,7 @@ export const useCommandCenter = create<CommandCenterState>()(
         visualMode: s.visualMode,
         motionOff: s.motionOff,
         liveFeedMuted: s.liveFeedMuted,
+        operationalMode: s.operationalMode,
       }),
     },
   ),

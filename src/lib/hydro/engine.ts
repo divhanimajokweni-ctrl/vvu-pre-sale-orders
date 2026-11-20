@@ -17,6 +17,7 @@
 
 import { createHash, randomBytes } from 'node:crypto'
 import { db } from '@/lib/db'
+import type { SystemMode } from '@/lib/business/types'
 
 // ── Simulation constants ─────────────────────────────────────────────────────
 
@@ -30,6 +31,66 @@ const HISTORY_LIMIT = 60
 const PRIOR = 0.02 // P(leak) — rare-event prior
 const FUSED_THRESHOLD = 0.55
 const GENESIS_HASH = sha256('hydro-genesis')
+
+// ── Operational mode (Constitution: No-Primitives Law) ───────────────────────
+// SIM   : the engine fabricates sensor values via random walk + leak injection.
+// LIVE  : the engine NEVER fabricates — real values arrive only via ingestSensor().
+//         Absence > 15s ⇒ SENSOR_ABSENT, never interpolated, never fabricated.
+// The mode is module-level (per-process). The UI store mirrors it client-side for
+// the SIM/LIVE pill; the engine reads its own copy on every tick.
+let operationalMode: SystemMode = 'SIM'
+
+// The mode is persisted in the HydroConfig singleton so every API route and
+// every dev-server module instance agrees on SIM vs LIVE. A short TTL cache
+// avoids a DB hit on every tick; setOperationalMode writes through immediately.
+let modeCacheAt = 0
+const MODE_TTL_MS = 1000
+
+export function getOperationalMode(): SystemMode {
+  return operationalMode
+}
+
+/** Sync the in-memory mode from the DB (TTL-bounded). Call at tick/getState. */
+export async function loadOperationalMode(): Promise<SystemMode> {
+  const now = Date.now()
+  if (now - modeCacheAt < MODE_TTL_MS) return operationalMode
+  modeCacheAt = now
+  try {
+    const rows = await db.$queryRaw<{ operationalMode: string }[]>`
+      SELECT operationalMode FROM HydroConfig WHERE id = 'singleton'`
+    if (rows.length && (rows[0].operationalMode === 'LIVE' || rows[0].operationalMode === 'SIM')) {
+      const next = rows[0].operationalMode as SystemMode
+      if (next !== operationalMode) {
+        operationalMode = next
+        if (next === 'LIVE') {
+          state.leakInjection = false
+          state.leakStartedAt = null
+        }
+      }
+    }
+  } catch {
+    // DB not ready / cold start — keep current in-memory mode (fail-safe SIM)
+  }
+  return operationalMode
+}
+
+export async function setOperationalMode(m: SystemMode): Promise<SystemMode> {
+  operationalMode = m
+  modeCacheAt = Date.now()
+  // When entering LIVE, the SIM leak-injection ramp is no longer meaningful —
+  // clear it so a subsequent switch back to SIM starts from a clean baseline.
+  if (m === 'LIVE') {
+    state.leakInjection = false
+    state.leakStartedAt = null
+  }
+  try {
+    await db.$executeRaw`
+      UPDATE HydroConfig SET operationalMode = ${m}, updatedAt = datetime('now') WHERE id = 'singleton'`
+  } catch {
+    // non-fatal — in-memory mode is still authoritative for this process
+  }
+  return operationalMode
+}
 
 // ── Module state (in-memory; cold start ⇒ SENSOR_ABSENT until first tick) ───
 
@@ -60,7 +121,8 @@ export interface HydroConfigInfo {
 }
 
 export interface HydroSnapshot {
-  sim: true
+  sim: boolean
+  operationalMode: SystemMode
   sensors: {
     acousticDb: number | null
     pressureKpa: number | null
@@ -143,11 +205,25 @@ export function bayesianPosterior(acousticDb: number, pressureKpa: number): numb
  * interpolation from the last tick so the walk pace is wall-clock stable.
  * FAIL-CLOSED: if the module hasn't ticked within ABSENCE_MS (cold start,
  * process stall), values are NOT fabricated — sensors read SENSOR_ABSENT.
+ *
+ * LIVE mode: the random walk + leak-injection ramp are SKIPPED entirely. The
+ * engine reads whatever the last real ingest set; `lastGoodAt` only advances
+ * on a real ingestSensor() call. No-Primitives Law: never fabricate in LIVE.
  */
-export function tick(): void {
+export async function tick(): Promise<void> {
+  // Refresh the mode from the persisted HydroConfig so every route/module
+  // instance agrees on SIM vs LIVE (dev server may isolate modules per route).
+  await loadOperationalMode()
   const now = Date.now()
   const dt = state.lastTickAt === 0 ? 0 : Math.min(10, (now - state.lastTickAt) / 1000)
-  state.lastTickAt = now
+  state.lastTickAt = now // heartbeat always updates
+
+  // LIVE: do NOT mutate sensor values. Presence is determined by lastGoodAt
+  // which only advances on a real ingest. If no ingest has arrived within
+  // ABSENCE_MS, getState() reports SENSOR_ABSENT with null posterior.
+  if (operationalMode === 'LIVE') {
+    return
+  }
 
   if (dt === 0) {
     // cold start — first tick establishes presence; values seeded at baseline
@@ -232,14 +308,19 @@ export async function getState(): Promise<HydroSnapshot> {
 
   const chainHead = await chainHeadHash()
 
+  // LIVE: SIM leak-injection control is disabled in the output regardless of
+  // any prior SIM state — the ramp is not running, the button is hidden.
+  const leakInjection = operationalMode === 'LIVE' ? false : state.leakInjection
+
   return {
-    sim: true,
+    sim: operationalMode === 'SIM',
+    operationalMode,
     sensors: {
       acousticDb: live ? Math.round(state.acousticDb * 10) / 10 : null,
       pressureKpa: live ? Math.round(state.pressureKpa * 10) / 10 : null,
       lastGoodAt: state.lastGoodAt || null,
       state: live ? 'LIVE' : 'SENSOR_ABSENT',
-      leakInjection: state.leakInjection,
+      leakInjection,
     },
     posterior,
     posteriorHistory: live ? [...state.posteriorHistory] : [],
@@ -287,22 +368,31 @@ export async function triggerEvent(force = false): Promise<TriggerResult> {
 
   // ESP32-S3-CAM wakes: snapshot-on-trigger, 3 JPEGs ~2s apart (camera
   // CONFIRMS, never detects — the gateway already decided to look).
-  const visualScores = simulateCameraBurst(state.leakInjection, config.captureFrames)
+  //
+  // SIM mode: simulate the 3-frame burst immediately and compute fusedScore.
+  // LIVE mode: the camera burst is empty/PENDING — real frames arrive via
+  // ingestCameraFrame() and fill in visualScores + fusedScore + decision.
+  const isLive = operationalMode === 'LIVE'
+  const visualScores: VisualFrame[] = isLive ? [] : simulateCameraBurst(state.leakInjection, config.captureFrames)
   const accepted = visualScores.filter((f) => !f.rejected).map((f) => f.score)
-  const visualMedian = Math.round(median(accepted) * 1000) / 1000
+  const visualMedian = accepted.length ? Math.round(median(accepted) * 1000) / 1000 : 0
 
   // Fused decision: acoustic posterior + median visual score
-  const fusedScore = Math.round((0.55 * posterior + 0.45 * visualMedian) * 1000) / 1000
-  const decision = fusedScore > FUSED_THRESHOLD ? 'ALERT' : 'LOG_ONLY'
+  // LIVE: fusedScore stays null + decision PENDING until real frames land.
+  const fusedScore: number | null = isLive ? null : Math.round((0.55 * posterior + 0.45 * visualMedian) * 1000) / 1000
+  const decision: string = isLive ? 'PENDING' : fusedScore > FUSED_THRESHOLD ? 'ALERT' : 'LOG_ONLY'
 
   // WORM hash chain: sourceHash = sha256(canonical JSON of evidence),
   // chainHash = sha256(prevChainHash + sourceHash). Genesis = sha256("hydro-genesis").
+  // The evidence object carries `sim` so the receipt honestly tags its origin
+  // (No-Primitives Law: SIM receipts are distinguishable from LIVE receipts).
   const evidence = {
     eventId,
     ts,
     posterior: Math.round(posterior * 10000) / 10000,
     sensors: { acousticDb: Math.round(state.acousticDb * 10) / 10, pressureKpa: Math.round(state.pressureKpa * 10) / 10 },
     visualScores,
+    sim: !isLive,
   }
   const sourceHash = sha256(canonicalJson(evidence))
   const prevHash = await chainHeadHash()
@@ -338,6 +428,133 @@ export function injectLeak(on: boolean): { ok: true; leakInjection: boolean } {
   state.leakInjection = on
   state.leakStartedAt = on ? Date.now() : null
   return { ok: true, leakInjection: on }
+}
+
+// ── LIVE ingestion: real sensor push (the production path) ───────────────────
+//
+// The No-Primitives Law: in LIVE mode the engine NEVER fabricates sensor
+// values. Real hydro-gateway hardware (or the ops manual-push form) POSTs
+// acoustic + pressure here. This function stamps state.lastGoodAt so the
+// 15s fail-closed window resets, recomputes the Bayesian posterior, pushes
+// to posteriorHistory, and appends a HydroIngestLog row (WORM, append-only).
+//
+// In SIM mode the same path is available as an ops manual-push (tagged
+// sim=true) — useful for demonstrations. The route gates auto-trigger on
+// the LIVE flag so SIM pushes don't spam the ledger.
+
+export interface IngestSensorResult {
+  posterior: number
+  live: boolean
+}
+
+export async function ingestSensor(
+  acousticDb: number,
+  pressureKpa: number,
+  source = 'hydro-gateway-01',
+): Promise<IngestSensorResult> {
+  // Validate inputs are finite numbers (no NaN / Infinity / strings sneaking through)
+  if (!Number.isFinite(acousticDb) || !Number.isFinite(pressureKpa)) {
+    throw new Error('ingestSensor: acousticDb and pressureKpa must be finite numbers')
+  }
+  // Clamp to the physical envelope: acoustic [0, 200] dB, pressure [0, 2000] kPa
+  const a = Math.min(200, Math.max(0, acousticDb))
+  const p = Math.min(2000, Math.max(0, pressureKpa))
+
+  state.acousticDb = a
+  state.pressureKpa = p
+  state.lastGoodAt = Date.now() // reset the 15s fail-closed window
+
+  const posterior = bayesianPosterior(a, p)
+  state.posteriorHistory.push(posterior)
+  if (state.posteriorHistory.length > HISTORY_LIMIT) state.posteriorHistory.shift()
+
+  // Persist a HydroIngestLog row (append-only). sim tagging is honest:
+  // LIVE ingests are real (sim=false); SIM ingests are operator/demo pushes.
+  const sim = operationalMode === 'SIM'
+  await db.$executeRaw`INSERT INTO HydroIngestLog (id, source, acousticDb, pressureKpa, sim, posterior, ingestedAt)
+    VALUES (${randomBytes(12).toString('hex')}, ${source}, ${a}, ${p}, ${sim ? 1 : 0}, ${posterior}, ${new Date().toISOString()})`
+
+  return { posterior, live: true }
+}
+
+// ── LIVE camera ingestion: real ESP32-S3-CAM frame upload ────────────────────
+//
+// Real ESP32-S3-CAM POSTs here with { eventId, frameIndex, score?, jpegBase64? }
+// after the gateway has triggered an event. The classifier hook is pluggable:
+// if `score` is provided, we trust it (the real ROCm inference runs upstream);
+// otherwise we derive a deterministic heuristic from the JPEG byte length as a
+// placeholder (TODO: replace with the actual ROCm classifier call).
+//
+// The frame is appended to HydroFrame (WORM log of camera uploads — metadata
+// only, the JPEG blob is NOT stored in SQLite for size). The parent HydroEvent's
+// visualScores JSON is merged + fusedScore + decision recomputed.
+
+export interface IngestCameraResult {
+  ok: boolean
+  reason?: string
+  frame?: { frameIndex: number; score: number }
+  event?: { fusedScore: number | null; decision: string }
+}
+
+export async function ingestCameraFrame(
+  eventId: string,
+  frameIndex: number,
+  score?: number,
+  bytesLen?: number,
+  source = 'esp32-s3-cam',
+): Promise<IngestCameraResult> {
+  // Find the HydroEvent by eventId via raw SQL (the dev Prisma client may be
+  // stale in a long-running process — same pattern used throughout this file).
+  const rows = await db.$queryRaw<HydroEventRow[]>`SELECT * FROM HydroEvent WHERE eventId = ${eventId}`
+  if (rows.length === 0) {
+    return { ok: false, reason: 'EVENT_NOT_FOUND' }
+  }
+  const event = rows[0]
+
+  // Classifier hook: real score provided upstream → use it; otherwise derive a
+  // deterministic heuristic from bytesLen. TODO: replace with real ROCm call.
+  let finalScore = score
+  if (finalScore == null || !Number.isFinite(finalScore)) {
+    const b = bytesLen ?? 0
+    finalScore = 0.5 + 0.4 * ((b % 1000) / 1000)
+  }
+  finalScore = Math.round(Math.min(1, Math.max(0, finalScore)) * 1000) / 1000
+
+  // Insert the HydroFrame row (append-only WORM log of real camera uploads).
+  const sim = operationalMode === 'SIM'
+  const frameId = randomBytes(12).toString('hex')
+  await db.$executeRaw`INSERT INTO HydroFrame (id, eventId, frameIndex, score, bytesLen, source, sim, ingestedAt)
+    VALUES (${frameId}, ${eventId}, ${frameIndex}, ${finalScore}, ${bytesLen ?? null}, ${source}, ${sim ? 1 : 0}, ${new Date().toISOString()})`
+
+  // Recompute visualScores: merge the new frame into the existing JSON array
+  // (replace any prior entry for the same frameIndex, keep sorted by frame #).
+  const existingFrames = JSON.parse(event.visualScores) as VisualFrame[]
+  const newFrame: VisualFrame = {
+    frame: frameIndex,
+    score: finalScore,
+    rejected: finalScore < 0.1,
+  }
+  const merged = [...existingFrames.filter((f) => f.frame !== frameIndex), newFrame].sort(
+    (a, b) => a.frame - b.frame,
+  )
+  // median across all frames for this event so far (spec: "across all frames")
+  const allScores = merged.map((f) => f.score)
+  const visualMedian = allScores.length ? Math.round(median(allScores) * 1000) / 1000 : 0
+
+  // Fused decision: 0.55 * posterior + 0.45 * median visual score
+  const fusedScore = Math.round((0.55 * event.posterior + 0.45 * visualMedian) * 1000) / 1000
+  // decision: >FUSED_THRESHOLD → ALERT; <0.3 → LOG_ONLY; else keep existing
+  const prevDecision = event.decision ?? 'PENDING'
+  const decision =
+    fusedScore > FUSED_THRESHOLD ? 'ALERT' : fusedScore < 0.3 ? 'LOG_ONLY' : prevDecision
+
+  await db.$executeRaw`UPDATE HydroEvent SET visualScores = ${JSON.stringify(merged)}, fusedScore = ${fusedScore}, decision = ${decision} WHERE eventId = ${eventId}`
+
+  return {
+    ok: true,
+    frame: { frameIndex, score: finalScore },
+    event: { fusedScore, decision },
+  }
 }
 
 // ── Recent events (WORM ledger, append-only reads) ───────────────────────────

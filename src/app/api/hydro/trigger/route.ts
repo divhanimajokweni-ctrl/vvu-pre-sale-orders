@@ -6,7 +6,7 @@ import { tick, triggerEvent } from '@/lib/hydro/engine'
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: Request) {
-  tick()
+  await tick()
   let force = false
   try {
     const body = (await req.json()) as { force?: boolean }

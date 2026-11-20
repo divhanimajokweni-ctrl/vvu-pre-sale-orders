@@ -26,9 +26,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  Check,
-  ChevronDown,
-  Columns3,
   Database,
   FileDown,
   GripVertical,
@@ -46,11 +43,11 @@ import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable } from '@
 import type { Column, ColumnDef, ColumnOrderState, ColumnVisibilityState, RowSelectionState, SortingState } from '@tanstack/react-table'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { SimBadge, shortHash } from '@/components/kariega/shared'
+import { ResizableGridShell } from '@/components/command-center/resizable-grid-shell'
+import { SimBadge, Stat, shortHash } from '@/components/kariega/shared'
 import type { BusinessNode, ConsentBasis, NodeStatus, TrustGateInfo, UserRole } from '@/lib/business/types'
 import { cn } from '@/lib/utils'
 
@@ -621,69 +618,124 @@ export function OperationalGrid(props: OperationalGridProps) {
   const allSelected = table.getIsAllRowsSelected()
   const someSelected = table.getIsSomeRowsSelected()
 
-  return (
-    <div className="k-panel k-fade-in flex h-full min-h-[420px] flex-col overflow-hidden">
-      {/* Toolbar */}
-      <div className="border-b border-[var(--k-border)] px-4 pt-2.5">
-        <div className="flex flex-wrap items-center gap-2.5 pb-2.5">
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--k-faint)]" aria-hidden />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter nodes…"
-              aria-label="Filter nodes by code, name, site or status"
-              className="h-8 rounded-[6px] border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] pl-8 font-mono text-[11px] text-[var(--k-text)] placeholder:font-mono placeholder:text-[var(--k-faint)] focus-visible:border-[#f59e0b]/60 focus-visible:ring-0"
-            />
-          </div>
+  // ── Resizable shell panel contents (derived from existing state; no new data) ─
+  const legendColumns: ColumnId[] = ALL_COLUMN_IDS
+  const isColumnVisible = (id: ColumnId) => id === 'select' || id === 'record' || (columnVisibility[id] ?? true)
+  const selectedNodes = table.getSelectedRowModel().flatRows.map((r) => r.original)
+  const singleSelected = selectedNodes.length === 1 ? selectedNodes[0] : null
+  const statsByStatus: Record<NodeStatus, number> = { STEADY_STATE: 0, DEGRADED: 0, PENDING: 0, RETIRED: 0 }
+  for (const n of nodes) statsByStatus[n.status]++
+  const mrrTotal = isFounder ? nodes.reduce((s, n) => s + n.mrr, 0) : null
+  const withReceipt = nodes.filter((n) => n.receiptSeq != null).length
+  const wormTail = nodes
+    .filter((n): n is BusinessNode & { receiptSeq: number } => n.receiptSeq != null)
+    .sort((a, b) => b.receiptSeq - a.receiptSeq)
+    .slice(0, 6)
 
-          <div className="ml-auto flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.12em] text-[#34d399] whitespace-nowrap">
-              <span className="k-dot k-dot-live" aria-hidden />
-              {data.length} ROWS · WORM SYNCED
-            </span>
-            <SimBadge />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label="change view preset"
-                  className="h-8 gap-1.5 rounded-[6px] border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] font-mono text-[9px] tracking-[0.1em] text-[var(--k-muted)] hover:bg-[var(--k-panel-hi2)] hover:text-[var(--k-text)]"
-                >
-                  <Columns3 className="h-3.5 w-3.5" aria-hidden />
-                  {PRESET_LABEL[preset]}
-                  <ChevronDown className="h-3 w-3" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-[220px] border-[var(--k-border-hi)] bg-[var(--k-panel-hi)]">
-                <DropdownMenuLabel className="font-mono text-[9px] tracking-[0.1em] text-[var(--k-faint)]">VIEW PRESET</DropdownMenuLabel>
+  return (
+    <div className="k-fade-in flex h-full min-h-[420px] flex-col">
+      <ResizableGridShell
+        sidebarTitle="SIDE GRID · NODE FILTER"
+        topTitle="OPERATIONAL GRID · WORM-PINNED"
+        topRightTitle="RECORD INSPECTOR / QUICK STATS"
+        bottomTitle="BULK ACTIONS · WORM TAIL"
+        sidebar={
+          <div className="flex flex-col gap-4 p-3">
+            {/* Node filter */}
+            <div>
+              <div className="k-label mb-1.5">FILTER</div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--k-faint)]" aria-hidden />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Filter nodes…"
+                  aria-label="Filter nodes by code, name, site or status"
+                  className="h-8 rounded-[6px] border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] pl-8 font-mono text-[11px] text-[var(--k-text)] placeholder:font-mono placeholder:text-[var(--k-faint)] focus-visible:border-[#f59e0b]/60 focus-visible:ring-0"
+                />
+              </div>
+            </div>
+            {/* View preset */}
+            <div>
+              <div className="k-label mb-1.5">VIEW PRESET</div>
+              <div className="flex flex-col gap-1">
                 {(Object.keys(PRESET_LABEL) as GridPreset[]).map((p) => {
                   const founderOnly = p === 'financial' && role !== 'FOUNDER_CLASS_A'
                   return (
-                    <DropdownMenuItem
+                    <button
                       key={p}
+                      type="button"
                       disabled={founderOnly}
-                      onSelect={() => setPreset(p)}
-                      className={cn('gap-2 font-mono text-[10px] tracking-wide focus:bg-[var(--k-panel-hi2)] focus:text-[var(--k-text)]', p === preset && 'text-[#fbbf24]')}
+                      aria-pressed={preset === p}
+                      title={founderOnly ? 'Class A only' : undefined}
+                      onClick={() => setPreset(p)}
+                      className={cn(
+                        'flex items-center justify-between gap-2 rounded-[6px] border px-2.5 py-1.5 text-left font-mono text-[10px] tracking-[0.08em] transition-colors',
+                        preset === p
+                          ? 'border-[#f59e0b]/50 bg-[var(--k-amber-t)] text-[#fbbf24]'
+                          : 'border-[var(--k-border)] bg-[var(--k-panel-hi)] text-[var(--k-muted)] hover:bg-[var(--k-panel-hi2)] hover:text-[var(--k-text)]',
+                        founderOnly && 'opacity-40',
+                      )}
                     >
-                      {p === preset ? <Check className="h-3 w-3" aria-hidden /> : <span className="h-3 w-3" aria-hidden />}
-                      {PRESET_LABEL[p]}
-                      {founderOnly && <span className="ml-auto text-[8px] text-[var(--k-faint)]">CLASS A ONLY</span>}
-                    </DropdownMenuItem>
+                      <span>{PRESET_LABEL[p]}</span>
+                      {founderOnly && <span className="text-[8px] text-[var(--k-faint)]">CLASS A</span>}
+                    </button>
                   )
                 })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </div>
+            </div>
+            {/* Column legend */}
+            <div>
+              <div className="k-label mb-1.5">COLUMNS</div>
+              <ul className="flex flex-col gap-1">
+                {legendColumns.map((id) => {
+                  const fixed = FIXED_COLUMNS.includes(id)
+                  const founderOnly = id === 'mrr' && role !== 'FOUNDER_CLASS_A'
+                  const visible = isColumnVisible(id)
+                  return (
+                    <li
+                      key={id}
+                      className="flex items-center justify-between gap-2 rounded-[4px] px-1.5 py-1 font-mono text-[9px] tracking-[0.06em]"
+                    >
+                      <span className={cn('truncate', visible ? 'text-[var(--k-text)]' : 'text-[var(--k-faint)] line-through')}>
+                        {COLUMN_LABEL[id] || id}
+                      </span>
+                      <span
+                        className={cn(
+                          'shrink-0 rounded px-1 py-px text-[8px] tracking-wide',
+                          fixed
+                            ? 'border border-[var(--k-border)] text-[var(--k-faint)]'
+                            : founderOnly
+                              ? 'border border-[var(--k-border)] text-[var(--k-faint)]'
+                              : visible
+                                ? 'border border-[#22d3ee]/30 bg-[var(--k-cyan-t)] text-[var(--k-cyan)]'
+                                : 'border border-[var(--k-border)] text-[var(--k-faint)]',
+                        )}
+                      >
+                        {fixed ? 'FIXED' : founderOnly ? 'CLASS A' : visible ? 'ON' : 'OFF'}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
           </div>
-        </div>
-        <p className="select-none pb-1.5 font-mono text-[8.5px] tracking-[0.06em] text-[var(--k-faint)]">
-          TAB navigate · ENTER edit consent · ALT+←/→ reorder column
-        </p>
-      </div>
-
-      {/* Scroll surface */}
-      <div className="flex-1 overflow-auto">
+        }
+        top={
+          <div className="flex h-full min-h-0 flex-col">
+            {/* Compact toolbar */}
+            <div className="flex flex-wrap items-center justify-end gap-2.5 border-b border-[var(--k-border)] px-3 py-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.12em] text-[#34d399] whitespace-nowrap">
+                <span className="k-dot k-dot-live" aria-hidden />
+                {data.length} ROWS · WORM SYNCED
+              </span>
+              <SimBadge />
+            </div>
+            <p className="select-none border-b border-[var(--k-border)]/60 px-3 py-1 font-mono text-[8.5px] tracking-[0.06em] text-[var(--k-faint)]">
+              TAB navigate · ENTER edit consent · ALT+←/→ reorder column
+            </p>
+            {/* Table scroll surface */}
+            <div className="flex-1 overflow-auto">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <table role="grid" aria-label="Operational grid — Gqeberha edge nodes" className="w-full min-w-[920px] border-separate border-spacing-0">
             <thead>
@@ -807,16 +859,94 @@ export function OperationalGrid(props: OperationalGridProps) {
               })}
             </tbody>
           </table>
-
-          {/* Bulk action bar (floating at the bottom of the grid container) */}
-          {selectedCount > 0 && (
-            <div className="k-slide-in sticky bottom-0 left-0 z-30 flex w-full flex-wrap items-center gap-2 border-t border-[var(--k-border)] bg-[var(--k-panel)] px-3 py-2">
-              <span className="k-label !text-[var(--k-cyan)] whitespace-nowrap">{selectedCount} SELECTED</span>
+        </DndContext>
+            </div>
+          </div>
+        }
+        topRight={
+          <div className="flex flex-col gap-3 p-3">
+            {singleSelected ? (
+              <div>
+                <div className="k-label mb-1.5">SELECTED RECORD</div>
+                <div className="rounded-[6px] border border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] p-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="k-value text-[12px] font-semibold text-[var(--k-text)]">{singleSelected.code}</span>
+                    {singleSelected.receiptSeq != null ? (
+                      <span className="inline-flex items-center rounded border border-[#22d3ee]/30 bg-[var(--k-cyan-t)] px-1 py-px font-mono text-[8.5px] font-semibold tracking-wide text-[var(--k-cyan)]">
+                        #{singleSelected.receiptSeq}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center rounded border border-[var(--k-border)] bg-[var(--k-panel-hi)] px-1 py-px font-mono text-[8.5px] tracking-wide text-[var(--k-faint)]">
+                        NO RCPT
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 truncate text-[11px] text-[var(--k-text)]">{singleSelected.name}</div>
+                  <div className="truncate font-mono text-[8.5px] uppercase tracking-[0.1em] text-[var(--k-faint)]">{singleSelected.site}</div>
+                  <div className="mt-2">
+                    <FsmChip status={singleSelected.status} />
+                  </div>
+                  <dl className="mt-2 grid grid-cols-2 gap-1.5 font-mono text-[9px] tracking-wide">
+                    <div>
+                      <dt className="text-[var(--k-faint)]">APU TEMP</dt>
+                      <dd className={cn('k-value text-[11px]', singleSelected.tempC == null ? 'text-[var(--k-faint)]' : singleSelected.tempC > 85 ? 'font-bold text-[#f87171]' : 'text-[var(--k-text)]')}>
+                        {singleSelected.tempC == null ? '—' : `${singleSelected.tempC.toFixed(1)}°C`}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[var(--k-faint)]">STEADY SOAK</dt>
+                      <dd className="k-value text-[11px] text-[var(--k-text)]">{singleSelected.steadyHours.toFixed(1)}h / {singleSelected.steadyTarget.toFixed(1)}h</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[var(--k-faint)]">CONSENT</dt>
+                      <dd className={cn('k-value text-[11px]', CONSENT_STYLE[singleSelected.consentBasis])}>{singleSelected.consentBasis}</dd>
+                    </div>
+                    {isFounder && (
+                      <div>
+                        <dt className="text-[var(--k-faint)]">MRR</dt>
+                        <dd className="k-value text-[11px] text-[var(--k-text)]">R {singleSelected.mrr.toLocaleString('en-ZA')}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div className="k-label mb-1.5">SELECTED RECORD</div>
+                <div className="rounded-[6px] border border-dashed border-[var(--k-border)] px-2.5 py-3 text-center font-mono text-[9px] tracking-[0.08em] text-[var(--k-faint)]">
+                  {selectedCount === 0 ? 'SELECT A ROW TO INSPECT' : `${selectedCount} ROWS SELECTED`}
+                </div>
+              </div>
+            )}
+            <div>
+              <div className="k-label mb-1.5">QUICK STATS</div>
+              <div className="grid grid-cols-2 gap-2">
+                <Stat label="TOTAL NODES" value={nodes.length} />
+                <Stat label="SELECTED" value={selectedCount} tone="cyan" />
+                <Stat label="STEADY" value={statsByStatus.STEADY_STATE} tone="good" />
+                <Stat label="DEGRADED" value={statsByStatus.DEGRADED} tone="warn" />
+                <Stat label="PENDING" value={statsByStatus.PENDING} tone="warn" />
+                <Stat label="RETIRED" value={statsByStatus.RETIRED} />
+                <Stat label="WORM RCPTS" value={withReceipt} tone="cyan" />
+                {isFounder && mrrTotal != null && (
+                  <Stat label="MRR TOTAL" value={`R ${mrrTotal.toLocaleString('en-ZA')}`} />
+                )}
+              </div>
+            </div>
+          </div>
+        }
+        bottom={
+          <div className="flex flex-col gap-2 p-2.5">
+            {/* Bulk action bar (always visible; disabled until rows are selected) */}
+            <div className="flex flex-wrap items-center gap-2 rounded-[6px] border border-[var(--k-border)] bg-[var(--k-panel-hi)] px-2.5 py-2">
+              <span className={cn('k-label whitespace-nowrap', selectedCount > 0 ? '!text-[var(--k-cyan)]' : '!text-[var(--k-faint)]')}>
+                {selectedCount} SELECTED
+              </span>
               <div className="h-5 w-px bg-[var(--k-border)]" aria-hidden />
               <Button
                 variant="outline"
                 size="sm"
-                disabled={!canPilotEmail || bulkBusy !== null}
+                disabled={!canPilotEmail || selectedCount === 0 || bulkBusy !== null}
                 title={canPilotEmail ? undefined : 'Requires Class A / Class B'}
                 onClick={() => { void runBulk('pilot', selectedCodes, onPilotEmail) }}
                 className="h-7 gap-1.5 rounded-[6px] border-[#22d3ee]/40 bg-[var(--k-cyan-t)] font-mono text-[9px] tracking-[0.08em] text-[var(--k-cyan)] hover:bg-[#22d3ee]/20 hover:text-[var(--k-cyan)] disabled:opacity-40"
@@ -827,7 +957,7 @@ export function OperationalGrid(props: OperationalGridProps) {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={!canRetire || bulkBusy !== null}
+                disabled={!canRetire || selectedCount === 0 || bulkBusy !== null}
                 title={canRetire ? undefined : 'Requires Class A / Class B'}
                 onClick={() => { void runBulk('retire', selectedCodes, onRetire) }}
                 className="h-7 gap-1.5 rounded-[6px] border-[#ef4444]/40 bg-[var(--k-red-t)] font-mono text-[9px] tracking-[0.08em] text-[#f87171] hover:bg-[#ef4444]/20 hover:text-[#f87171] disabled:opacity-40"
@@ -838,7 +968,7 @@ export function OperationalGrid(props: OperationalGridProps) {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={!canRestore || bulkBusy !== null}
+                disabled={!canRestore || selectedCount === 0 || bulkBusy !== null}
                 title={canRestore ? undefined : 'Requires Class A / Operator'}
                 onClick={() => { void runBulk('restore', selectedCodes, onRestore) }}
                 className="h-7 gap-1.5 rounded-[6px] border-[#10b981]/40 bg-[var(--k-green-t)] font-mono text-[9px] tracking-[0.08em] text-[#34d399] hover:bg-[#10b981]/20 hover:text-[#34d399] disabled:opacity-40"
@@ -849,9 +979,9 @@ export function OperationalGrid(props: OperationalGridProps) {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={!canExport || bulkBusy !== null}
+                disabled={!canExport || selectedCount === 0 || bulkBusy !== null}
                 onClick={() => { void runBulk('export', selectedCodes, onExportCsv) }}
-                className="h-7 gap-1.5 rounded-[6px] border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] font-mono text-[9px] tracking-[0.08em] text-[var(--k-muted)] hover:bg-[var(--k-panel-hi2)] hover:text-[var(--k-text)] disabled:opacity-40"
+                className="h-7 gap-1.5 rounded-[6px] border-[var(--k-border-hi)] bg-[var(--k-panel-hi2)] font-mono text-[9px] tracking-[0.08em] text-[var(--k-muted)] hover:bg-[var(--k-panel-hi2)] hover:text-[var(--k-text)] disabled:opacity-40"
               >
                 <FileDown className="h-3.5 w-3.5" aria-hidden />
                 EXPORT CSV TO WORM
@@ -860,16 +990,43 @@ export function OperationalGrid(props: OperationalGridProps) {
                 variant="ghost"
                 size="sm"
                 aria-label="clear selection"
+                disabled={selectedCount === 0}
                 onClick={() => setRowSelection({})}
-                className="ml-auto h-7 w-7 rounded-[6px] p-0 text-[var(--k-muted)] hover:bg-[var(--k-panel-hi2)] hover:text-[var(--k-text)]"
+                className="ml-auto h-7 w-7 rounded-[6px] p-0 text-[var(--k-muted)] hover:bg-[var(--k-panel-hi2)] hover:text-[var(--k-text)] disabled:opacity-40"
               >
                 <X className="h-3.5 w-3.5" aria-hidden />
               </Button>
             </div>
-          )}
-        </DndContext>
-      </div>
-
+            {/* WORM tail (derived from node provisioning receipts; no fabricated events) */}
+            <div className="rounded-[6px] border border-[var(--k-border)] bg-[var(--k-panel-hi)] px-2.5 py-2">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="k-label">WORM TAIL</span>
+                <span className="font-mono text-[8.5px] tracking-[0.1em] text-[var(--k-faint)]" title={`WORM head ${chainHead}`}>
+                  HEAD {shortHash(chainHead, 12)}
+                </span>
+              </div>
+              {wormTail.length === 0 ? (
+                <p className="font-mono text-[9px] tracking-[0.08em] text-[var(--k-faint)]">NO RECEIPTS</p>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {wormTail.map((n) => (
+                    <li key={n.code} className="flex items-center gap-2 font-mono text-[9px] tracking-[0.06em]">
+                      <span className="inline-flex items-center rounded border border-[#22d3ee]/30 bg-[var(--k-cyan-t)] px-1 py-px text-[8px] font-semibold tracking-wide text-[var(--k-cyan)]">
+                        #{n.receiptSeq}
+                      </span>
+                      <span className="text-[var(--k-text)]">{n.code}</span>
+                      <span className="truncate text-[var(--k-faint)]">{n.site}</span>
+                      <span className="ml-auto">
+                        <FsmChip status={n.status} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        }
+      />
       <div className="sr-only" aria-live="polite">
         {`Trust gates: ${gates.map((g) => `${g.id} ${g.state}`).join(', ') || 'none'}. ${data.length} of ${nodes.length} edge nodes shown, ${selectedCount} selected.`}
       </div>

@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="aurora">
+  <title>Gqeberha &amp; Kasi 3D Digital Twin Viewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Aurora palette */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Semantic & focus */
+      --positive: #87d69b;
+      --warning: #e8b954;
+      --focus: #63c7d6;
+
+      /* Typography */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Shape & effects */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --viewport-glow: radial-gradient(circle at 50% 35%, #162830 0%, #0c1214 78%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--warning) 14%, transparent);
+      --coral-tint: color-mix(in srgb, var(--data-4) 14%, transparent);
+      --overlay-surface: color-mix(in srgb, var(--background) 88%, transparent);
+      --focus-ring: 0 0 0 2px var(--background), 0 0 0 4px var(--focus);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1380px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header */
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+    .title-block {
+      max-width: 68ch;
+    }
+    .title-block h1 {
+      margin: 0 0 var(--space-xs) 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+    }
+    .title-block p {
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover {
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: var(--on-primary-container);
+      border-color: var(--on-primary-container);
+    }
+    .btn-compact {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+    }
+    .btn-status-msg {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+
+    /* Site Switcher */
+    .site-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .site-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    }
+    .site-tab:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+    .site-tab.active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .site-tab-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .site-tab.active .site-tab-tag {
+      color: var(--primary);
+    }
+    .site-tab-name {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .site-tab-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .panel-tight {
+      padding: var(--space-md);
+    }
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .metric-value {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+    .metric-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+    .metric-delta.warn {
+      color: var(--warning);
+    }
+
+    /* Main Workspace Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .left-column, .right-column {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* 3D Map Viewport */
+    .viewport-panel {
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .viewport-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .viewport-title-group h2 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+    }
+    .viewport-coords {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .camera-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .preset-btn {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--background);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .preset-btn:hover {
+      color: var(--on-surface);
+      border-color: var(--outline);
+      background: var(--surface-container-high);
+    }
+    .preset-btn.active {
+      color: var(--primary);
+      border-color: var(--primary);
+      background: var(--cyan-tint);
+    }
+
+    .canvas-well {
+      position: relative;
+      min-height: 520px;
+      height: 540px;
+      width: 100%;
+      background: var(--viewport-glow);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+    .canvas-well:active { cursor: grabbing; }
+    #twin-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD Overlays inside 3D Viewport */
+    .hud-telemetry {
+      position: absolute;
+      top: var(--space-sm);
+      left: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      pointer-events: none;
+    }
+    .hud-pill {
+      background: var(--overlay-surface);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 4px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(6px);
+    }
+    .hud-pill span {
+      color: var(--on-surface-variant);
+    }
+
+    .compass-badge {
+      position: absolute;
+      top: var(--space-sm);
+      right: var(--space-sm);
+      width: 52px;
+      height: 52px;
+      background: var(--overlay-surface);
+      border: var(--hairline);
+      border-radius: var(--rounded-full);
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+    .compass-needle {
+      width: 34px;
+      height: 34px;
+      transition: transform 60ms linear;
+    }
+
+    .hover-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--overlay-surface);
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      min-width: 210px;
+      max-width: 270px;
+      display: none;
+      z-index: 5;
+      backdrop-filter: blur(8px);
+    }
+    .hover-tooltip.visible { display: block; }
+    .tooltip-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      margin-bottom: 4px;
+    }
+    .tooltip-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 2px var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+    }
+    .tooltip-k { color: var(--on-surface-variant); }
+    .tooltip-v { color: var(--on-surface); text-align: right; }
+
+    .viewport-hint {
+      position: absolute;
+      bottom: var(--space-sm);
+      left: var(--space-sm);
+      background: var(--overlay-surface);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 4px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      pointer-events: none;
+    }
+
+    /* Color Legend Bar */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding-top: var(--space-xs);
+    }
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      border: var(--hairline);
+    }
+
+    /* Elevation Profile Panel */
+    .elevation-panel {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .elevation-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .elevation-head h2 {
+      margin: 0 0 2px 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+    }
+    .elevation-head p {
+      margin: 0;
+      font-size: var(--body-size);
+      color: var(--on-surface-variant);
+    }
+    .elevation-readout {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+      background: var(--cyan-tint);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+      border-radius: var(--rounded);
+      padding: 4px var(--space-sm);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .svg-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm);
+      min-height: 220px;
+    }
+    #elevation-svg {
+      display: block;
+      width: 100%;
+      height: 210px;
+      cursor: crosshair;
+    }
+
+    /* Controls Rail */
+    .controls-section {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .section-heading {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+    }
+    .control-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .slider-row {
+      display: grid;
+      gap: 6px;
+    }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .slider-val {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      height: 6px;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded-full);
+      cursor: pointer;
+    }
+
+    /* Segmented Color Mode */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .mode-btn {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--background);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: center;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .mode-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .mode-btn.active {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+
+    /* Layer Toggles */
+    .toggle-list {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-height: 40px;
+      padding: 0 var(--space-sm);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    .toggle-item:hover {
+      border-color: var(--outline);
+    }
+    .toggle-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Feature Inspector */
+    .inspector-card {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .inspector-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .status-chip {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      white-space: nowrap;
+    }
+    .status-chip.warn {
+      background: var(--amber-tint);
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .status-chip.cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .inspector-kv {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .kv-item {
+      display: grid;
+      gap: 2px;
+    }
+    .kv-val {
+      font-family: var(--font-label);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Landmarks List */
+    .landmark-list {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .landmark-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .landmark-btn:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+    .landmark-btn.selected {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .landmark-name {
+      font-weight: 600;
+      font-size: var(--body-size);
+      color: var(--on-surface);
+    }
+    .landmark-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Comparison Table */
+    .table-panel {
+      display: grid;
+      gap: var(--space-md);
+      overflow-x: auto;
+    }
+    .table-head-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .table-head-row h2 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+    th {
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      border-bottom: var(--hairline-strong);
+    }
+    td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      vertical-align: middle;
+    }
+    tr.site-row {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    tr.site-row:hover {
+      background: var(--surface-container-high);
+    }
+    tr.site-row.active {
+      background: var(--primary-container);
+    }
+    .num-cell {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    th.num-cell { text-align: right; }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--hairline);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+      font-family: var(--font-label);
+    }
+
+    @media (max-width: 980px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .canvas-well {
+        min-height: 440px;
+        height: 460px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .panel {
+        padding: var(--space-md);
+      }
+      .canvas-well {
+        min-height: 360px;
+        height: 380px;
+      }
+      .inspector-kv {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <header class="top-header">
+      <div class="title-block">
+        <h1>Gqeberha &amp; Kasi 3D Digital Twin Viewer</h1>
+        <p>Interactive MapLibre-style WebGL building extrusions (height, min_height, building levels), ASPRS Lidar DTM/DSM elevation profiles, and backyard rental density heatmaps.</p>
+      </div>
+      <div class="header-actions">
+        <span id="action-status" class="btn-status-msg" aria-live="polite"></span>
+        <button type="button" class="btn" onclick="exportActiveGeoJSON()">
+          <i data-lucide="download" aria-hidden="true" width="16" height="16"></i>
+          Export GeoJSON
+        </button>
+        <button type="button" class="btn btn-primary" onclick="resetCameraAndControls()">
+          <i data-lucide="rotate-ccw" aria-hidden="true" width="16" height="16"></i>
+          Reset View
+        </button>
+      </div>
+    </header>
+
+    <nav class="site-bar" aria-label="Digital Twin Location Selector" id="site-bar"></nav>
+
+    <section class="kpi-grid" aria-label="Active Site Summary Metrics">
+      <article class="panel panel-tight">
+        <div class="data-label">Extracted Structures</div>
+        <div class="metric-value" id="kpi-buildings">—</div>
+        <div class="metric-delta" id="kpi-buildings-sub">—</div>
+      </article>
+      <article class="panel panel-tight">
+        <div class="data-label">Max / Mean Height</div>
+        <div class="metric-value" id="kpi-height">—</div>
+        <div class="metric-delta" id="kpi-height-sub">—</div>
+      </article>
+      <article class="panel panel-tight">
+        <div class="data-label">Terrain Relief (DTM)</div>
+        <div class="metric-value" id="kpi-terrain">—</div>
+        <div class="metric-delta" id="kpi-terrain-sub">—</div>
+      </article>
+      <article class="panel panel-tight">
+        <div class="data-label">Backroom Rental Density</div>
+        <div class="metric-value" id="kpi-density">—</div>
+        <div class="metric-delta warn" id="kpi-density-sub">—</div>
+      </article>
+    </section>
+
+    <main class="workspace-grid">
+      <div class="left-column">
+        <section class="panel viewport-panel" aria-label="3D WebGL Digital Twin Map">
+          <div class="viewport-head">
+            <div class="viewport-title-group">
+              <h2 id="viewport-title">Bird Street Campus · NMU Central</h2>
+              <div class="viewport-coords" id="viewport-coords">-33.9653° S, 25.6172° E · 800m × 800m Tile · Z16</div>
+            </div>
+            <div class="camera-presets">
+              <button type="button" class="preset-btn active" id="preset-iso" onclick="applyCameraPreset('iso')">45° Iso</button>
+              <button type="button" class="preset-btn" id="preset-top" onclick="applyCameraPreset('top')">Top-Down</button>
+              <button type="button" class="preset-btn" id="preset-oblique" onclick="applyCameraPreset('oblique')">Street Oblique</button>
+            </div>
+          </div>
+
+          <div class="canvas-well" id="canvas-well">
+            <canvas id="twin-canvas" aria-label="Interactive 3D building extrusion viewport"></canvas>
+
+            <div class="hud-telemetry">
+              <div class="hud-pill"><span>PITCH</span> <strong id="hud-pitch">52°</strong></div>
+              <div class="hud-pill"><span>BEARING</span> <strong id="hud-bearing">32°</strong></div>
+              <div class="hud-pill"><span>SUN</span> <strong id="hud-light">135°</strong></div>
+              <div class="hud-pill"><span>SCALE</span> <strong id="hud-scale">1.0×</strong></div>
+            </div>
+
+            <div class="compass-badge" aria-hidden="true">
+              <svg class="compass-needle" id="compass-needle" viewBox="0 0 36 36">
+                <polygon points="18,3 23,18 18,14 13,18" fill="var(--primary)"></polygon>
+                <polygon points="18,33 23,18 18,22 13,18" fill="var(--secondary)"></polygon>
+              </svg>
+            </div>
+
+            <div class="hover-tooltip" id="hover-tooltip" role="status">
+              <div class="tooltip-title" id="tt-name">—</div>
+              <div class="tooltip-grid">
+                <span class="tooltip-k">height / min</span><span class="tooltip-v" id="tt-height">—</span>
+                <span class="tooltip-k">levels</span><span class="tooltip-v" id="tt-levels">—</span>
+                <span class="tooltip-k">backrooms</span><span class="tooltip-v" id="tt-backrooms">—</span>
+                <span class="tooltip-k">DTM / EIS</span><span class="tooltip-v" id="tt-status">—</span>
+              </div>
+            </div>
+
+            <div class="viewport-hint">Drag: Orbit &amp; Pitch · Scroll: Zoom · Shift+Drag: Pan · Click Building: Pin Inspector</div>
+          </div>
+
+          <div class="legend-bar">
+            <div class="legend-items" id="legend-items"></div>
+            <div class="data-label" id="site-morphology-tag">Coastal Escarpment · Heritage Precinct</div>
+          </div>
+        </section>
+
+        <section class="panel elevation-panel" aria-label="Terrain Elevation Profile">
+          <div class="elevation-head">
+            <div>
+              <h2>Terrain &amp; Canopy Elevation Profile (DTM vs. DSM)</h2>
+              <p id="elevation-desc">Cross-section along the 800m transect beam showing ASPRS Class 2 ground elevation (DTM) and building/vegetation top surface (DSM).</p>
+            </div>
+            <div class="elevation-readout" id="elevation-readout">Hover profile to probe transect</div>
+          </div>
+          <div class="svg-well">
+            <svg id="elevation-svg" viewBox="0 0 800 210" preserveAspectRatio="none" role="img" aria-label="Elevation profile chart"></svg>
+          </div>
+        </section>
+      </div>
+
+      <aside class="right-column" aria-label="3D Engine Controls and Feature Inspector">
+        <section class="panel controls-section">
+          <h2 class="section-heading">3D Map Engine Controls</h2>
+
+          <div class="control-well">
+            <div class="slider-row">
+              <div class="slider-header">
+                <label class="data-label" for="ctrl-pitch">Pitch Angle (0°–75°)</label>
+                <span class="slider-val" id="val-pitch">52°</span>
+              </div>
+              <input type="range" id="ctrl-pitch" min="0" max="75" step="1" value="52" oninput="onPitchInput(this.value)">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-header">
+                <label class="data-label" for="ctrl-bearing">Bearing Rotation (0°–360°)</label>
+                <span class="slider-val" id="val-bearing">32°</span>
+              </div>
+              <input type="range" id="ctrl-bearing" min="0" max="360" step="1" value="32" oninput="onBearingInput(this.value)">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-header">
+                <label class="data-label" for="ctrl-light">Sun Light Angle (0°–360°)</label>
+                <span class="slider-val" id="val-light">135°</span>
+              </div>
+              <input type="range" id="ctrl-light" min="0" max="360" step="1" value="135" oninput="onLightInput(this.value)">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-header">
+                <label class="data-label" for="ctrl-scale">Extrusion Scale Multiplier</label>
+                <span class="slider-val" id="val-scale">1.0×</span>
+              </div>
+              <input type="range" id="ctrl-scale" min="0.5" max="3.0" step="0.1" value="1.0" oninput="onScaleInput(this.value)">
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-header">
+                <label class="data-label" for="ctrl-heat">Backroom Heatmap Opacity</label>
+                <span class="slider-val" id="val-heat">75%</span>
+              </div>
+              <input type="range" id="ctrl-heat" min="0" max="100" step="5" value="75" oninput="onHeatInput(this.value)">
+            </div>
+          </div>
+
+          <div>
+            <div class="data-label" style="margin-bottom: var(--space-xs);">Building Color Styling</div>
+            <div class="mode-grid">
+              <button type="button" class="mode-btn active" id="mode-height" onclick="setColorMode('height')">Height Ramp (m)</button>
+              <button type="button" class="mode-btn" id="mode-backroom" onclick="setColorMode('backroom')">Backroom Density</button>
+              <button type="button" class="mode-btn" id="mode-lidar" onclick="setColorMode('lidar')">ASPRS Lidar Class</button>
+              <button type="button" class="mode-btn" id="mode-epistemic" onclick="setColorMode('epistemic')">EIS v1.0 Status</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="data-label" style="margin-bottom: var(--space-xs);">Layer Visibility</div>
+            <div class="toggle-list">
+              <label class="toggle-item">
+                <span>3D Building Extrusions</span>
+                <input type="checkbox" id="layer-buildings" checked onchange="toggleLayer('buildings', this.checked)">
+              </label>
+              <label class="toggle-item">
+                <span>DTM Terrain Elevation Mesh</span>
+                <input type="checkbox" id="layer-terrain" checked onchange="toggleLayer('terrain', this.checked)">
+              </label>
+              <label class="toggle-item">
+                <span>Backroom Rental Heatmap</span>
+                <input type="checkbox" id="layer-heatmap" checked onchange="toggleLayer('heatmap', this.checked)">
+              </label>
+              <label class="toggle-item">
+                <span>Heritage &amp; Civic Landmarks</span>
+                <input type="checkbox" id="layer-landmarks" checked onchange="toggleLayer('landmarks', this.checked)">
+              </label>
+              <label class="toggle-item">
+                <span>Elevation Transect Beam</span>
+                <input type="checkbox" id="layer-transect" checked onchange="toggleLayer('transect', this.checked)">
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel inspector-card" aria-label="Feature Hover and Click Inspector">
+          <div class="inspector-head">
+            <div>
+              <div class="data-label">Feature Inspector</div>
+              <h2 class="section-heading" id="insp-title">Select or hover a structure</h2>
+            </div>
+            <span class="status-chip cyan" id="insp-badge">READY</span>
+          </div>
+
+          <div class="inspector-kv">
+            <div class="kv-item">
+              <span class="data-label">OSM ID</span>
+              <span class="kv-val" id="insp-osm">—</span>
+            </div>
+            <div class="kv-item">
+              <span class="data-label">Height / Min</span>
+              <span class="kv-val" id="insp-height">—</span>
+            </div>
+            <div class="kv-item">
+              <span class="data-label">Building Levels</span>
+              <span class="kv-val" id="insp-levels">—</span>
+            </div>
+            <div class="kv-item">
+              <span class="data-label">Backroom Units</span>
+              <span class="kv-val" id="insp-backrooms">—</span>
+            </div>
+            <div class="kv-item">
+              <span class="data-label">DTM Ground Elev</span>
+              <span class="kv-val" id="insp-dtm">—</span>
+            </div>
+            <div class="kv-item">
+              <span class="data-label">ASPRS / Class</span>
+              <span class="kv-val" id="insp-class">—</span>
+            </div>
+            <div class="kv-item">
+              <span class="data-label">Footprint Area</span>
+              <span class="kv-val" id="insp-area">—</span>
+            </div>
+            <div class="kv-item">
+              <span class="data-label">EIS Spine Ref</span>
+              <span class="kv-val" id="insp-worm">—</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel controls-section" aria-label="Site Heritage and Civic Landmarks">
+          <div class="inspector-head">
+            <h2 class="section-heading" id="landmarks-heading">Heritage &amp; Precinct Landmarks</h2>
+            <span class="data-label">Click to focus</span>
+          </div>
+          <div class="landmark-list" id="landmark-list"></div>
+        </section>
+      </aside>
+    </main>
+
+    <section class="panel table-panel" aria-label="Comparative Urban and Terrain Matrix">
+      <div class="table-head-row">
+        <div>
+          <h2>Comparative Urban Morphology &amp; Backyard Rental Index</h2>
+          <span class="data-label">Click any site row to load its 3D GeoJSON extrusions and terrain profile</span>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Site / Precinct</th>
+            <th>Province &amp; Landform</th>
+            <th class="num-cell">Coordinates</th>
+            <th class="num-cell">DTM Range (m)</th>
+            <th class="num-cell">Mean Height</th>
+            <th class="num-cell">Backrooms / Stand</th>
+            <th>Dominant Rental Typology</th>
+          </tr>
+        </thead>
+        <tbody id="comparison-tbody"></tbody>
+      </table>
+    </section>
+
+    <footer class="source-footer">
+      <span>Sources: OpenFreeMap vector tile schema (height, min_height, building:levels); ASPRS LAZ 1.4 DTM/DSM extraction pipeline (Class 2 Ground, Class 5 High Veg, Class 6 Buildings); VVU EIS v1.0 provenance spec.</span>
+      <span>800m × 800m local tangent frame · WGS84 GeoJSON export ready</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // 1. Theme Tokens (Single Source of Truth from :root)
+    // =========================================================================
+    function getThemeColor(varName, fallback) {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+      return val || fallback;
+    }
+
+    const THEME = {
+      bg: getThemeColor('--background', '#0c1214'),
+      surfaceLow: getThemeColor('--surface-container-low', '#111a1e'),
+      surfaceHigh: getThemeColor('--surface-container-high', '#1c2a30'),
+      outline: getThemeColor('--outline', '#38515c'),
+      outlineVariant: getThemeColor('--outline-variant', '#213138'),
+      text: getThemeColor('--on-surface', '#edf3f5'),
+      textMuted: getThemeColor('--on-surface-variant', '#94a8b0'),
+      primary: getThemeColor('--primary', '#63c7d6'),
+      tertiary: getThemeColor('--tertiary', '#87d69b'),
+      warning: getThemeColor('--warning', '#e8b954'),
+      coral: getThemeColor('--data-4', '#f08c70'),
+      error: getThemeColor('--error', '#f27474'),
+      context: getThemeColor('--data-context', '#415861')
+    };
+
+    // =========================================================================
+    // 2. Site Definitions & Curated Heritage / Township Datasets
+    // =========================================================================
+    const SITES = [
+      {
+        id: 'bird-street',
+        tag: 'Focus View',
+        name: 'Bird Street Campus',
+        subtitle: 'NMU Central · Gqeberha',
+        province: 'Eastern Cape',
+        landform: 'Coastal Escarpment Ridge',
+        lat: -33.9653,
+        lon: 25.6172,
+        elevMin: 48,
+        elevMax: 74,
+        reliefScale: 2.2,
+        avgBackroomsPerStand: 0.6,
+        rentalTypology: 'Historic cottage & student flatlet infill',
+        transectDesc: 'West-to-East ridge transect across Bird Street Campus toward Belmont Terrace & Algoa Bay escarpment.',
+        landmarks: [
+          { name: 'NMU Bird Street Main Conservatory', osmId: 266879684, x: -35, z: -20, w: 46, d: 28, height: 16.3, minHeight: 0.0, levels: 4, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'heritage', shape: 'u-wing' },
+          { name: 'Athenaeum Club (1896)', osmId: 266879712, x: 95, z: -38, w: 34, d: 24, height: 14.8, minHeight: 0.0, levels: 3, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'heritage', shape: 'rect' },
+          { name: 'NMU Architecture Studio Bridge', osmId: 266879745, x: -95, z: 24, w: 38, d: 18, height: 11.2, minHeight: 3.2, levels: 3, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'heritage', shape: 'rect' },
+          { name: 'Bird Street Art Gallery', osmId: 266879799, x: -20, z: 58, w: 28, d: 22, height: 9.6, minHeight: 0.0, levels: 2, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'heritage', shape: 'l-wing' },
+          { name: 'Belmont Terrace Flats', osmId: 266880104, x: 155, z: 45, w: 32, d: 20, height: 22.4, minHeight: 0.0, levels: 7, backrooms: 2, eis: 'OBSERVED', asprs: 6, kind: 'civic', shape: 'rect' },
+          { name: 'Donkin Escarpment Tower Ref', osmId: 266880221, x: 250, z: -90, w: 16, d: 16, height: 25.6, minHeight: 0.0, levels: 6, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'heritage', shape: 'rect' }
+        ],
+        hotspots: [
+          { x: -190, z: 120, r: 95, weight: 0.55 },
+          { x: 140, z: 170, r: 105, weight: 0.65 },
+          { x: -160, z: -150, r: 85, weight: 0.45 }
+        ],
+        elevationFn: function(x, z) {
+          const ridge = 66 - (x + 220) * 0.026;
+          const roll = Math.sin(x * 0.012) * 3.5 + Math.cos(z * 0.014) * 2.8;
+          return Math.max(48, Math.min(74, ridge + roll));
+        }
+      },
+      {
+        id: 'soweto',
+        tag: 'Kasi 01',
+        name: 'Soweto',
+        subtitle: 'Orlando & Meadowlands · GP',
+        province: 'Gauteng',
+        landform: 'Highveld Plateau & Quartzite Ridge',
+        lat: -26.2485,
+        lon: 27.8540,
+        elevMin: 1648,
+        elevMax: 1724,
+        reliefScale: 1.35,
+        avgBackroomsPerStand: 2.8,
+        rentalTypology: 'Brick backyard rental rows around 51/6 & 51/9 cores',
+        transectDesc: 'Highveld plateau transect spanning Orlando East ridges, Klipspruit valley floor, and dense backroom blocks.',
+        landmarks: [
+          { name: 'Orlando Cooling Tower North', osmId: 410201101, x: 175, z: -120, w: 30, d: 30, height: 34.0, minHeight: 0.0, levels: 10, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'rect' },
+          { name: 'Orlando Cooling Tower South', osmId: 410201102, x: 225, z: -95, w: 30, d: 30, height: 34.0, minHeight: 0.0, levels: 10, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'rect' },
+          { name: 'Orlando Stadium Precinct', osmId: 410201240, x: -115, z: -55, w: 66, d: 52, height: 22.0, minHeight: 3.2, levels: 5, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'u-wing' },
+          { name: 'Vilakazi Heritage Spine Node', osmId: 410201318, x: -185, z: 85, w: 34, d: 22, height: 10.5, minHeight: 0.0, levels: 3, backrooms: 1, eis: 'VERIFIED', asprs: 6, kind: 'heritage', shape: 'l-wing' },
+          { name: 'Bara Transit Hub Canopy', osmId: 410201490, x: 45, z: 145, w: 58, d: 28, height: 14.4, minHeight: 3.6, levels: 4, backrooms: 0, eis: 'OBSERVED', asprs: 6, kind: 'civic', shape: 'rect' }
+        ],
+        hotspots: [
+          { x: -140, z: 75, r: 120, weight: 0.98 },
+          { x: 35, z: -30, r: 115, weight: 0.92 },
+          { x: -30, z: -175, r: 95, weight: 0.85 },
+          { x: 165, z: 95, r: 105, weight: 0.88 }
+        ],
+        elevationFn: function(x, z) {
+          const plateau = 1686 + Math.sin((x + 120) * 0.0085) * 22 + Math.cos((z - 80) * 0.011) * 14;
+          const valley = -12 * Math.exp(-Math.pow((x - 40) / 140, 2));
+          return Math.max(1648, Math.min(1724, plateau + valley));
+        }
+      },
+      {
+        id: 'khayelitsha',
+        tag: 'Kasi 02',
+        name: 'Khayelitsha',
+        subtitle: 'Harare & Site B · WC',
+        province: 'Western Cape',
+        landform: 'Cape Flats Aeolian Sand Dunes',
+        lat: -34.0403,
+        lon: 18.6777,
+        elevMin: 8,
+        elevMax: 36,
+        reliefScale: 2.6,
+        avgBackroomsPerStand: 2.4,
+        rentalTypology: 'Timber & zinc backyard dwellings on dune slopes & slacks',
+        transectDesc: 'Cape Flats coastal dune cross-section showing low interdunal flood slacks and wind-deposited sand crests.',
+        landmarks: [
+          { name: 'Khayelitsha District Hospital', osmId: 520401100, x: -85, z: -65, w: 54, d: 34, height: 16.8, minHeight: 0.0, levels: 5, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'u-wing' },
+          { name: 'Khayelitsha Mall Spine', osmId: 520401142, x: 45, z: 35, w: 62, d: 30, height: 12.8, minHeight: 0.0, levels: 3, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'rect' },
+          { name: 'Harare Library & Civic Square', osmId: 520401209, x: 155, z: -80, w: 32, d: 24, height: 11.4, minHeight: 3.2, levels: 3, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'heritage', shape: 'l-wing' },
+          { name: 'Mew Way Station Overpass', osmId: 520401288, x: -175, z: 95, w: 46, d: 16, height: 9.8, minHeight: 3.8, levels: 2, backrooms: 0, eis: 'OBSERVED', asprs: 6, kind: 'civic', shape: 'rect' }
+        ],
+        hotspots: [
+          { x: 115, z: 120, r: 125, weight: 0.96 },
+          { x: -165, z: 130, r: 115, weight: 0.93 },
+          { x: -15, z: -160, r: 100, weight: 0.84 },
+          { x: 195, z: 15, r: 95, weight: 0.89 }
+        ],
+        elevationFn: function(x, z) {
+          const dunes = 19 + Math.sin(x * 0.015 + 0.6) * 7.5 + Math.cos((x - z) * 0.012) * 5.2 + Math.sin(z * 0.02) * 2.5;
+          return Math.max(8, Math.min(36, dunes));
+        }
+      },
+      {
+        id: 'umlazi',
+        tag: 'Kasi 03',
+        name: 'Umlazi',
+        subtitle: 'V-Section & Mega City · KZN',
+        province: 'KwaZulu-Natal',
+        landform: 'KZN Dissected Coastal Hills',
+        lat: -29.9690,
+        lon: 30.8840,
+        elevMin: 38,
+        elevMax: 212,
+        reliefScale: 0.95,
+        avgBackroomsPerStand: 2.1,
+        rentalTypology: 'Retaining-wall hillside plinths & terraced rental rooms',
+        transectDesc: 'Steep KZN coastal hill & river-gorge transect highlighting multi-level slope foundations (min_height > 0).',
+        landmarks: [
+          { name: 'Umlazi Mega City Complex', osmId: 630801105, x: -45, z: -30, w: 68, d: 40, height: 19.2, minHeight: 3.2, levels: 5, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'u-wing' },
+          { name: 'Prince Mshiyeni Memorial', osmId: 630801177, x: 145, z: -95, w: 52, d: 34, height: 22.4, minHeight: 0.0, levels: 7, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'l-wing' },
+          { name: 'Glebelands Hostel Block A', osmId: 630801230, x: -165, z: 115, w: 48, d: 22, height: 16.0, minHeight: 2.8, levels: 5, backrooms: 4, eis: 'OBSERVED', asprs: 6, kind: 'heritage', shape: 'rect' },
+          { name: 'Mangosuthu Tech Ridge Hall', osmId: 630801311, x: 95, z: 125, w: 44, d: 26, height: 14.5, minHeight: 3.0, levels: 4, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'rect' }
+        ],
+        hotspots: [
+          { x: -145, z: 95, r: 120, weight: 0.94 },
+          { x: 60, z: 110, r: 110, weight: 0.87 },
+          { x: -110, z: -155, r: 100, weight: 0.82 }
+        ],
+        elevationFn: function(x, z) {
+          const hill1 = 92 * Math.exp(-(Math.pow(x + 130, 2) + Math.pow(z + 80, 2)) / 68000);
+          const hill2 = 76 * Math.exp(-(Math.pow(x - 165, 2) + Math.pow(z - 105, 2)) / 62000);
+          const ridge = 62 + Math.sin(x * 0.011) * 18 + Math.cos(z * 0.013) * 16;
+          return Math.max(38, Math.min(212, ridge + hill1 + hill2 - 20));
+        }
+      },
+      {
+        id: 'tembisa',
+        tag: 'Kasi 04',
+        name: 'Tembisa',
+        subtitle: 'Hospital View & Makhulong · GP',
+        province: 'Gauteng',
+        landform: 'East Rand Highveld Dolomite Plateau',
+        lat: -25.9964,
+        lon: 28.2268,
+        elevMin: 1528,
+        elevMax: 1602,
+        reliefScale: 1.4,
+        avgBackroomsPerStand: 3.4,
+        rentalTypology: 'Multi-storey walk-up micro-developer rental blocks',
+        transectDesc: 'East Rand plateau cross-section capturing rapid 2–3 storey backyard tenement verticalization.',
+        landmarks: [
+          { name: 'Tembisa Provincial Tertiary Hospital', osmId: 740501110, x: -75, z: -70, w: 60, d: 38, height: 24.0, minHeight: 0.0, levels: 7, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'u-wing' },
+          { name: 'Makhulong Stadium & Plaza', osmId: 740501188, x: 115, z: -55, w: 54, d: 42, height: 15.2, minHeight: 0.0, levels: 4, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'rect' },
+          { name: 'Birch Acres / Winnie Walk-Up Cluster', osmId: 740501264, x: -20, z: 95, w: 38, d: 24, height: 12.8, minHeight: 0.0, levels: 4, backrooms: 14, eis: 'OBSERVED', asprs: 6, kind: 'heritage', shape: 'l-wing' },
+          { name: 'Oakmoor Rail Station Hub', osmId: 740501325, x: 175, z: 120, w: 46, d: 18, height: 11.0, minHeight: 3.2, levels: 3, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'rect' }
+        ],
+        hotspots: [
+          { x: -25, z: 85, r: 130, weight: 1.0 },
+          { x: -165, z: 45, r: 110, weight: 0.95 },
+          { x: 125, z: 105, r: 115, weight: 0.92 },
+          { x: 45, z: -155, r: 100, weight: 0.88 }
+        ],
+        elevationFn: function(x, z) {
+          const slope = 1564 + x * 0.045 - z * 0.032;
+          const wave = Math.sin(x * 0.01) * 11 + Math.cos(z * 0.012) * 9;
+          return Math.max(1528, Math.min(1602, slope + wave));
+        }
+      },
+      {
+        id: 'mdantsane',
+        tag: 'Kasi 05',
+        name: 'Mdantsane',
+        subtitle: 'NU1–NU6 Terraced Spurs · EC',
+        province: 'Eastern Cape',
+        landform: 'Buffalo River Escarpment Spurs',
+        lat: -32.9482,
+        lon: 27.7176,
+        elevMin: 245,
+        elevMax: 388,
+        reliefScale: 1.05,
+        avgBackroomsPerStand: 1.7,
+        rentalTypology: 'Formal NU brick backyard flatlets along taxi corridors',
+        transectDesc: 'Eastern Cape terraced spur transect across NU1 commercial spine down toward greenbelt drainage valleys.',
+        landmarks: [
+          { name: 'Cecilia Makiwane Hospital', osmId: 850301102, x: -55, z: -45, w: 58, d: 34, height: 22.4, minHeight: 0.0, levels: 7, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'u-wing' },
+          { name: 'Mdantsane City Mall', osmId: 850301164, x: 110, z: 40, w: 62, d: 32, height: 14.5, minHeight: 0.0, levels: 4, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'civic', shape: 'rect' },
+          { name: 'NU1 Highway Taxi Rank Canopy', osmId: 850301219, x: 25, z: 115, w: 46, d: 22, height: 9.6, minHeight: 4.0, levels: 2, backrooms: 0, eis: 'OBSERVED', asprs: 6, kind: 'civic', shape: 'rect' },
+          { name: 'Sisa Dukashe Stadium', osmId: 850301290, x: -165, z: 105, w: 54, d: 44, height: 16.0, minHeight: 0.0, levels: 4, backrooms: 0, eis: 'VERIFIED', asprs: 6, kind: 'heritage', shape: 'u-wing' }
+        ],
+        hotspots: [
+          { x: 25, z: 115, r: 115, weight: 0.88 },
+          { x: -135, z: -120, r: 105, weight: 0.81 },
+          { x: 155, z: -90, r: 95, weight: 0.76 }
+        ],
+        elevationFn: function(x, z) {
+          const spur = 315 + Math.cos(x * 0.0085) * 34 - z * 0.085 + Math.sin(z * 0.013) * 18;
+          return Math.max(245, Math.min(388, spur));
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 3. Deterministic Geometry & GeoJSON Generator (Matching extract-buildings.mjs)
+    // =========================================================================
+    function createRng(seedStr) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return function() {
+        h += 0x6D2B79F5;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function localToWgs84(site, lx, lz) {
+      const metersPerDegLat = 111111;
+      const metersPerDegLon = 111111 * Math.cos(site.lat * Math.PI / 180);
+      const lon = site.lon + lx / metersPerDegLon;
+      const lat = site.lat - lz / metersPerDegLat;
+      return [+lon.toFixed(6), +lat.toFixed(6)];
+    }
+
+    function makeCompoundCoords(cx, cz, w, d, shape) {
+      const hw = w / 2;
+      const hd = d / 2;
+      if (shape === 'l-wing') {
+        return [
+          [cx - hw, cz - hd],
+          [cx + hw, cz - hd],
+          [cx + hw, cz - hd * 0.15],
+          [cx - hw * 0.15, cz - hd * 0.15],
+          [cx - hw * 0.15, cz + hd],
+          [cx - hw, cz + hd],
+          [cx - hw, cz - hd]
+        ];
+      }
+      if (shape === 'u-wing') {
+        return [
+          [cx - hw, cz - hd],
+          [cx + hw, cz - hd],
+          [cx + hw, cz + hd],
+          [cx + hw * 0.45, cz + hd],
+          [cx + hw * 0.45, cz - hd * 0.1],
+          [cx - hw * 0.45, cz - hd * 0.1],
+          [cx - hw * 0.45, cz + hd],
+          [cx - hw, cz + hd],
+          [cx - hw, cz - hd]
+        ];
+      }
+      return [
+        [cx - hw, cz - hd],
+        [cx + hw, cz - hd],
+        [cx + hw, cz + hd],
+        [cx - hw, cz + hd],
+        [cx - hw, cz - hd]
+      ];
+    }
+
+    function polygonAreaM2(pts) {
+      let area = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        area += pts[i][0] * pts[i + 1][1] - pts[i + 1][0] * pts[i][1];
+      }
+      return Math.abs(area) / 2;
+    }
+
+    function computeHotspotDensity(site, x, z) {
+      let sum = 0.08;
+      for (let i = 0; i < site.hotspots.length; i++) {
+        const hs = site.hotspots[i];
+        const dist2 = (x - hs.x) * (x - hs.x) + (z - hs.z) * (z - hs.z);
+        sum += hs.weight * Math.exp(-dist2 / (2 * hs.r * hs.r));
+      }
+      return Math.min(1.0, sum);
+    }
+
+    function buildSiteData(site) {
+      const rng = createRng(site.id + '-2026');
+      const buildings = [];
+      let nextOsm = 300000000 + Math.floor(rng() * 8000000);
+
+      // 1. Add curated landmarks
+      for (let i = 0; i < site.landmarks.length; i++) {
+        const lm = site.landmarks[i];
+        const pts = makeCompoundCoords(lm.x, lm.z, lm.w, lm.d, lm.shape);
+        const dtmElev = site.elevationFn(lm.x, lm.z);
+        const groundY = (dtmElev - site.elevMin) * site.reliefScale;
+        buildings.push({
+          id: `${site.id}-lm-${i}`,
+          osmId: lm.osmId,
+          name: lm.name,
+          category: lm.kind === 'heritage' ? 'Heritage Landmark' : 'Civic Anchor',
+          isLandmark: true,
+          cx: lm.x,
+          cz: lm.z,
+          pts: pts,
+          wgsCoords: [pts.map(p => localToWgs84(site, p[0], p[1]))],
+          height: lm.height,
+          minHeight: lm.minHeight,
+          levels: lm.levels,
+          backrooms: lm.backrooms,
+          densityScore: computeHotspotDensity(site, lm.x, lm.z),
+          dtmElev: +dtmElev.toFixed(1),
+          groundY: groundY,
+          areaM2: Math.round(polygonAreaM2(pts)),
+          asprs: lm.asprs,
+          eis: lm.eis,
+          wormHash: lm.osmId.toString(16).padStart(8, '0')
+        });
+      }
+
+      // 2. Generate parcel grid of formal structures + backroom rental units
+      const step = site.id === 'bird-street' ? 54 : 44;
+      for (let gx = -340; gx <= 340; gx += step) {
+        for (let gz = -340; gz <= 340; gz += step) {
+          // Leave clean road corridors around axes
+          if (Math.abs(gx) < 22 || Math.abs(gz) < 22) continue;
+
+          const cx = gx + (rng() - 0.5) * 12;
+          const cz = gz + (rng() - 0.5) * 12;
+
+          // Avoid overlapping curated landmarks
+          let blocked = false;
+          for (let k = 0; k < site.landmarks.length; k++) {
+            const lm = site.landmarks[k];
+            if (Math.abs(cx - lm.x) < lm.w * 0.72 && Math.abs(cz - lm.z) < lm.d * 0.72) {
+              blocked = true;
+              break;
+            }
+          }
+          if (blocked || rng() < 0.14) continue;
+
+          const density = computeHotspotDensity(site, cx, cz);
+          const dtmElev = site.elevationFn(cx, cz);
+          const groundY = (dtmElev - site.elevMin) * site.reliefScale;
+
+          let levels = 1;
+          let height = 3.4;
+          let minHeight = 0.0;
+          let w = 10 + rng() * 8;
+          let d = 8 + rng() * 7;
+          let shape = rng() > 0.72 ? 'l-wing' : 'rect';
+          let category = 'Residential Stand';
+          let eis = rng() > 0.25 ? 'OBSERVED' : 'VERIFIED';
+
+          if (site.id === 'bird-street') {
+            const isCampusAdjacent = Math.hypot(cx, cz) < 220;
+            levels = isCampusAdjacent ? (2 + Math.floor(rng() * 3)) : (1 + Math.floor(rng() * 4));
+            height = +(levels * 3.2 + rng() * 1.4).toFixed(1);
+            w = 13 + rng() * 14;
+            d = 10 + rng() * 11;
+            category = isCampusAdjacent ? 'Campus / Academic Block' : 'Central Mixed-Use Terrace';
+            if (rng() > 0.88 && levels >= 2) minHeight = 2.8;
+          } else if (site.id === 'tembisa') {
+            const isWalkup = density > 0.55 && rng() < 0.45;
+            levels = isWalkup ? (2 + Math.floor(rng() * 2)) : 1;
+            height = +(levels * 3.1 + rng() * 0.8).toFixed(1);
+            category = isWalkup ? 'Multi-Storey Rental Block' : 'Core Stand';
+          } else if (site.id === 'umlazi') {
+            const slopeGrad = Math.abs(site.elevationFn(cx + 12, cz) - dtmElev);
+            minHeight = slopeGrad > 4 ? +(1.2 + rng() * 2.2).toFixed(1) : 0.0;
+            levels = rng() > 0.8 ? 2 : 1;
+            height = +(minHeight + levels * 3.2 + rng() * 0.7).toFixed(1);
+            category = minHeight > 0 ? 'Terraced Slope Stand' : 'Hillside Stand';
+          } else {
+            levels = (density > 0.7 && rng() > 0.82) ? 2 : 1;
+            height = +(levels * 3.2 + rng() * 0.9).toFixed(1);
+          }
+
+          const backroomCount = site.id === 'bird-street'
+            ? (Math.hypot(cx, cz) > 160 && density > 0.35 ? Math.floor(rng() * 3) : 0)
+            : Math.max(0, Math.round((density * site.avgBackroomsPerStand * 1.35) + (rng() - 0.35) * 1.6));
+
+          const pts = makeCompoundCoords(cx, cz, w, d, shape);
+          nextOsm += 17;
+          buildings.push({
+            id: `${site.id}-b-${buildings.length}`,
+            osmId: nextOsm,
+            name: `${category} #${buildings.length + 1}`,
+            category: category,
+            isLandmark: false,
+            cx: cx,
+            cz: cz,
+            pts: pts,
+            wgsCoords: [pts.map(p => localToWgs84(site, p[0], p[1]))],
+            height: height,
+            minHeight: minHeight,
+            levels: levels,
+            backrooms: backroomCount,
+            densityScore: density,
+            dtmElev: +dtmElev.toFixed(1),
+            groundY: groundY,
+            areaM2: Math.round(polygonAreaM2(pts)),
+            asprs: 6,
+            eis: eis,
+            wormHash: nextOsm.toString(16).padStart(8, '0')
+          });
+
+          // Spawn explicit backyard rental unit structures behind main house when backrooms > 0
+          const unitRenderCount = Math.min(backroomCount, 3);
+          for (let u = 0; u < unitRenderCount; u++) {
+            const angle = (u * 1.9) + rng() * 0.6;
+            const bx = cx + Math.cos(angle) * (w * 0.65 + 4);
+            const bz = cz + Math.sin(angle) * (d * 0.65 + 4);
+            if (Math.abs(bx) > 375 || Math.abs(bz) > 375) continue;
+            const bw = 4.2 + rng() * 2.4;
+            const bd = 3.6 + rng() * 2.0;
+            const bPts = makeCompoundCoords(bx, bz, bw, bd, 'rect');
+            const bDtm = site.elevationFn(bx, bz);
+            const bGroundY = (bDtm - site.elevMin) * site.reliefScale;
+            const bHeight = +(2.6 + rng() * 0.8).toFixed(1);
+            nextOsm += 7;
+            buildings.push({
+              id: `${site.id}-br-${buildings.length}`,
+              osmId: nextOsm,
+              name: `Backyard Rental Unit #${u + 1}`,
+              category: 'Informal Backroom Rental',
+              isLandmark: false,
+              isBackroomUnit: true,
+              cx: bx,
+              cz: bz,
+              pts: bPts,
+              wgsCoords: [bPts.map(p => localToWgs84(site, p[0], p[1]))],
+              height: bHeight,
+              minHeight: 0.0,
+              levels: 1,
+              backrooms: backroomCount,
+              densityScore: Math.min(1.0, density + 0.12),
+              dtmElev: +bDtm.toFixed(1),
+              groundY: bGroundY,
+              areaM2: Math.round(polygonAreaM2(bPts)),
+              asprs: 6,
+              eis: rng() > 0.45 ? 'OBSERVED' : 'HYPOTHESIS',
+              wormHash: nextOsm.toString(16).padStart(8, '0')
+            });
+          }
+        }
+      }
+
+      // Compute transect profile samples (80 points from x=-380 to x=+380 at z=15)
+      const transectZ = 15;
+      const profile = [];
+      for (let i = 0; i < 80; i++) {
+        const tx = -380 + (i / 79) * 760;
+        const dtm = site.elevationFn(tx, transectZ);
+        let maxBldg = 0;
+        for (let b = 0; b < buildings.length; b++) {
+          const bldg = buildings[b];
+          if (Math.abs(bldg.cx - tx) < 18 && Math.abs(bldg.cz - transectZ) < 22) {
+            if (bldg.height > maxBldg) maxBldg = bldg.height;
+          }
+        }
+        // Include ASPRS Class 5 vegetation spikes where no building sits
+        const veg = maxBldg === 0 && ((i * 7) % 13 === 0) ? (3.5 + (i % 4) * 1.1) : 0;
+        const dsm = dtm + maxBldg + veg;
+        const backroomIdx = computeHotspotDensity(site, tx, transectZ);
+        profile.push({
+          distM: Math.round((i / 79) * 760),
+          tx: tx,
+          tz: transectZ,
+          dtm: +dtm.toFixed(1),
+          dsm: +dsm.toFixed(1),
+          heightDelta: +(maxBldg + veg).toFixed(1),
+          densityPct: Math.round(backroomIdx * 100)
+        });
+      }
+
+      return { site, buildings, profile, transectZ };
+    }
+
+    // =========================================================================
+    // 4. Global App State
+    // =========================================================================
+    const APP_STATE = {
+      siteId: 'bird-street',
+      pitch: 52,
+      bearing: 32,
+      lightAngle: 135,
+      extrusionScale: 1.0,
+      heatmapOpacity: 0.75,
+      zoomDist: 520,
+      panX: 0,
+      panZ: 0,
+      colorMode: 'height',
+      layers: {
+        buildings: true,
+        terrain: true,
+        heatmap: true,
+        landmarks: true,
+        transect: true
+      },
+      selectedBuildingId: null
+    };
+
+    const SITE_CACHE = {};
+    let ACTIVE_DATA = null;
+
+    // =========================================================================
+    // 5. Three.js WebGL 3D Scene Setup
+    // =========================================================================
+    let renderer = null;
+    let scene = null;
+    let camera = null;
+    let dirLight = null;
+    let terrainGroup = null;
+    let buildingGroup = null;
+    let landmarkGroup = null;
+    let transectGroup = null;
+    let heatmapMesh = null;
+    let probeMarker = null;
+    let buildingMeshes = [];
+    let hoveredMesh = null;
+    let selectedMesh = null;
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let isDragging = false;
+    let dragMode = 'orbit';
+    let dragStart = { x: 0, y: 0 };
+    let dragMoved = false;
+
+    function initThreeEngine() {
+      const canvas = document.getElementById('twin-canvas');
+      const well = document.getElementById('canvas-well');
+      if (!canvas || !well) return;
+
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(well.clientWidth, well.clientHeight, false);
+
+      scene = new THREE.Scene();
+
+      camera = new THREE.PerspectiveCamera(42, well.clientWidth / Math.max(1, well.clientHeight), 1, 4000);
+
+      const hemiLight = new THREE.HemisphereLight(0xc7f0f7, 0x111a1e, 0.85);
+      scene.add(hemiLight);
+
+      dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+      scene.add(dirLight);
+
+      const fillLight = new THREE.DirectionalLight(0x63c7d6, 0.35);
+      fillLight.position.set(-280, 180, -240);
+      scene.add(fillLight);
+
+      terrainGroup = new THREE.Group();
+      buildingGroup = new THREE.Group();
+      landmarkGroup = new THREE.Group();
+      transectGroup = new THREE.Group();
+      scene.add(terrainGroup);
+      scene.add(buildingGroup);
+      scene.add(landmarkGroup);
+      scene.add(transectGroup);
+
+      updateSunPosition();
+      updateCameraTransform();
+      bindCanvasEvents(well, canvas);
+
+      window.addEventListener('resize', handleResize);
+      requestAnimationFrame(animateLoop);
+    }
+
+    function handleResize() {
+      const well = document.getElementById('canvas-well');
+      if (!well || !renderer || !camera) return;
+      const w = well.clientWidth;
+      const h = well.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    }
+
+    function updateSunPosition() {
+      if (!dirLight) return;
+      const rad = (APP_STATE.lightAngle * Math.PI) / 180;
+      const dist = 460;
+      dirLight.position.set(Math.sin(rad) * dist, 380, Math.cos(rad) * dist);
+    }
+
+    function updateCameraTransform() {
+      if (!camera) return;
+      // Pitch 0° = straight top-down (polar angle near 2° to avoid gimbal lock), Pitch 75° = low oblique
+      const polarDeg = Math.max(3, Math.min(82, APP_STATE.pitch));
+      const polarRad = (polarDeg * Math.PI) / 180;
+      const azimRad = (APP_STATE.bearing * Math.PI) / 180;
+      const r = APP_STATE.zoomDist;
+
+      const x = APP_STATE.panX + r * Math.sin(polarRad) * Math.sin(azimRad);
+      const y = r * Math.cos(polarRad);
+      const z = APP_STATE.panZ + r * Math.sin(polarRad) * Math.cos(azimRad);
+
+      camera.position.set(x, y, z);
+      camera.lookAt(APP_STATE.panX, 18, APP_STATE.panZ);
+
+      const needle = document.getElementById('compass-needle');
+      if (needle) {
+        needle.style.transform = `rotate(${-APP_STATE.bearing}deg)`;
+      }
+      const hp = document.getElementById('hud-pitch');
+      const hb = document.getElementById('hud-bearing');
+      const hl = document.getElementById('hud-light');
+      const hs = document.getElementById('hud-scale');
+      if (hp) hp.textContent = `${Math.round(APP_STATE.pitch)}°`;
+      if (hb) hb.textContent = `${Math.round(APP_STATE.bearing)}°`;
+      if (hl) hl.textContent = `${Math.round(APP_STATE.lightAngle)}°`;
+      if (hs) hs.textContent = `${APP_STATE.extrusionScale.toFixed(1)}×`;
+    }
+
+    function clearGroup(group) {
+      if (!group) return;
+      while (group.children.length > 0) {
+        const child = group.children[0];
+        group.remove(child);
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach(m => m.dispose());
+          } else {
+            if (child.material.map) child.material.map.dispose();
+            child.material.dispose();
+          }
+        }
+      }
+    }
+
+    function getBuildingHexColor(b) {
+      const mode = APP_STATE.colorMode;
+      if (mode === 'height') {
+        const h = b.height * APP_STATE.extrusionScale;
+        if (b.isLandmark) return 0xe8b954;
+        if (h >= 20) return 0xf08c70;
+        if (h >= 12) return 0xe8b954;
+        if (h >= 6.5) return 0x63c7d6;
+        return 0x4b7482;
+      }
+      if (mode === 'backroom') {
+        if (b.isBackroomUnit || b.backrooms >= 4) return 0xf08c70;
+        if (b.backrooms >= 2) return 0xe8b954;
+        if (b.backrooms === 1) return 0x63c7d6;
+        return 0x354b54;
+      }
+      if (mode === 'lidar') {
+        if (b.isLandmark) return 0xe8b954;
+        if (b.isBackroomUnit) return 0xf08c70;
+        return 0x63c7d6;
+      }
+      // epistemic EIS status
+      if (b.eis === 'VERIFIED') return 0x87d69b;
+      if (b.eis === 'OBSERVED') return 0x63c7d6;
+      if (b.eis === 'PENDING') return 0xe8b954;
+      return 0xf08c70;
+    }
+
+    function buildTerrainTexture(site) {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#0f181c';
+      ctx.fillRect(0, 0, size, size);
+
+      // Subtle topographic contour shading
+      const imgData = ctx.getImageData(0, 0, size, size);
+      const data = imgData.data;
+      const span = Math.max(1, site.elevMax - site.elevMin);
+
+      for (let py = 0; py < size; py += 2) {
+        const wz = (py / size) * 800 - 400;
+        for (let px = 0; px < size; px += 2) {
+          const wx = (px / size) * 800 - 400;
+          const elev = site.elevationFn(wx, wz);
+          const norm = (elev - site.elevMin) / span;
+          const contourStep = Math.abs((elev % 6) - 3) < 0.35 ? 16 : 0;
+          const r = Math.min(255, Math.round(14 + norm * 16 + contourStep));
+          const g = Math.min(255, Math.round(22 + norm * 24 + contourStep));
+          const b = Math.min(255, Math.round(28 + norm * 28 + contourStep));
+
+          for (let dy = 0; dy < 2; dy++) {
+            for (let dx = 0; dx < 2; dx++) {
+              const idx = ((py + dy) * size + (px + dx)) * 4;
+              data[idx] = r;
+              data[idx + 1] = g;
+              data[idx + 2] = b;
+              data[idx + 3] = 255;
+            }
+          }
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      // Street / parcel grid lines
+      ctx.strokeStyle = 'rgba(99, 199, 214, 0.14)';
+      ctx.lineWidth = 1;
+      for (let m = -360; m <= 360; m += 45) {
+        const p = ((m + 400) / 800) * size;
+        ctx.beginPath();
+        ctx.moveTo(p, 0);
+        ctx.lineTo(p, size);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, p);
+        ctx.lineTo(size, p);
+        ctx.stroke();
+      }
+
+      // Main arterial axes
+      ctx.strokeStyle = 'rgba(99, 199, 214, 0.32)';
+      ctx.lineWidth = 2.5;
+      const mid = size / 2;
+      ctx.beginPath();
+      ctx.moveTo(mid, 0);
+      ctx.lineTo(mid, size);
+      ctx.moveTo(0, mid);
+      ctx.lineTo(size, mid);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function buildHeatmapTexture(site) {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      for (let i = 0; i < site.hotspots.length; i++) {
+        const hs = site.hotspots[i];
+        const px = ((hs.x + 400) / 800) * size;
+        const py = ((hs.z + 400) / 800) * size;
+        const radPx = (hs.r / 800) * size * 1.45;
+        const grad = ctx.createRadialGradient(px, py, 0, px, py, radPx);
+        grad.addColorStop(0.0, `rgba(240, 140, 112, ${0.78 * hs.weight})`);
+        grad.addColorStop(0.45, `rgba(232, 185, 84, ${0.48 * hs.weight})`);
+        grad.addColorStop(0.75, `rgba(99, 199, 214, ${0.18 * hs.weight})`);
+        grad.addColorStop(1.0, 'rgba(99, 199, 214, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(px, py, radPx, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function renderSiteScene(data) {
+      clearGroup(terrainGroup);
+      clearGroup(buildingGroup);
+      clearGroup(landmarkGroup);
+      clearGroup(transectGroup);
+      buildingMeshes = [];
+      hoveredMesh = null;
+      selectedMesh = null;
+      probeMarker = null;
+
+      const site = data.site;
+      const segs = 64;
+
+      // 1. DTM Terrain Mesh
+      const planeGeo = new THREE.PlaneGeometry(800, 800, segs, segs);
+      const posAttr = planeGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const lx = posAttr.getX(i);
+        const ly = posAttr.getY(i);
+        // After rotation.x = -PI/2: worldX = lx, worldZ = -ly
+        const wz = -ly;
+        const elev = site.elevationFn(lx, wz);
+        const gy = (elev - site.elevMin) * site.reliefScale;
+        posAttr.setZ(i, gy);
+      }
+      planeGeo.computeVertexNormals();
+
+      const terrainMat = new THREE.MeshStandardMaterial({
+        map: buildTerrainTexture(site),
+        roughness: 0.92,
+        metalness: 0.08
+      });
+      const terrainMesh = new THREE.Mesh(planeGeo, terrainMat);
+      terrainMesh.rotation.x = -Math.PI / 2;
+      terrainGroup.add(terrainMesh);
+
+      // 2. Backroom Rental Heatmap Mesh draped slightly above DTM
+      const heatGeo = planeGeo.clone();
+      const heatMat = new THREE.MeshBasicMaterial({
+        map: buildHeatmapTexture(site),
+        transparent: true,
+        opacity: APP_STATE.heatmapOpacity,
+        depthWrite: false
+      });
+      heatmapMesh = new THREE.Mesh(heatGeo, heatMat);
+      heatmapMesh.rotation.x = -Math.PI / 2;
+      heatmapMesh.position.y = 0.45;
+      heatmapMesh.visible = APP_STATE.layers.heatmap;
+      terrainGroup.add(heatmapMesh);
+      terrainGroup.visible = APP_STATE.layers.terrain;
+
+      // 3. 3D Building Extrusions
+      for (let i = 0; i < data.buildings.length; i++) {
+        const b = data.buildings[i];
+        const shape = new THREE.Shape();
+        for (let p = 0; p < b.pts.length; p++) {
+          const px = b.pts[p][0];
+          const py = -b.pts[p][1];
+          if (p === 0) shape.moveTo(px, py);
+          else shape.lineTo(px, py);
+        }
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+        const hex = getBuildingHexColor(b);
+        const mat = new THREE.MeshStandardMaterial({
+          color: hex,
+          roughness: b.isLandmark ? 0.45 : 0.68,
+          metalness: b.isLandmark ? 0.25 : 0.12,
+          emissive: 0x000000
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.rotation.x = -Math.PI / 2;
+        const unitSpan = Math.max(0.6, b.height - b.minHeight);
+        mesh.scale.y = unitSpan * APP_STATE.extrusionScale;
+        mesh.position.y = b.groundY + b.minHeight * APP_STATE.extrusionScale;
+        mesh.userData = { building: b };
+        buildingGroup.add(mesh);
+        buildingMeshes.push(mesh);
+
+        // Landmark beacon pillar
+        if (b.isLandmark) {
+          const pinGeo = new THREE.CylinderGeometry(0.9, 0.9, 14, 10);
+          const pinMat = new THREE.MeshBasicMaterial({ color: 0xe8b954, transparent: true, opacity: 0.85 });
+          const pin = new THREE.Mesh(pinGeo, pinMat);
+          const topY = b.groundY + b.height * APP_STATE.extrusionScale;
+          pin.position.set(b.cx, topY + 7, b.cz);
+          pin.userData = { building: b };
+          landmarkGroup.add(pin);
+
+          const capGeo = new THREE.OctahedronGeometry(3.2, 0);
+          const capMat = new THREE.MeshBasicMaterial({ color: 0x63c7d6 });
+          const cap = new THREE.Mesh(capGeo, capMat);
+          cap.position.set(b.cx, topY + 15.5, b.cz);
+          cap.userData = { building: b };
+          landmarkGroup.add(cap);
+        }
+      }
+      buildingGroup.visible = APP_STATE.layers.buildings;
+      landmarkGroup.visible = APP_STATE.layers.landmarks;
+
+      // 4. Transect Beam & Probe Sphere
+      const linePts = [];
+      for (let i = 0; i < data.profile.length; i++) {
+        const pt = data.profile[i];
+        const gy = (pt.dtm - site.elevMin) * site.reliefScale;
+        linePts.push(new THREE.Vector3(pt.tx, gy + 1.8, pt.tz));
+      }
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(linePts);
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x63c7d6, transparent: true, opacity: 0.9 });
+      const transectLine = new THREE.Line(lineGeo, lineMat);
+      transectGroup.add(transectLine);
+
+      const probeGeo = new THREE.SphereGeometry(4.2, 16, 16);
+      const probeMat = new THREE.MeshBasicMaterial({ color: 0x87d69b });
+      probeMarker = new THREE.Mesh(probeGeo, probeMat);
+      probeMarker.visible = false;
+      transectGroup.add(probeMarker);
+      transectGroup.visible = APP_STATE.layers.transect;
+    }
+
+    function updateExtrusionScales() {
+      for (let i = 0; i < buildingMeshes.length; i++) {
+        const mesh = buildingMeshes[i];
+        const b = mesh.userData.building;
+        const unitSpan = Math.max(0.6, b.height - b.minHeight);
+        mesh.scale.y = unitSpan * APP_STATE.extrusionScale;
+        mesh.position.y = b.groundY + b.minHeight * APP_STATE.extrusionScale;
+      }
+      // Update landmark pin elevations
+      if (landmarkGroup && ACTIVE_DATA) {
+        const pins = landmarkGroup.children;
+        for (let i = 0; i < pins.length; i++) {
+          const item = pins[i];
+          const b = item.userData.building;
+          if (!b) continue;
+          const topY = b.groundY + b.height * APP_STATE.extrusionScale;
+          const isCap = item.geometry.type === 'OctahedronGeometry';
+          item.position.y = isCap ? topY + 15.5 : topY + 7;
+        }
+      }
+    }
+
+    function recolorBuildings() {
+      for (let i = 0; i < buildingMeshes.length; i++) {
+        const mesh = buildingMeshes[i];
+        const b = mesh.userData.building;
+        mesh.material.color.setHex(getBuildingHexColor(b));
+      }
+    }
+
+    function animateLoop(now) {
+      if (landmarkGroup && landmarkGroup.visible) {
+        const children = landmarkGroup.children;
+        for (let i = 0; i < children.length; i++) {
+          if (children[i].geometry && children[i].geometry.type === 'OctahedronGeometry') {
+            children[i].rotation.y = (now || 0) * 0.0014;
+          }
+        }
+      }
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+      requestAnimationFrame(animateLoop);
+    }
+
+    // =========================================================================
+    // 6. Canvas Pointer Interactions & Feature Hover/Click Raycasting
+    // =========================================================================
+    function bindCanvasEvents(well, canvas) {
+      well.addEventListener('pointerdown', function(e) {
+        isDragging = true;
+        dragMoved = false;
+        dragStart = { x: e.clientX, y: e.clientY };
+        dragMode = (e.shiftKey || e.button === 2) ? 'pan' : 'orbit';
+        well.setPointerCapture(e.pointerId);
+      });
+
+      well.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+      });
+
+      well.addEventListener('pointermove', function(e) {
+        const rect = canvas.getBoundingClientRect();
+        if (isDragging) {
+          const dx = e.clientX - dragStart.x;
+          const dy = e.clientY - dragStart.y;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+          dragStart = { x: e.clientX, y: e.clientY };
+
+          if (dragMode === 'orbit') {
+            APP_STATE.bearing = (APP_STATE.bearing - dx * 0.45 + 360) % 360;
+            APP_STATE.pitch = Math.max(0, Math.min(75, APP_STATE.pitch - dy * 0.35));
+            syncCameraSliders();
+            updateCameraTransform();
+          } else {
+            const az = (APP_STATE.bearing * Math.PI) / 180;
+            const factor = APP_STATE.zoomDist * 0.0018;
+            APP_STATE.panX = Math.max(-280, Math.min(280, APP_STATE.panX - (dx * Math.cos(az) + dy * Math.sin(az)) * factor));
+            APP_STATE.panZ = Math.max(-280, Math.min(280, APP_STATE.panZ - (-dx * Math.sin(az) + dy * Math.cos(az)) * factor));
+            updateCameraTransform();
+          }
+          return;
+        }
+
+        // Hover raycast
+        performRaycast(e.clientX, e.clientY, rect, false);
+      });
+
+      well.addEventListener('pointerup', function(e) {
+        if (isDragging && !dragMoved) {
+          const rect = canvas.getBoundingClientRect();
+          performRaycast(e.clientX, e.clientY, rect, true);
+        }
+        isDragging = false;
+        saveState();
+      });
+
+      well.addEventListener('pointerleave', function() {
+        isDragging = false;
+        setHoveredBuilding(null, 0, 0);
+      });
+
+      well.addEventListener('wheel', function(e) {
+        e.preventDefault();
+        APP_STATE.zoomDist = Math.max(190, Math.min(860, APP_STATE.zoomDist + e.deltaY * 0.45));
+        updateCameraTransform();
+      }, { passive: false });
+    }
+
+    function performRaycast(clientX, clientY, rect, isClick) {
+      if (!camera || !buildingGroup || !buildingGroup.visible) return;
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      const hits = raycaster.intersectObjects(buildingMeshes, false);
+
+      if (hits.length > 0) {
+        const hitMesh = hits[0].object;
+        const b = hitMesh.userData.building;
+        if (isClick) {
+          selectBuilding(b, hitMesh);
+        } else {
+          setHoveredBuilding(hitMesh, clientX - rect.left, clientY - rect.top);
+        }
+      } else {
+        if (!isClick) setHoveredBuilding(null, 0, 0);
+      }
+    }
+
+    function setHoveredBuilding(mesh, px, py) {
+      if (hoveredMesh && hoveredMesh !== selectedMesh) {
+        hoveredMesh.material.emissive.setHex(0x000000);
+      }
+      hoveredMesh = mesh;
+      const tt = document.getElementById('hover-tooltip');
+      if (!mesh || !tt) {
+        if (tt) tt.classList.remove('visible');
+        return;
+      }
+      if (mesh !== selectedMesh) {
+        mesh.material.emissive.setHex(0x1f4954);
+      }
+
+      const b = mesh.userData.building;
+      const well = document.getElementById('canvas-well');
+      const maxLeft = well ? Math.max(12, well.clientWidth - 280) : 400;
+      const maxTop = well ? Math.max(12, well.clientHeight - 150) : 300;
+      tt.style.left = `${Math.min(maxLeft, px + 14)}px`;
+      tt.style.top = `${Math.min(maxTop, Math.max(12, py - 24))}px`;
+
+      const ttName = document.getElementById('tt-name');
+      const ttH = document.getElementById('tt-height');
+      const ttL = document.getElementById('tt-levels');
+      const ttB = document.getElementById('tt-backrooms');
+      const ttS = document.getElementById('tt-status');
+      if (ttName) ttName.textContent = b.name;
+      if (ttH) ttH.textContent = `${(b.height * APP_STATE.extrusionScale).toFixed(1)}m / ${b.minHeight.toFixed(1)}m`;
+      if (ttL) ttL.textContent = `${b.levels} lvl`;
+      if (ttB) ttB.textContent = `${b.backrooms} units`;
+      if (ttS) ttS.textContent = `${b.dtmElev}m · ${b.eis}`;
+      tt.classList.add('visible');
+
+      if (!APP_STATE.selectedBuildingId) {
+        renderInspector(b, 'HOVER PREVIEW');
+      }
+    }
+
+    function selectBuilding(b, mesh) {
+      if (selectedMesh) {
+        selectedMesh.material.emissive.setHex(0x000000);
+      }
+      selectedMesh = mesh || buildingMeshes.find(m => m.userData.building.id === b.id) || null;
+      if (selectedMesh) {
+        selectedMesh.material.emissive.setHex(0x2d6d7d);
+      }
+      APP_STATE.selectedBuildingId = b.id;
+      renderInspector(b, 'PINNED');
+      highlightSelectedLandmarkButton(b.id);
+      saveState();
+    }
+
+    function focusLandmark(buildingId) {
+      if (!ACTIVE_DATA) return;
+      const b = ACTIVE_DATA.buildings.find(item => item.id === buildingId);
+      if (!b) return;
+      APP_STATE.panX = b.cx * 0.65;
+      APP_STATE.panZ = b.cz * 0.65;
+      APP_STATE.zoomDist = 330;
+      APP_STATE.pitch = 55;
+      syncCameraSliders();
+      updateCameraTransform();
+      selectBuilding(b, null);
+    }
+
+    // =========================================================================
+    // 7. Interactive SVG Elevation Profile (DTM vs DSM + Backroom Overlay)
+    // =========================================================================
+    function renderElevationProfile(data) {
+      const svg = document.getElementById('elevation-svg');
+      if (!svg || !data || data.profile.length === 0) return;
+
+      const pts = data.profile;
+      const W = 800;
+      const H = 210;
+      const padL = 52;
+      const padR = 18;
+      const padT = 18;
+      const padB = 30;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      let minE = Infinity;
+      let maxE = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        if (pts[i].dtm < minE) minE = pts[i].dtm;
+        if (pts[i].dsm > maxE) maxE = pts[i].dsm;
+      }
+      const padRange = Math.max(4, (maxE - minE) * 0.14);
+      const yMin = Math.floor(minE - padRange * 0.4);
+      const yMax = Math.ceil(maxE + padRange);
+      const ySpan = Math.max(1, yMax - yMin);
+
+      function xOf(i) { return padL + (i / (pts.length - 1)) * plotW; }
+      function yOf(v) { return padT + plotH - ((v - yMin) / ySpan) * plotH; }
+
+      let dtmPath = '';
+      let dtmArea = `M ${xOf(0)} ${padT + plotH}`;
+      let dsmPath = '';
+      let dsmArea = `M ${xOf(0)} ${yOf(pts[0].dtm)}`;
+      let densityBars = '';
+
+      for (let i = 0; i < pts.length; i++) {
+        const x = xOf(i).toFixed(1);
+        const yDtm = yOf(pts[i].dtm).toFixed(1);
+        const yDsm = yOf(pts[i].dsm).toFixed(1);
+        dtmPath += (i === 0 ? 'M ' : ' L ') + `${x} ${yDtm}`;
+        dtmArea += ` L ${x} ${yDtm}`;
+        dsmPath += (i === 0 ? 'M ' : ' L ') + `${x} ${yDsm}`;
+        dsmArea += ` L ${x} ${yDsm}`;
+
+        if (pts[i].densityPct > 28) {
+          const barH = (pts[i].densityPct / 100) * 26;
+          densityBars += `<rect x="${(Number(x) - 3).toFixed(1)}" y="${(padT + plotH - barH).toFixed(1)}" width="6" height="${barH.toFixed(1)}" rx="2" fill="${THEME.coral}" opacity="0.28"></rect>`;
+        }
+      }
+      dtmArea += ` L ${xOf(pts.length - 1).toFixed(1)} ${padT + plotH} Z`;
+      for (let i = pts.length - 1; i >= 0; i--) {
+        dsmArea += ` L ${xOf(i).toFixed(1)} ${yOf(pts[i].dtm).toFixed(1)}`;
+      }
+      dsmArea += ' Z';
+
+      // Horizontal gridlines
+      let gridHtml = '';
+      for (let t = 0; t <= 3; t++) {
+        const val = yMin + (t / 3) * ySpan;
+        const gy = yOf(val).toFixed(1);
+        gridHtml += `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="${THEME.outlineVariant}" stroke-width="1"></line>`;
+        gridHtml += `<text x="${padL - 8}" y="${Number(gy) + 4}" text-anchor="end" fill="${THEME.textMuted}" font-family="Geist Mono, monospace" font-size="10">${Math.round(val)}m</text>`;
+      }
+
+      // Distance X ticks
+      let xTicks = '';
+      for (let d = 0; d <= 760; d += 190) {
+        const tx = padL + (d / 760) * plotW;
+        xTicks += `<text x="${tx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="${THEME.textMuted}" font-family="Geist Mono, monospace" font-size="10">${d}m</text>`;
+      }
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="dtmGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${THEME.tertiary}" stop-opacity="0.34"></stop>
+            <stop offset="100%" stop-color="${THEME.tertiary}" stop-opacity="0.04"></stop>
+          </linearGradient>
+        </defs>
+        ${gridHtml}
+        ${densityBars}
+        <path d="${dsmArea}" fill="${THEME.primary}" opacity="0.24"></path>
+        <path d="${dtmArea}" fill="url(#dtmGrad)"></path>
+        <path d="${dsmPath}" fill="none" stroke="${THEME.primary}" stroke-width="1.8" stroke-dasharray="4 3"></path>
+        <path d="${dtmPath}" fill="none" stroke="${THEME.tertiary}" stroke-width="2.4"></path>
+        ${xTicks}
+        <g id="svg-legend" transform="translate(${padL + 10}, ${padT + 4})">
+          <line x1="0" y1="6" x2="16" y2="6" stroke="${THEME.tertiary}" stroke-width="2.4"></line>
+          <text x="22" y="10" fill="${THEME.text}" font-family="Geist Mono, monospace" font-size="10">DTM Bare Earth (Class 2)</text>
+          <line x1="190" y1="6" x2="206" y2="6" stroke="${THEME.primary}" stroke-width="2" stroke-dasharray="4 3"></line>
+          <text x="212" y="10" fill="${THEME.text}" font-family="Geist Mono, monospace" font-size="10">DSM Surface (Bldg + Canopy)</text>
+          <rect x="405" y="1" width="10" height="10" rx="2" fill="${THEME.coral}" opacity="0.55"></rect>
+          <text x="421" y="10" fill="${THEME.text}" font-family="Geist Mono, monospace" font-size="10">Backroom Density</text>
+        </g>
+        <line class="svg-crosshair-line" x1="-10" y1="${padT}" x2="-10" y2="${padT + plotH}" stroke="${THEME.warning}" stroke-width="1.5" opacity="0"></line>
+        <circle class="svg-dot-dtm" cx="-10" cy="-10" r="4" fill="${THEME.tertiary}" opacity="0"></circle>
+        <circle class="svg-dot-dsm" cx="-10" cy="-10" r="4" fill="${THEME.primary}" opacity="0"></circle>
+      `;
+
+      svg.onpointermove = function(e) {
+        const rect = svg.getBoundingClientRect();
+        const relX = ((e.clientX - rect.left) / rect.width) * W;
+        const clamped = Math.max(padL, Math.min(W - padR, relX));
+        const t = (clamped - padL) / plotW;
+        const idx = Math.max(0, Math.min(pts.length - 1, Math.round(t * (pts.length - 1))));
+        const pt = pts[idx];
+
+        const cx = xOf(idx);
+        const ch = svg.querySelector('.svg-crosshair-line');
+        const dd = svg.querySelector('.svg-dot-dtm');
+        const ds = svg.querySelector('.svg-dot-dsm');
+        if (ch) { ch.setAttribute('x1', cx); ch.setAttribute('x2', cx); ch.setAttribute('opacity', '1'); }
+        if (dd) { dd.setAttribute('cx', cx); dd.setAttribute('cy', yOf(pt.dtm)); dd.setAttribute('opacity', '1'); }
+        if (ds) { ds.setAttribute('cx', cx); ds.setAttribute('cy', yOf(pt.dsm)); ds.setAttribute('opacity', '1'); }
+
+        const ro = document.getElementById('elevation-readout');
+        if (ro) {
+          ro.textContent = `${pt.distM}m · DTM ${pt.dtm}m · DSM ${pt.dsm}m (+${pt.heightDelta}m) · Backroom ${pt.densityPct}%`;
+        }
+        if (probeMarker) {
+          const gy = (pt.dtm - data.site.elevMin) * data.site.reliefScale;
+          probeMarker.position.set(pt.tx, gy + 4.5, pt.tz);
+          probeMarker.visible = APP_STATE.layers.transect;
+        }
+      };
+
+      svg.onpointerleave = function() {
+        const ch = svg.querySelector('.svg-crosshair-line');
+        const dd = svg.querySelector('.svg-dot-dtm');
+        const ds = svg.querySelector('.svg-dot-dsm');
+        if (ch) ch.setAttribute('opacity', '0');
+        if (dd) dd.setAttribute('opacity', '0');
+        if (ds) ds.setAttribute('opacity', '0');
+        if (probeMarker) probeMarker.visible = false;
+      };
+    }
+
+    // =========================================================================
+    // 8. UI Rendering (KPIs, Tabs, Legend, Inspector, Landmarks, Matrix Table)
+    // =========================================================================
+    function renderSiteBar() {
+      const bar = document.getElementById('site-bar');
+      if (!bar) return;
+      bar.innerHTML = SITES.map(s => `
+        <button type="button" class="site-tab ${s.id === APP_STATE.siteId ? 'active' : ''}" onclick="selectSite('${s.id}')">
+          <span class="site-tab-tag">${s.tag} · ${s.province}</span>
+          <span class="site-tab-name">${s.name}</span>
+          <span class="site-tab-sub">${s.landform}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderKPIs(data) {
+      const bldgs = data.buildings;
+      const total = bldgs.length;
+      const backroomStructures = bldgs.filter(b => b.isBackroomUnit).length;
+      const maxH = Math.max(...bldgs.map(b => b.height)) * APP_STATE.extrusionScale;
+      const meanH = (bldgs.reduce((acc, b) => acc + b.height, 0) / Math.max(1, total)) * APP_STATE.extrusionScale;
+      const relief = data.site.elevMax - data.site.elevMin;
+      const parcelsWithRentals = bldgs.filter(b => !b.isBackroomUnit && b.backrooms > 0).length;
+      const formalCount = Math.max(1, total - backroomStructures);
+      const pctRentals = Math.round((parcelsWithRentals / formalCount) * 100);
+      const totalBackroomUnits = bldgs.filter(b => !b.isBackroomUnit).reduce((a, b) => a + b.backrooms, 0);
+      const unitsPerHa = +(totalBackroomUnits / 64).toFixed(1); // 800m x 800m = 64 ha
+
+      const kb = document.getElementById('kpi-buildings');
+      const kbs = document.getElementById('kpi-buildings-sub');
+      const kh = document.getElementById('kpi-height');
+      const khs = document.getElementById('kpi-height-sub');
+      const kt = document.getElementById('kpi-terrain');
+      const kts = document.getElementById('kpi-terrain-sub');
+      const kd = document.getElementById('kpi-density');
+      const kds = document.getElementById('kpi-density-sub');
+
+      if (kb) kb.textContent = `${total} footprints`;
+      if (kbs) kbs.textContent = `${formalCount} primary · ${backroomStructures} backyard units`;
+      if (kh) kh.textContent = `${maxH.toFixed(1)} m max`;
+      if (khs) khs.textContent = `Mean ${meanH.toFixed(1)} m · ${APP_STATE.extrusionScale.toFixed(1)}× scale`;
+      if (kt) kt.textContent = `${data.site.elevMin}–${data.site.elevMax} m`;
+      if (kts) kts.textContent = `${relief}m relief · ${data.site.landform}`;
+      if (kd) kd.textContent = `${unitsPerHa} units/ha`;
+      if (kds) kds.textContent = `${pctRentals}% parcels w/ rentals · avg ${data.site.avgBackroomsPerStand}/stand`;
+    }
+
+    function renderLegend() {
+      const container = document.getElementById('legend-items');
+      if (!container) return;
+      const mode = APP_STATE.colorMode;
+      let items = [];
+      if (mode === 'height') {
+        items = [
+          { color: THEME.context, label: '< 6.5m (1–2 lvl)' },
+          { color: THEME.primary, label: '6.5–12m (2–4 lvl)' },
+          { color: THEME.warning, label: '12–20m / Landmark' },
+          { color: THEME.coral, label: '20m+ Mid/High-Rise' }
+        ];
+      } else if (mode === 'backroom') {
+        items = [
+          { color: THEME.context, label: '0 Backrooms' },
+          { color: THEME.primary, label: '1 Unit' },
+          { color: THEME.warning, label: '2–3 Units' },
+          { color: THEME.coral, label: '4+ Units / Hotspot' }
+        ];
+      } else if (mode === 'lidar') {
+        items = [
+          { color: THEME.tertiary, label: 'Class 5 Vegetation' },
+          { color: THEME.primary, label: 'Class 6 Buildings' },
+          { color: THEME.warning, label: 'Heritage / Civic' },
+          { color: THEME.coral, label: 'Backyard Infill' }
+        ];
+      } else {
+        items = [
+          { color: THEME.tertiary, label: 'EIS: VERIFIED' },
+          { color: THEME.primary, label: 'EIS: OBSERVED' },
+          { color: THEME.warning, label: 'EIS: PENDING' },
+          { color: THEME.coral, label: 'EIS: HYPOTHESIS' }
+        ];
+      }
+      container.innerHTML = items.map(it => `
+        <span class="legend-item">
+          <span class="swatch" style="background:${it.color}"></span>
+          <span>${it.label}</span>
+        </span>
+      `).join('');
+    }
+
+    function renderInspector(b, modeLabel) {
+      if (!b) return;
+      const t = document.getElementById('insp-title');
+      const badge = document.getElementById('insp-badge');
+      const osm = document.getElementById('insp-osm');
+      const h = document.getElementById('insp-height');
+      const lvl = document.getElementById('insp-levels');
+      const br = document.getElementById('insp-backrooms');
+      const dtm = document.getElementById('insp-dtm');
+      const cls = document.getElementById('insp-class');
+      const area = document.getElementById('insp-area');
+      const worm = document.getElementById('insp-worm');
+
+      if (t) t.textContent = b.name;
+      if (badge) {
+        badge.textContent = `${modeLabel} · ${b.eis}`;
+        badge.className = `status-chip ${b.eis === 'VERIFIED' ? '' : b.eis === 'OBSERVED' ? 'cyan' : 'warn'}`;
+      }
+      if (osm) osm.textContent = `w${b.osmId}`;
+      if (h) h.textContent = `${b.height.toFixed(1)}m / ${b.minHeight.toFixed(1)}m`;
+      if (lvl) lvl.textContent = `${b.levels} (${(b.levels * 3.2).toFixed(1)}m est)`;
+      if (br) br.textContent = `${b.backrooms} units (${Math.round(b.densityScore * 100)}% idx)`;
+      if (dtm) dtm.textContent = `${b.dtmElev} m AMSL`;
+      if (cls) cls.textContent = `ASPRS ${b.asprs} · ${b.category}`;
+      if (area) area.textContent = `${b.areaM2} m²`;
+      if (worm) worm.textContent = `sha256:${b.wormHash}…`;
+    }
+
+    function renderLandmarksList(data) {
+      const list = document.getElementById('landmark-list');
+      const head = document.getElementById('landmarks-heading');
+      if (!list) return;
+      if (head) head.textContent = `${data.site.name} Landmarks`;
+      const lms = data.buildings.filter(b => b.isLandmark);
+      list.innerHTML = lms.map(lm => `
+        <button type="button" class="landmark-btn ${APP_STATE.selectedBuildingId === lm.id ? 'selected' : ''}" data-lm-id="${lm.id}" onclick="focusLandmark('${lm.id}')">
+          <span class="landmark-name">${lm.name}</span>
+          <span class="landmark-meta">${lm.height.toFixed(1)}m · ${lm.levels} lvl</span>
+        </button>
+      `).join('');
+    }
+
+    function highlightSelectedLandmarkButton(buildingId) {
+      const btns = document.querySelectorAll('.landmark-btn');
+      btns.forEach(btn => {
+        if (btn.getAttribute('data-lm-id') === buildingId) {
+          btn.classList.add('selected');
+        } else {
+          btn.classList.remove('selected');
+        }
+      });
+    }
+
+    function renderComparisonTable() {
+      const tbody = document.getElementById('comparison-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = SITES.map(s => {
+        const d = SITE_CACHE[s.id] || (SITE_CACHE[s.id] = buildSiteData(s));
+        const meanH = (d.buildings.reduce((a, b) => a + b.height, 0) / d.buildings.length).toFixed(1);
+        const latStr = `${Math.abs(s.lat).toFixed(4)}° S`;
+        const lonStr = `${s.lon.toFixed(4)}° E`;
+        return `
+          <tr class="site-row ${s.id === APP_STATE.siteId ? 'active' : ''}" onclick="selectSite('${s.id}')">
+            <td><strong>${s.name}</strong><br><span class="data-label">${s.subtitle}</span></td>
+            <td>${s.province}<br><span class="data-label">${s.landform}</span></td>
+            <td class="num-cell">${latStr}, ${lonStr}</td>
+            <td class="num-cell">${s.elevMin}–${s.elevMax}</td>
+            <td class="num-cell">${meanH} m</td>
+            <td class="num-cell">${s.avgBackroomsPerStand.toFixed(1)}</td>
+            <td>${s.rentalTypology}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. Hoisted Interactive Control Handlers
+    // =========================================================================
+    function selectSite(siteId) {
+      const site = SITES.find(s => s.id === siteId) || SITES[0];
+      APP_STATE.siteId = site.id;
+      APP_STATE.panX = 0;
+      APP_STATE.panZ = 0;
+      APP_STATE.selectedBuildingId = null;
+
+      ACTIVE_DATA = SITE_CACHE[site.id] || (SITE_CACHE[site.id] = buildSiteData(site));
+
+      const vt = document.getElementById('viewport-title');
+      const vc = document.getElementById('viewport-coords');
+      const smt = document.getElementById('site-morphology-tag');
+      const ed = document.getElementById('elevation-desc');
+      if (vt) vt.textContent = `${site.name} · ${site.subtitle}`;
+      if (vc) vc.textContent = `${Math.abs(site.lat).toFixed(4)}° S, ${site.lon.toFixed(4)}° E · 800m × 800m Tile · Z16`;
+      if (smt) smt.textContent = `${site.landform} · ${site.province}`;
+      if (ed) ed.textContent = site.transectDesc;
+
+      renderSiteBar();
+      renderKPIs(ACTIVE_DATA);
+      renderLegend();
+      renderLandmarksList(ACTIVE_DATA);
+      renderComparisonTable();
+      renderSiteScene(ACTIVE_DATA);
+      renderElevationProfile(ACTIVE_DATA);
+      updateCameraTransform();
+
+      const firstLandmark = ACTIVE_DATA.buildings.find(b => b.isLandmark);
+      if (firstLandmark) {
+        renderInspector(firstLandmark, 'DEFAULT FOCUS');
+      }
+      saveState();
+    }
+
+    function syncCameraSliders() {
+      const cp = document.getElementById('ctrl-pitch');
+      const vp = document.getElementById('val-pitch');
+      const cb = document.getElementById('ctrl-bearing');
+      const vb = document.getElementById('val-bearing');
+      const cl = document.getElementById('ctrl-light');
+      const vl = document.getElementById('val-light');
+      const cs = document.getElementById('ctrl-scale');
+      const vs = document.getElementById('val-scale');
+      const ch = document.getElementById('ctrl-heat');
+      const vh = document.getElementById('val-heat');
+
+      if (cp) cp.value = Math.round(APP_STATE.pitch);
+      if (vp) vp.textContent = `${Math.round(APP_STATE.pitch)}°`;
+      if (cb) cb.value = Math.round(APP_STATE.bearing);
+      if (vb) vb.textContent = `${Math.round(APP_STATE.bearing)}°`;
+      if (cl) cl.value = Math.round(APP_STATE.lightAngle);
+      if (vl) vl.textContent = `${Math.round(APP_STATE.lightAngle)}°`;
+      if (cs) cs.value = APP_STATE.extrusionScale.toFixed(1);
+      if (vs) vs.textContent = `${APP_STATE.extrusionScale.toFixed(1)}×`;
+      if (ch) ch.value = Math.round(APP_STATE.heatmapOpacity * 100);
+      if (vh) vh.textContent = `${Math.round(APP_STATE.heatmapOpacity * 100)}%`;
+    }
+
+    function onPitchInput(val) {
+      APP_STATE.pitch = Number(val);
+      const vp = document.getElementById('val-pitch');
+      if (vp) vp.textContent = `${APP_STATE.pitch}°`;
+      updateCameraTransform();
+      saveState();
+    }
+
+    function onBearingInput(val) {
+      APP_STATE.bearing = Number(val);
+      const vb = document.getElementById('val-bearing');
+      if (vb) vb.textContent = `${APP_STATE.bearing}°`;
+      updateCameraTransform();
+      saveState();
+    }
+
+    function onLightInput(val) {
+      APP_STATE.lightAngle = Number(val);
+      const vl = document.getElementById('val-light');
+      if (vl) vl.textContent = `${APP_STATE.lightAngle}°`;
+      updateSunPosition();
+      updateCameraTransform();
+      saveState();
+    }
+
+    function onScaleInput(val) {
+      APP_STATE.extrusionScale = Number(val);
+      const vs = document.getElementById('val-scale');
+      if (vs) vs.textContent = `${APP_STATE.extrusionScale.toFixed(1)}×`;
+      updateExtrusionScales();
+      if (APP_STATE.colorMode === 'height') recolorBuildings();
+      if (ACTIVE_DATA) renderKPIs(ACTIVE_DATA);
+      updateCameraTransform();
+      saveState();
+    }
+
+    function onHeatInput(val) {
+      APP_STATE.heatmapOpacity = Number(val) / 100;
+      const vh = document.getElementById('val-heat');
+      if (vh) vh.textContent = `${val}%`;
+      if (heatmapMesh && heatmapMesh.material) {
+        heatmapMesh.material.opacity = APP_STATE.heatmapOpacity;
+      }
+      saveState();
+    }
+
+    function setColorMode(mode) {
+      APP_STATE.colorMode = mode;
+      const modes = ['height', 'backroom', 'lidar', 'epistemic'];
+      modes.forEach(m => {
+        const btn = document.getElementById(`mode-${m}`);
+        if (btn) btn.classList.toggle('active', m === mode);
+      });
+      recolorBuildings();
+      renderLegend();
+      saveState();
+    }
+
+    function toggleLayer(layerKey, visible) {
+      APP_STATE.layers[layerKey] = visible;
+      if (layerKey === 'buildings' && buildingGroup) buildingGroup.visible = visible;
+      if (layerKey === 'terrain' && terrainGroup) terrainGroup.visible = visible;
+      if (layerKey === 'heatmap' && heatmapMesh) heatmapMesh.visible = visible;
+      if (layerKey === 'landmarks' && landmarkGroup) landmarkGroup.visible = visible;
+      if (layerKey === 'transect' && transectGroup) transectGroup.visible = visible;
+      saveState();
+    }
+
+    function applyCameraPreset(preset) {
+      const ids = ['iso', 'top', 'oblique'];
+      ids.forEach(id => {
+        const el = document.getElementById(`preset-${id}`);
+        if (el) el.classList.toggle('active', id === preset);
+      });
+      if (preset === 'iso') {
+        APP_STATE.pitch = 52;
+        APP_STATE.bearing = 32;
+        APP_STATE.zoomDist = 520;
+        APP_STATE.panX = 0;
+        APP_STATE.panZ = 0;
+      } else if (preset === 'top') {
+        APP_STATE.pitch = 2;
+        APP_STATE.bearing = 0;
+        APP_STATE.zoomDist = 610;
+        APP_STATE.panX = 0;
+        APP_STATE.panZ = 0;
+      } else if (preset === 'oblique') {
+        APP_STATE.pitch = 68;
+        APP_STATE.bearing = 48;
+        APP_STATE.zoomDist = 360;
+      }
+      syncCameraSliders();
+      updateCameraTransform();
+      saveState();
+    }
+
+    function resetCameraAndControls() {
+      APP_STATE.pitch = 52;
+      APP_STATE.bearing = 32;
+      APP_STATE.lightAngle = 135;
+      APP_STATE.extrusionScale = 1.0;
+      APP_STATE.heatmapOpacity = 0.75;
+      APP_STATE.zoomDist = 520;
+      APP_STATE.panX = 0;
+      APP_STATE.panZ = 0;
+      APP_STATE.layers = { buildings: true, terrain: true, heatmap: true, landmarks: true, transect: true };
+      Object.keys(APP_STATE.layers).forEach(k => {
+        const cb = document.getElementById(`layer-${k}`);
+        if (cb) cb.checked = true;
+        toggleLayer(k, true);
+      });
+      setColorMode('height');
+      applyCameraPreset('iso');
+      updateSunPosition();
+      updateExtrusionScales();
+      if (ACTIVE_DATA) renderKPIs(ACTIVE_DATA);
+      setStatusMsg('Camera & layers reset');
+    }
+
+    function exportActiveGeoJSON() {
+      if (!ACTIVE_DATA) return;
+      const fc = {
+        type: 'FeatureCollection',
+        features: ACTIVE_DATA.buildings.map(b => ({
+          type: 'Feature',
+          properties: {
+            building: 'yes',
+            name: b.name,
+            height: +b.height.toFixed(1),
+            min_height: +b.minHeight.toFixed(1),
+            'building:levels': b.levels,
+            osm_id: b.osmId,
+            dtm_elev_m: b.dtmElev,
+            backroom_units: b.backrooms,
+            asprs_class: b.asprs,
+            eis_status: b.eis
+          },
+          geometry: {
+            type: 'Polygon',
+            coordinates: b.wgsCoords
+          }
+        }))
+      };
+      const jsonStr = JSON.stringify(fc, null, 2);
+      const filename = `${ACTIVE_DATA.site.id}-buildings.geojson`;
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function') {
+        window.notebookAppApi.triggerFileDownload({
+          content: jsonStr,
+          contentType: 'text/plain',
+          encoding: 'UTF-8',
+          filename: filename
+        });
+      }
+      setStatusMsg(`Exported ${filename} (${fc.features.length} features)`);
+    }
+
+    function setStatusMsg(text) {
+      const el = document.getElementById('action-status');
+      if (!el) return;
+      el.textContent = text;
+      setTimeout(() => {
+        if (el.textContent === text) el.textContent = '';
+      }, 3600);
+    }
+
+    // =========================================================================
+    // 10. State Persistence via notebookAppApi & App Boot
+    // =========================================================================
+    async function saveState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== 'function') return;
+      try {
+        await window.notebookAppApi.setAppState({
+          siteId: APP_STATE.siteId,
+          pitch: APP_STATE.pitch,
+          bearing: APP_STATE.bearing,
+          lightAngle: APP_STATE.lightAngle,
+          extrusionScale: APP_STATE.extrusionScale,
+          heatmapOpacity: APP_STATE.heatmapOpacity,
+          zoomDist: APP_STATE.zoomDist,
+          colorMode: APP_STATE.colorMode,
+          layers: APP_STATE.layers
+        });
+      } catch (e) {
+        // Ignore transient save errors inside sandbox
+      }
+    }
+
+    async function bootApp() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (saved.siteId) APP_STATE.siteId = saved.siteId;
+            if (typeof saved.pitch === 'number') APP_STATE.pitch = saved.pitch;
+            if (typeof saved.bearing === 'number') APP_STATE.bearing = saved.bearing;
+            if (typeof saved.lightAngle === 'number') APP_STATE.lightAngle = saved.lightAngle;
+            if (typeof saved.extrusionScale === 'number') APP_STATE.extrusionScale = saved.extrusionScale;
+            if (typeof saved.heatmapOpacity === 'number') APP_STATE.heatmapOpacity = saved.heatmapOpacity;
+            if (typeof saved.zoomDist === 'number') APP_STATE.zoomDist = saved.zoomDist;
+            if (saved.colorMode) APP_STATE.colorMode = saved.colorMode;
+            if (saved.layers) APP_STATE.layers = Object.assign({}, APP_STATE.layers, saved.layers);
+          }
+        } catch (e) {
+          // Proceed with defaults
+        }
+      }
+
+      initThreeEngine();
+      syncCameraSliders();
+
+      Object.keys(APP_STATE.layers).forEach(k => {
+        const cb = document.getElementById(`layer-${k}`);
+        if (cb) cb.checked = !!APP_STATE.layers[k];
+      });
+
+      const modes = ['height', 'backroom', 'lidar', 'epistemic'];
+      modes.forEach(m => {
+        const btn = document.getElementById(`mode-${m}`);
+        if (btn) btn.classList.toggle('active', m === APP_STATE.colorMode);
+      });
+
+      selectSite(APP_STATE.siteId);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>

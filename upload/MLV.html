@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0c1214">
+  <title>Sentinel AI · Urban DVR Twin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      --bg: #0c1214;
+      --surface-1: #111a1e;
+      --surface-2: #152024;
+      --surface-3: #1c2a30;
+      --surface-4: #223338;
+
+      --text: #edf3f5;
+      --text-dim: #94a8b0;
+      --text-faint: #5f7580;
+
+      --border: #213138;
+      --border-strong: #38515c;
+
+      --primary: #63c7d6;
+      --primary-dim: #163840;
+      --on-primary: #081214;
+      --primary-glow: rgba(99, 199, 214, 0.35);
+
+      --sage: #87d69b;
+      --amber: #e8b954;
+      --coral: #f27474;
+      --violet: #9a8ef0;
+      --rose: #e77aa8;
+
+      --sage-tint: rgba(135, 214, 155, 0.14);
+      --amber-tint: rgba(232, 185, 84, 0.14);
+      --coral-tint: rgba(242, 116, 116, 0.14);
+      --violet-tint: rgba(154, 142, 240, 0.14);
+      --cyan-tint: rgba(99, 199, 214, 0.14);
+
+      --font-head: 'Instrument Sans', system-ui, sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+
+      --r-sm: 4px;
+      --r-md: 8px;
+      --r-lg: 12px;
+      --r-full: 9999px;
+
+      --pad-xs: 4px;
+      --pad-sm: 8px;
+      --pad-md: 12px;
+      --pad-lg: 16px;
+
+      --grid-thickness: 1px;
+      --row-height: 40px;
+      --col-timestamp: 160px;
+      --col-camera: 180px;
+      --col-type: 160px;
+      --col-confidence: 110px;
+      --col-status: 120px;
+      --col-hash: 170px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: clip;
+    }
+
+    body {
+      background-image:
+        radial-gradient(ellipse at 50% -20%, rgba(99, 199, 214, 0.07), transparent 55%),
+        linear-gradient(rgba(56, 81, 92, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 81, 92, 0.035) 1px, transparent 1px);
+      background-size: auto, 44px 44px, 44px 44px;
+    }
+
+    button { font-family: inherit; color: inherit; border: none; background: none; cursor: pointer; }
+    input { font-family: inherit; }
+
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 2px; }
+
+    ::selection { background: var(--primary); color: var(--on-primary); }
+
+    /* ── App shell ─────────────────────────────────────────── */
+    .app {
+      max-width: 1640px;
+      margin: 0 auto;
+      padding: var(--pad-sm) var(--pad-sm) calc(var(--pad-lg) + env(safe-area-inset-bottom));
+      display: grid;
+      gap: var(--pad-sm);
+    }
+
+    /* ── Header ────────────────────────────────────────────── */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--pad-sm);
+      padding: var(--pad-xs) 0;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: var(--pad-sm);
+    }
+    .brand { display: flex; align-items: center; gap: var(--pad-sm); min-width: 0; }
+    .brand-mark {
+      width: 36px; height: 36px; flex-shrink: 0;
+      border-radius: var(--r-md);
+      background: linear-gradient(135deg, var(--primary-dim), var(--surface-3));
+      border: 1px solid var(--border-strong);
+      display: grid; place-items: center;
+      position: relative;
+    }
+    .brand-mark::before {
+      content: '';
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, var(--primary), transparent 70%);
+      box-shadow: 0 0 12px var(--primary-glow);
+    }
+    .brand-mark::after {
+      content: '';
+      position: absolute;
+      inset: 7px;
+      border: 1px solid var(--primary);
+      border-radius: 50%;
+      border-right-color: transparent;
+      border-bottom-color: transparent;
+      animation: brand-spin 6s linear infinite;
+    }
+    @keyframes brand-spin { to { transform: rotate(360deg); } }
+
+    .brand-text { min-width: 0; }
+    .brand-title {
+      font-family: var(--font-head);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      letter-spacing: -0.01em;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 0.625rem;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: var(--pad-sm);
+      flex-shrink: 0;
+    }
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--r-full);
+      background: var(--coral-tint);
+      border: 1px solid rgba(242, 116, 116, 0.35);
+      font-family: var(--font-mono);
+      font-size: 0.625rem;
+      letter-spacing: 0.08em;
+      color: var(--coral);
+      font-weight: 600;
+    }
+    .live-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--coral);
+      box-shadow: 0 0 8px var(--coral);
+      animation: pulse-dot 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+    .live-badge.flash {
+      animation: live-flash 0.5s ease;
+    }
+    @keyframes live-flash {
+      0% { background: var(--coral); color: #fff; border-color: var(--coral); }
+      100% { background: var(--coral-tint); color: var(--coral); }
+    }
+    .clock {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      display: none;
+    }
+
+    /* ── KPI strip ─────────────────────────────────────────── */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--pad-sm);
+    }
+    .kpi {
+      background: linear-gradient(180deg, var(--surface-2), var(--surface-1));
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: var(--pad-md);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .kpi::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px; height: 100%;
+      background: var(--primary);
+      opacity: 0.6;
+    }
+    .kpi:nth-child(2)::before { background: var(--sage); }
+    .kpi:nth-child(3)::before { background: var(--amber); }
+    .kpi:nth-child(4)::before { background: var(--violet); }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-value {
+      font-family: var(--font-head);
+      font-weight: 600;
+      font-size: 1.125rem;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      color: var(--text-faint);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ── Tab bar ───────────────────────────────────────────── */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 4px;
+      position: relative;
+      gap: 4px;
+    }
+    .tab-btn {
+      position: relative;
+      z-index: 2;
+      padding: 10px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      border-radius: var(--r-sm);
+      transition: color 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+    .tab-btn[aria-selected="true"] { color: var(--on-primary); font-weight: 600; }
+    .tab-btn[aria-selected="true"] .tab-icon { color: var(--on-primary); }
+    .tab-icon { width: 14px; height: 14px; display: inline-block; }
+    .tab-indicator {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      background: var(--primary);
+      border-radius: var(--r-sm);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 1;
+      box-shadow: 0 0 16px var(--primary-glow);
+    }
+    .tab-bar[data-active="spreadsheet"] .tab-indicator { transform: translateX(100%); }
+
+    /* ── Main grid ─────────────────────────────────────────── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--pad-sm);
+    }
+    .mlops-panel { order: 2; }
+    .center-panel { order: 1; min-width: 0; }
+    .vlm-panel { order: 3; }
+
+    /* ── Panel base ────────────────────────────────────────── */
+    .panel {
+      background: linear-gradient(180deg, var(--surface-2), var(--surface-1));
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--pad-sm);
+      padding: var(--pad-md);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-family: var(--font-mono);
+      font-size: 0.625rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .panel-title-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--sage);
+      box-shadow: 0 0 6px var(--sage);
+    }
+    .panel-badge {
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      color: var(--primary);
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      background: var(--cyan-tint);
+      border: 1px solid rgba(99, 199, 214, 0.3);
+      border-radius: var(--r-sm);
+    }
+
+    /* ── Tab panels ────────────────────────────────────────── */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── DVR Terminal ──────────────────────────────────────── */
+    .dvr-panel { display: flex; flex-direction: column; }
+
+    .dvr-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--pad-sm);
+      padding: var(--pad-sm) var(--pad-md);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .dvr-toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: var(--pad-sm);
+      min-width: 0;
+    }
+    .dvr-live-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      letter-spacing: 0.08em;
+      color: var(--coral);
+      font-weight: 600;
+    }
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+    .mode-switch button {
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      letter-spacing: 0.05em;
+      padding: 4px 8px;
+      border-radius: 3px;
+      color: var(--text-dim);
+      transition: all 0.12s ease;
+      text-transform: uppercase;
+    }
+    .mode-switch button.active {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+    .dvr-pause-btn {
+      width: 28px; height: 28px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text-dim);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+    .dvr-pause-btn:hover { color: var(--primary); border-color: var(--primary); }
+
+    .dvr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 6px;
+      background: var(--bg);
+    }
+
+    .feed {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: #050a0c;
+      border-radius: var(--r-sm);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: crosshair;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      touch-action: manipulation;
+    }
+    .feed:hover, .feed.selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary-glow), 0 0 20px var(--primary-glow);
+    }
+    .feed canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .feed-hud { position: absolute; inset: 0; pointer-events: none; }
+    .hud-tl, .hud-tr, .hud-bl, .hud-br {
+      position: absolute;
+      padding: 4px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      letter-spacing: 0.04em;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hud-tl { top: 0; left: 0; }
+    .hud-tr { top: 0; right: 0; }
+    .hud-bl { bottom: 0; left: 0; }
+    .hud-br { bottom: 0; right: 0; }
+    .cam-id {
+      color: var(--text);
+      font-weight: 600;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 1px 4px;
+      border-radius: 2px;
+      border: 1px solid rgba(99, 199, 214, 0.4);
+    }
+    .signal-bars {
+      display: inline-flex;
+      gap: 1px;
+      align-items: flex-end;
+      height: 8px;
+    }
+    .signal-bars i {
+      width: 2px;
+      background: var(--sage);
+      border-radius: 1px;
+      animation: sig-blink 2s ease-in-out infinite;
+    }
+    .signal-bars i:nth-child(1) { height: 3px; animation-delay: 0s; }
+    .signal-bars i:nth-child(2) { height: 5px; animation-delay: 0.2s; }
+    .signal-bars i:nth-child(3) { height: 7px; animation-delay: 0.4s; }
+    .signal-bars i:nth-child(4) { height: 8px; opacity: 0.3; }
+    @keyframes sig-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .rec-wrap { display: inline-flex; align-items: center; gap: 4px; }
+    .rec-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--coral);
+      animation: pulse-dot 1.4s ease-in-out infinite;
+    }
+    .rec-label { color: var(--coral); font-weight: 600; font-size: 0.5rem; }
+    .cam-name { color: var(--text-dim); font-size: 0.5rem; }
+    .cam-ts { color: var(--text-dim); font-variant-numeric: tabular-nums; font-size: 0.5rem; }
+
+    .dvr-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      padding: var(--pad-sm) var(--pad-md);
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      color: var(--text-faint);
+      letter-spacing: 0.03em;
+    }
+    .dvr-footer kbd {
+      display: inline-block;
+      padding: 1px 4px;
+      background: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.5rem;
+      color: var(--text-dim);
+    }
+
+    /* ── Spreadsheet ───────────────────────────────────────── */
+    .ss-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--pad-sm);
+      padding: var(--pad-sm) var(--pad-md);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-1);
+      align-items: center;
+    }
+    .ss-tool {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 140px;
+      min-width: 0;
+    }
+    .ss-tool-label {
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+    .ss-tool-val {
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+      min-width: 30px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .ss-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: var(--r-full);
+      background: var(--surface-4);
+      cursor: pointer;
+      min-width: 50px;
+    }
+    .ss-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--on-primary);
+      cursor: pointer;
+      box-shadow: 0 0 6px var(--primary-glow);
+    }
+    .ss-slider::-moz-range-thumb {
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--on-primary);
+      cursor: pointer;
+    }
+    .ss-count {
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      color: var(--text-dim);
+      padding: 4px 8px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      white-space: nowrap;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .ss-count.flash {
+      background: var(--cyan-tint);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .ss-table-wrap {
+      overflow: auto;
+      max-height: min(60vh, 560px);
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      position: relative;
+    }
+
+    .event-table {
+      width: 100%;
+      min-width: 830px;
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+    }
+    .event-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--surface-3);
+      color: var(--text-dim);
+      text-align: left;
+      font-weight: 500;
+      font-size: 0.5625rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0;
+      border-bottom: var(--grid-thickness) solid var(--border-strong);
+      user-select: none;
+      -webkit-user-select: none;
+      white-space: nowrap;
+    }
+    .th-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 8px 10px;
+      height: 34px;
+      cursor: pointer;
+      transition: background 0.1s ease;
+    }
+    .th-inner:hover { background: var(--surface-4); }
+    .th-label { overflow: hidden; text-overflow: ellipsis; }
+    .th-sort {
+      font-size: 0.625rem;
+      color: var(--primary);
+      opacity: 0;
+      transition: opacity 0.1s ease;
+      flex-shrink: 0;
+    }
+    .event-table thead th.sorted .th-sort { opacity: 1; }
+    .event-table thead th.sorted .th-label { color: var(--primary); }
+
+    .col-resize {
+      position: absolute;
+      top: 0;
+      right: -3px;
+      bottom: 0;
+      width: 7px;
+      cursor: col-resize;
+      z-index: 4;
+      touch-action: none;
+    }
+    .col-resize::after {
+      content: '';
+      position: absolute;
+      top: 25%;
+      bottom: 25%;
+      left: 3px;
+      width: 1px;
+      background: var(--border-strong);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+    .col-resize:hover::after, .col-resize.active::after {
+      opacity: 1;
+      background: var(--primary);
+      box-shadow: 0 0 4px var(--primary);
+    }
+    .event-table thead th { position: sticky; top: 0; }
+
+    .event-table tbody td {
+      height: var(--row-height);
+      padding: 0 10px;
+      border-bottom: var(--grid-thickness) solid var(--border);
+      border-right: var(--grid-thickness) solid var(--border);
+      color: var(--text);
+      vertical-align: middle;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: background 0.1s ease;
+    }
+    .event-table tbody td:last-child { border-right: none; }
+    .event-table tbody tr:hover td { background: var(--surface-3); }
+    .event-table tbody tr.new-row td {
+      animation: row-in 0.6s ease-out;
+    }
+    @keyframes row-in {
+      0% { background: var(--cyan-tint); }
+      100% { background: transparent; }
+    }
+
+    .cell-ts { color: var(--text-dim); font-variant-numeric: tabular-nums; font-size: 0.625rem; }
+    .cell-cam { display: flex; align-items: center; gap: 6px; }
+    .cam-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--primary);
+      flex-shrink: 0;
+      box-shadow: 0 0 4px currentColor;
+    }
+    .cam-dot[data-cam="CAM-01"] { background: var(--primary); color: var(--primary); }
+    .cam-dot[data-cam="CAM-02"] { background: var(--sage); color: var(--sage); }
+    .cam-dot[data-cam="CAM-03"] { background: var(--amber); color: var(--amber); }
+    .cam-dot[data-cam="CAM-04"] { background: var(--violet); color: var(--violet); }
+    .cam-label { font-size: 0.625rem; }
+
+    .type-chip {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: var(--r-sm);
+      font-size: 0.5625rem;
+      letter-spacing: 0.03em;
+      border: 1px solid transparent;
+    }
+    .type-chip[data-type*="Person"] { background: var(--cyan-tint); color: var(--primary); border-color: rgba(99, 199, 214, 0.3); }
+    .type-chip[data-type*="Vehicle"] { background: var(--violet-tint); color: var(--violet); border-color: rgba(154, 142, 240, 0.3); }
+    .type-chip[data-type*="Loitering"] { background: var(--amber-tint); color: var(--amber); border-color: rgba(232, 185, 84, 0.3); }
+    .type-chip[data-type*="Crowd"] { background: var(--sage-tint); color: var(--sage); border-color: rgba(135, 214, 155, 0.3); }
+    .type-chip[data-type*="Breach"] { background: var(--coral-tint); color: var(--coral); border-color: rgba(242, 116, 116, 0.3); }
+    .type-chip[data-type*="Object"] { background: rgba(231, 122, 168, 0.14); color: var(--rose); border-color: rgba(231, 122, 168, 0.3); }
+    .type-chip[data-type*="Motion"], .type-chip[data-type*="Tailgating"] { background: var(--surface-4); color: var(--text-dim); border-color: var(--border-strong); }
+
+    .conf-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .conf-bar {
+      flex: 1;
+      height: 3px;
+      background: var(--surface-4);
+      border-radius: var(--r-full);
+      overflow: hidden;
+      min-width: 20px;
+    }
+    .conf-fill {
+      height: 100%;
+      background: var(--sage);
+      border-radius: var(--r-full);
+      transition: width 0.3s ease;
+    }
+    .conf-fill.warn { background: var(--amber); }
+    .conf-fill.low { background: var(--coral); }
+    .conf-val { font-variant-numeric: tabular-nums; font-size: 0.625rem; min-width: 30px; text-align: right; }
+
+    .status-chip {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: var(--r-sm);
+      font-size: 0.5625rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .status-chip.verified { background: var(--sage-tint); color: var(--sage); border: 1px solid rgba(135, 214, 155, 0.35); }
+    .status-chip.pending { background: var(--amber-tint); color: var(--amber); border: 1px solid rgba(232, 185, 84, 0.35); }
+    .status-chip.flagged { background: var(--coral-tint); color: var(--coral); border: 1px solid rgba(242, 116, 116, 0.35); }
+    .status-chip.archived { background: var(--surface-4); color: var(--text-faint); border: 1px solid var(--border-strong); }
+
+    .cell-hash { color: var(--text-faint); font-size: 0.5625rem; letter-spacing: 0.02em; }
+    .cell-hash::before { content: '0x'; color: var(--border-strong); margin-right: 1px; }
+
+    .ss-empty {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+    }
+
+    /* ── MLOps Panel ───────────────────────────────────────── */
+    .mlops-stages { display: flex; flex-direction: column; }
+    .mlops-stage {
+      padding: var(--pad-sm) var(--pad-md);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .mlops-stage:last-child { border-bottom: none; }
+    .stage-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--pad-sm);
+    }
+    .stage-name {
+      font-family: var(--font-mono);
+      font-size: 0.625rem;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stage-icon {
+      width: 12px; height: 12px;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+    .stage-status {
+      font-family: var(--font-mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 5px;
+      border-radius: var(--r-sm);
+      font-weight: 600;
+    }
+    .stage-status.ok { background: var(--sage-tint); color: var(--sage); }
+    .stage-status.warn { background: var(--amber-tint); color: var(--amber); }
+    .stage-status.err { background: var(--coral-tint); color: var(--coral); }
+
+    .stage-bar {
+      height: 3px;
+      background: var(--surface-4);
+      border-radius: var(--r-full);
+      overflow: hidden;
+    }
+    .stage-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--sage));
+      border-radius: var(--r-full);
+      transition: width 0.8s ease;
+    }
+    .stage-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.5rem;
+      color: var(--text-faint);
+      letter-spacing: 0.03em;
+    }
+    .stage-meta span { font-variant-numeric: tabular-nums; }
+
+    /* ── VLM Panel ─────────────────────────────────────────── */
+    .vlm-log {
+      max-height: 280px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: var(--pad-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.625rem;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+    .vlm-entry {
+      padding: 6px 8px;
+      background: var(--surface-1);
+      border-left: 2px solid var(--primary);
+      border-radius: 0 var(--r-sm) var(--r-sm) 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      animation: vlm-in 0.4s ease-out;
+      line-height: 1.4;
+    }
+    @keyframes vlm-in {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .vlm-entry:nth-child(3n+1) { border-left-color: var(--sage); }
+    .vlm-entry:nth-child(3n+2) { border-left-color: var(--amber); }
+    .vlm-ts {
+      font-size: 0.5rem;
+      color: var(--text-faint);
+      letter-spacing: 0.04em;
+    }
+    .vlm-text { color: var(--text-dim); font-size: 0.5625rem; }
+    .vlm-text b { color: var(--primary); font-weight: 500; }
+
+    /* ── Footer ────────────────────────────────────────────── */
+    .app-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--pad-sm);
+      padding-top: var(--pad-sm);
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.5625rem;
+      color: var(--text-faint);
+      letter-spacing: 0.03em;
+    }
+
+    /* ── Tablet ────────────────────────────────────────────── */
+    @media (min-width: 640px) {
+      .app { padding: var(--pad-md) var(--pad-md) calc(var(--pad-lg) + env(safe-area-inset-bottom)); gap: var(--pad-md); }
+      .kpi-row { grid-template-columns: repeat(4, 1fr); }
+      .kpi-value { font-size: 1.375rem; }
+      .clock { display: block; }
+      .brand-title { font-size: 1.0625rem; }
+      .brand-sub { font-size: 0.6875rem; }
+      .dvr-grid { gap: 8px; padding: 8px; }
+      .hud-tl, .hud-tr, .hud-bl, .hud-br { font-size: 0.625rem; padding: 5px 8px; }
+      .cam-label, .cell-cam .cam-label { font-size: 0.6875rem; }
+      .tab-btn { font-size: 0.75rem; padding: 12px 10px; }
+    }
+
+    /* ── Desktop ───────────────────────────────────────────── */
+    @media (min-width: 1024px) {
+      .app { padding: var(--pad-md) var(--pad-lg) var(--pad-lg); gap: var(--pad-md); }
+      .main-grid {
+        grid-template-columns: 300px minmax(0, 1fr) 300px;
+        grid-template-areas: "mlops center vlm";
+        gap: var(--pad-md);
+        align-items: start;
+      }
+      .mlops-panel { grid-area: mlops; order: 0; position: sticky; top: var(--pad-md); max-height: calc(100dvh - 32px); overflow-y: auto; }
+      .center-panel { grid-area: center; order: 0; }
+      .vlm-panel { grid-area: vlm; order: 0; position: sticky; top: var(--pad-md); max-height: calc(100dvh - 32px); overflow-y: auto; }
+      .brand-title { font-size: 1.125rem; }
+      .dvr-grid { grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
+      .kpi-value { font-size: 1.5rem; }
+      .ss-table-wrap { max-height: min(62vh, 620px); }
+    }
+
+    @media (min-width: 1400px) {
+      .main-grid { grid-template-columns: 320px minmax(0, 1fr) 320px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div class="brand-text">
+          <h1 class="brand-title">Sentinel AI · Urban DVR Twin</h1>
+          <p class="brand-sub">Gqeberha precinct · AI event verification</p>
+        </div>
+      </div>
+      <div class="header-status">
+        <span class="live-badge" id="live-badge"><span class="live-dot"></span>LIVE</span>
+        <span class="clock" id="clock">00:00:00</span>
+      </div>
+    </header>
+
+    <section class="kpi-row" aria-label="Live telemetry">
+      <div class="kpi">
+        <span class="kpi-label">Active Cameras</span>
+        <span class="kpi-value" id="kpi-cameras">4 / 4</span>
+        <span class="kpi-sub">All streams nominal</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Events Logged</span>
+        <span class="kpi-value" id="kpi-events">0</span>
+        <span class="kpi-sub">WORM committed</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Mean Confidence</span>
+        <span class="kpi-value" id="kpi-confidence">—</span>
+        <span class="kpi-sub">Detection score</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Pipeline Latency</span>
+        <span class="kpi-value" id="kpi-latency">—</span>
+        <span class="kpi-sub">Ingest → VLM</span>
+      </div>
+    </section>
+
+    <nav class="tab-bar" id="tab-bar" role="tablist" data-active="terminal">
+      <div class="tab-indicator" aria-hidden="true"></div>
+      <button class="tab-btn" role="tab" data-tab="terminal" aria-selected="true" aria-controls="panel-terminal">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="12" r="2"/><path d="m14 10 4 2-4 2z" fill="currentColor"/></svg>
+        Terminal · AI DVR
+      </button>
+      <button class="tab-btn" role="tab" data-tab="spreadsheet" aria-selected="false" aria-controls="panel-spreadsheet">
+        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+        Spreadsheet · Events
+      </button>
+    </nav>
+
+    <div class="main-grid">
+      <!-- MLOps Pipeline -->
+      <aside class="panel mlops-panel" aria-label="MLOps pipeline status">
+        <div class="panel-head">
+          <div class="panel-title"><span class="panel-title-dot"></span>MLOps Pipeline</div>
+          <span class="panel-badge" id="mlops-health">HEALTHY</span>
+        </div>
+        <div class="mlops-stages" id="mlops-stages">
+          <!-- populated by JS -->
+        </div>
+      </aside>
+
+      <!-- Center: Tabbed panels -->
+      <main class="center-panel">
+        <!-- DVR Terminal -->
+        <section class="panel dvr-panel tab-panel active" id="panel-terminal" role="tabpanel" aria-labelledby="tab-terminal">
+          <div class="dvr-toolbar">
+            <div class="dvr-toolbar-left">
+              <span class="dvr-live-label"><span class="rec-dot"></span>LIVE · 4 FEEDS</span>
+              <div class="mode-switch" role="group" aria-label="Feed visual mode">
+                <button data-mode="mono" class="active">MONO</button>
+                <button data-mode="thermal">THERMAL</button>
+                <button data-mode="night">NIGHT</button>
+              </div>
+            </div>
+            <button class="dvr-pause-btn" id="dvr-pause" aria-label="Pause simulation" title="Pause / resume">❚❚</button>
+          </div>
+          <div class="dvr-grid" id="dvr-grid">
+            <!-- feeds injected by JS -->
+          </div>
+          <div class="dvr-footer">
+            <span>Tap detection box → <b style="color:var(--primary)">capture event</b> · Mode switch changes palette</span>
+            <span><kbd>SPACE</kbd> pause · <kbd>T</kbd> thermal · <kbd>N</kbd> night</span>
+          </div>
+        </section>
+
+        <!-- Spreadsheet -->
+        <section class="panel tab-panel" id="panel-spreadsheet" role="tabpanel" aria-labelledby="tab-spreadsheet" hidden>
+          <div class="ss-toolbar">
+            <div class="ss-tool">
+              <span class="ss-tool-label">Timeline</span>
+              <input type="range" class="ss-slider" id="tl-slider" min="10" max="100" value="100" step="1" aria-label="Timeline filter percentage">
+              <span class="ss-tool-val" id="tl-val">100%</span>
+            </div>
+            <div class="ss-tool">
+              <span class="ss-tool-label">Grid</span>
+              <input type="range" class="ss-slider" id="grid-slider" min="0" max="3" value="1" step="1" aria-label="Grid line thickness">
+              <span class="ss-tool-val" id="grid-val">1px</span>
+            </div>
+            <div class="ss-tool">
+              <span class="ss-tool-label">Row</span>
+              <input type="range" class="ss-slider" id="row-slider" min="24" max="56" value="40" step="2" aria-label="Row height">
+              <span class="ss-tool-val" id="row-val">40px</span>
+            </div>
+            <div class="ss-tool" style="flex:0 0 auto;">
+              <span class="ss-count" id="event-count">0 events</span>
+            </div>
+          </div>
+          <div class="ss-table-wrap">
+            <table class="event-table" id="event-table">
+              <thead>
+                <tr>
+                  <th data-col="timestamp" style="width:var(--col-timestamp)">
+                    <div class="th-inner" data-sort="timestamp">
+                      <span class="th-label">Timestamp</span>
+                      <span class="th-sort">▲</span>
+                    </div>
+                    <div class="col-resize" data-col="timestamp"></div>
+                  </th>
+                  <th data-col="camera" style="width:var(--col-camera)">
+                    <div class="th-inner" data-sort="camera">
+                      <span class="th-label">Camera</span>
+                      <span class="th-sort">▲</span>
+                    </div>
+                    <div class="col-resize" data-col="camera"></div>
+                  </th>
+                  <th data-col="type" style="width:var(--col-type)">
+                    <div class="th-inner" data-sort="type">
+                      <span class="th-label">Type</span>
+                      <span class="th-sort">▲</span>
+                    </div>
+                    <div class="col-resize" data-col="type"></div>
+                  </th>
+                  <th data-col="confidence" style="width:var(--col-confidence)">
+                    <div class="th-inner" data-sort="confidence">
+                      <span class="th-label">Confidence</span>
+                      <span class="th-sort">▲</span>
+                    </div>
+                    <div class="col-resize" data-col="confidence"></div>
+                  </th>
+                  <th data-col="status" style="width:var(--col-status)">
+                    <div class="th-inner" data-sort="status">
+                      <span class="th-label">Status</span>
+                      <span class="th-sort">▲</span>
+                    </div>
+                    <div class="col-resize" data-col="status"></div>
+                  </th>
+                  <th data-col="hash" style="width:var(--col-hash)">
+                    <div class="th-inner" data-sort="hash">
+                      <span class="th-label">WORM Hash</span>
+                      <span class="th-sort">▲</span>
+                    </div>
+                    <div class="col-resize" data-col="hash"></div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="event-tbody">
+                <tr><td colspan="6" class="ss-empty">Awaiting events…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- VLM Panel -->
+      <aside class="panel vlm-panel" aria-label="Vision-language model log">
+        <div class="panel-head">
+          <div class="panel-title"><span class="panel-title-dot" style="background:var(--violet);box-shadow:0 0 6px var(--violet);"></span>VLM Captioning</div>
+          <span class="panel-badge" id="vlm-count">0</span>
+        </div>
+        <div class="vlm-log" id="vlm-log">
+          <div class="vlm-entry">
+            <span class="vlm-ts">SYSTEM</span>
+            <span class="vlm-text">VLM ready · awaiting frame stream from inference stage.</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="app-footer">
+      <span>Sentinel AI · Urban DVR Twin · WORM-verified event ledger</span>
+      <span>Zero external tile servers · client-side simulation</span>
+    </footer>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. CONSTANTS & STATE
+       ===================================================================== */
+    const CAMERAS = [
+      { id: 'CAM-01', name: 'North Gate',     accent: '--primary' },
+      { id: 'CAM-02', name: 'Loading Bay',    accent: '--sage'    },
+      { id: 'CAM-03', name: 'Perimeter East', accent: '--amber'   },
+      { id: 'CAM-04', name: 'Lobby Entry',    accent: '--violet'  }
+    ];
+
+    const EVENT_TYPES = [
+      'Person Detection', 'Vehicle Detection', 'Loitering', 'Crowd Density',
+      'Perimeter Breach', 'Object Left', 'Motion Alert', 'Tailgating'
+    ];
+
+    const STATUSES = [
+      { key: 'verified',  label: 'Verified',  weight: 0.55 },
+      { key: 'pending',   label: 'Pending',   weight: 0.25 },
+      { key: 'flagged',   label: 'Flagged',   weight: 0.12 },
+      { key: 'archived',  label: 'Archived',  weight: 0.08 }
+    ];
+
+    const state = {
+      events: [],
+      sortKey: 'timestamp',
+      sortDir: 'desc',
+      timelinePct: 100,
+      gridThickness: 1,
+      rowHeight: 40,
+      dvrMode: 'mono',
+      dvrPaused: false,
+      vlmCount: 0,
+      eventCounter: 0
+    };
+
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+    /* =====================================================================
+       2. UTILITIES
+       ===================================================================== */
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function formatTime(d) {
+      return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) +
+             '.' + String(d.getMilliseconds()).padStart(3, '0');
+    }
+
+    function formatClock(d) {
+      return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+    }
+
+    function genHash() {
+      const chars = '0123456789abcdef';
+      let h = '';
+      for (let i = 0; i < 12; i++) h += chars[Math.floor(Math.random() * 16)];
+      return h;
+    }
+
+    function pickWeightedStatus() {
+      const r = Math.random();
+      let acc = 0;
+      for (const s of STATUSES) {
+        acc += s.weight;
+        if (r < acc) return s.key;
+      }
+      return 'verified';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* =====================================================================
+       3. EVENT MODEL & INJECTION
+       ===================================================================== */
+    function makeEvent(cam, type, confidence, statusOverride) {
+      const now = new Date();
+      return {
+        id: ++state.eventCounter,
+        timestamp: now,
+        camera: cam,
+        type: type,
+        confidence: confidence,
+        status: statusOverride || pickWeightedStatus(),
+        hash: genHash()
+      };
+    }
+
+    function injectEvent(cam, type, confidence, opts) {
+      opts = opts || {};
+      const evt = makeEvent(cam, type, confidence, opts.status);
+      state.events.unshift(evt); // newest first
+      if (state.events.length > 400) state.events.pop();
+
+      // If spreadsheet tab is visible, re-render (throttled)
+      if (!$('#panel-spreadsheet').hidden) {
+        scheduleRender();
+      }
+      // Always update counters + VLM + live badge
+      updateKPIs();
+      addVLMEntry(evt);
+      flashLiveBadge();
+      flashCountBadge();
+    }
+
+    /* =====================================================================
+       4. DVR SIMULATION (the "coolest effect")
+       ===================================================================== */
+    let feeds = [];
+    let dvrRAF = null;
+    let lastFrameT = 0;
+
+    function buildDVRGrid() {
+      const grid = $('#dvr-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      CAMERAS.forEach(cam => {
+        const feedEl = document.createElement('div');
+        feedEl.className = 'feed';
+        feedEl.dataset.camId = cam.id;
+        feedEl.innerHTML = `
+          <canvas class="feed-canvas"></canvas>
+          <div class="feed-hud">
+            <div class="hud-tl">
+              <span class="cam-id">${cam.id}</span>
+              <span class="signal-bars"><i></i><i></i><i></i><i></i></span>
+            </div>
+            <div class="hud-tr">
+              <span class="rec-wrap"><span class="rec-dot"></span><span class="rec-label">REC</span></span>
+            </div>
+            <div class="hud-bl">
+              <span class="cam-name">${cam.name}</span>
+            </div>
+            <div class="hud-br">
+              <span class="cam-ts">--:--:--</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(feedEl);
+
+        const canvas = feedEl.querySelector('canvas');
+        const feed = new DVRFeed(canvas, cam, feedEl);
+        feeds.push(feed);
+
+        feedEl.addEventListener('click', (e) => feed.handleClick(e));
+      });
+
+      // resize handling
+      requestAnimationFrame(() => {
+        feeds.forEach(f => f.resize());
+      });
+    }
+
+    class DVRFeed {
+      constructor(canvas, cam, el) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.cam = cam;
+        this.el = el;
+        this.w = 0;
+        this.h = 0;
+        this.objects = [];
+        this.ripples = [];
+        this.hitBoxes = [];
+        this.scanT = Math.random();
+        this.glitchT = 0;
+        this.t = 0;
+        this.selected = false;
+        this.resize();
+        this.spawnObjects();
+      }
+
+      resize() {
+        const rect = this.el.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.w = Math.max(1, rect.width);
+        this.h = Math.max(1, rect.height);
+        this.canvas.width = Math.round(this.w * dpr);
+        this.canvas.height = Math.round(this.h * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      spawnObjects() {
+        this.objects = [];
+        const n = 3 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < n; i++) {
+          const isVehicle = Math.random() < 0.28;
+          const speed = 12 + Math.random() * 35;
+          const ang = Math.random() * Math.PI * 2;
+          this.objects.push({
+            x: 40 + Math.random() * Math.max(20, this.w - 80),
+            y: 30 + Math.random() * Math.max(20, this.h - 60),
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed,
+            w: isVehicle ? 30 : 11,
+            h: isVehicle ? 16 : 26,
+            kind: isVehicle ? 'VEH' : 'PER',
+            conf: 0.76 + Math.random() * 0.23,
+            detected: Math.random() < 0.72
+          });
+        }
+      }
+
+      update(dt) {
+        this.t += dt;
+        this.scanT = (this.scanT + dt * 0.55) % 1;
+        if (Math.random() < 0.006) this.glitchT = 0.09;
+        this.glitchT = Math.max(0, this.glitchT - dt);
+
+        for (const o of this.objects) {
+          o.x += o.vx * dt;
+          o.y += o.vy * dt;
+          const pad = 6;
+          if (o.x < pad) { o.x = pad; o.vx = Math.abs(o.vx); }
+          if (o.x > this.w - pad) { o.x = this.w - pad; o.vx = -Math.abs(o.vx); }
+          if (o.y < pad) { o.y = pad; o.vy = Math.abs(o.vy); }
+          if (o.y > this.h - pad) { o.y = this.h - pad; o.vy = -Math.abs(o.vy); }
+        }
+
+        for (let i = this.ripples.length - 1; i >= 0; i--) {
+          this.ripples[i].t += dt;
+          if (this.ripples[i].t > 0.7) this.ripples.splice(i, 1);
+        }
+      }
+
+      getPalette(mode) {
+        if (mode === 'thermal') {
+          return {
+            bg1: '#0a0505', bg2: '#1a0805',
+            obj: 'rgba(255, 130, 60, 0.85)',
+            box: '#ffaa44',
+            scan: 'rgba(255, 140, 70, 0.9)',
+            labelBg: '#ffaa44', labelFg: '#1a0805'
+          };
+        }
+        if (mode === 'night') {
+          return {
+            bg1: '#03100a', bg2: '#081a0e',
+            obj: 'rgba(90, 255, 150, 0.85)',
+            box: '#66ffaa',
+            scan: 'rgba(90, 255, 150, 0.9)',
+            labelBg: '#66ffaa', labelFg: '#03100a'
+          };
+        }
+        return {
+          bg1: '#081216', bg2: '#0f1c20',
+          obj: 'rgba(122, 216, 230, 0.8)',
+          box: '#63c7d6',
+          scan: 'rgba(122, 216, 230, 0.9)',
+          labelBg: '#63c7d6', labelFg: '#081216'
+        };
+      }
+
+      draw(mode) {
+        const ctx = this.ctx;
+        const w = this.w, h = this.h;
+        if (w <= 0 || h <= 0) return;
+
+        const p = this.getPalette(mode);
+
+        // Background
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, p.bg1);
+        bg.addColorStop(1, p.bg2);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Perspective floor grid
+        ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+        ctx.lineWidth = 1;
+        const horizonY = h * 0.42;
+        for (let i = 0; i < 6; i++) {
+          const y = horizonY + (h - horizonY) * (i / 6);
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+        for (let i = 0; i <= 6; i++) {
+          const t = i / 6;
+          const xBottom = w * t;
+          const xTop = w * 0.5 + (w * t - w * 0.5) * 0.25;
+          ctx.beginPath();
+          ctx.moveTo(xTop, horizonY);
+          ctx.lineTo(xBottom, h);
+          ctx.stroke();
+        }
+
+        // Objects + detections
+        this.hitBoxes = [];
+        for (const o of this.objects) {
+          // silhouette
+          ctx.fillStyle = p.obj;
+          if (o.kind === 'VEH') {
+            ctx.fillRect(o.x - o.w / 2, o.y - o.h / 2, o.w, o.h);
+            // windshield hint
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.fillRect(o.x - o.w / 2 + 4, o.y - o.h / 2 + 3, o.w - 8, 3);
+          } else {
+            ctx.beginPath();
+            ctx.ellipse(o.x, o.y, o.w / 2, o.h / 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // detection box
+          if (o.detected) {
+            const pad = 5;
+            const bx = o.x - o.w / 2 - pad;
+            const by = o.y - o.h / 2 - pad;
+            const bw = o.w + pad * 2;
+            const bh = o.h + pad * 2;
+
+            // pulsing border
+            const pulse = 0.65 + 0.35 * Math.sin(this.t * 4 + o.x);
+            ctx.strokeStyle = p.box;
+            ctx.globalAlpha = pulse;
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(bx, by, bw, bh);
+            ctx.globalAlpha = 1;
+
+            // corner ticks
+            const cl = 4;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bx, by + cl); ctx.lineTo(bx, by); ctx.lineTo(bx + cl, by);
+            ctx.moveTo(bx + bw - cl, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by + cl);
+            ctx.moveTo(bx, by + bh - cl); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + cl, by + bh);
+            ctx.moveTo(bx + bw - cl, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by + bh - cl);
+            ctx.stroke();
+
+            // label
+            const label = (o.kind === 'VEH' ? 'VEHICLE ' : 'PERSON ') + o.conf.toFixed(2);
+            ctx.font = '600 8px "Geist Mono", monospace';
+            const tw = ctx.measureText(label).width;
+            const lh = 11;
+            ctx.fillStyle = p.labelBg;
+            ctx.fillRect(bx, by - lh, tw + 6, lh);
+            ctx.fillStyle = p.labelFg;
+            ctx.fillText(label, bx + 3, by - 3);
+
+            this.hitBoxes.push({ x: bx, y: by, w: bw, h: bh, object: o });
+          }
+        }
+
+        // Ripples (click feedback)
+        for (const r of this.ripples) {
+          const rt = r.t / 0.7;
+          const radius = 10 + rt * 60;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = p.box;
+          ctx.globalAlpha = (1 - rt) * 0.9;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        // Scan line
+        const scanY = this.scanT * h;
+        const scanGrad = ctx.createLinearGradient(0, scanY - 18, 0, scanY + 18);
+        scanGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        scanGrad.addColorStop(0.5, p.scan);
+        scanGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = scanGrad;
+        ctx.fillRect(0, scanY - 18, w, 36);
+
+        // Noise grain
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        for (let i = 0; i < 32; i++) {
+          ctx.fillRect(Math.random() * w, Math.random() * h, 1, 1);
+        }
+
+        // Glitch bands
+        if (this.glitchT > 0) {
+          for (let i = 0; i < 2; i++) {
+            const gy = Math.random() * h;
+            const gh = 2 + Math.random() * 5;
+            ctx.fillStyle = Math.random() < 0.5
+              ? 'rgba(122,216,230,0.35)'
+              : 'rgba(242,116,116,0.3)';
+            ctx.fillRect(0, gy, w, gh);
+          }
+        }
+
+        // Vignette
+        const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.15, w / 2, h / 2, Math.max(w, h) * 0.75);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(0,0,0,0.65)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      handleClick(e) {
+        const rect = this.canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        // select feed visual
+        feeds.forEach(f => { f.selected = false; f.el.classList.remove('selected'); });
+        this.selected = true;
+        this.el.classList.add('selected');
+
+        // ripple
+        this.ripples.push({ x, y, t: 0 });
+
+        // hit detection box?
+        let hit = null;
+        for (const hb of this.hitBoxes) {
+          if (x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h) {
+            hit = hb;
+            break;
+          }
+        }
+
+        let type, conf;
+        if (hit) {
+          type = hit.object.kind === 'VEH' ? 'Vehicle Detection' : 'Person Detection';
+          conf = hit.object.conf;
+        } else {
+          type = EVENT_TYPES[Math.floor(Math.random() * EVENT_TYPES.length)];
+          conf = 0.72 + Math.random() * 0.26;
+        }
+
+        injectEvent(this.cam.id, type, conf, { manual: true });
+      }
+    }
+
+    function dvrLoop(t) {
+      if (!lastFrameT) lastFrameT = t;
+      const dt = Math.min(0.05, (t - lastFrameT) / 1000);
+      lastFrameT = t;
+
+      for (const feed of feeds) {
+        if (!state.dvrPaused) feed.update(dt);
+        feed.draw(state.dvrMode);
+      }
+
+      // update timestamps every ~500ms
+      if (!dvrLoop._lastTs || t - dvrLoop._lastTs > 500) {
+        dvrLoop._lastTs = t;
+        const tsStr = formatClock(new Date());
+        document.querySelectorAll('.cam-ts').forEach(el => { el.textContent = tsStr; });
+      }
+
+      dvrRAF = requestAnimationFrame(dvrLoop);
+    }
+
+    /* =====================================================================
+       5. SPREADSHEET RENDERING
+       ===================================================================== */
+    let renderScheduled = false;
+    function scheduleRender() {
+      if (renderScheduled) return;
+      renderScheduled = true;
+      requestAnimationFrame(() => {
+        renderScheduled = false;
+        renderTable();
+      });
+    }
+
+    function applyTimelineFilter(events) {
+      if (state.timelinePct >= 100) return events;
+      const keep = Math.max(1, Math.ceil(events.length * (state.timelinePct / 100)));
+      return events.slice(0, keep); // events already newest-first
+    }
+
+    function sortEvents(events) {
+      const key = state.sortKey;
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+      return events.slice().sort((a, b) => {
+        let av = a[key], bv = b[key];
+        if (key === 'timestamp') {
+          av = a.timestamp.getTime();
+          bv = b.timestamp.getTime();
+        } else if (key === 'confidence') {
+          av = a.confidence; bv = b.confidence;
+        } else {
+          av = String(av).toLowerCase();
+          bv = String(bv).toLowerCase();
+        }
+        if (av < bv) return -1 * dir;
+        if (av > bv) return 1 * dir;
+        return 0;
+      });
+    }
+
+    function renderTable() {
+      const tbody = $('#event-tbody');
+      if (!tbody) return;
+
+      const filtered = applyTimelineFilter(state.events);
+      const sorted = sortEvents(filtered);
+
+      // update counts
+      const countEl = $('#event-count');
+      if (countEl) countEl.textContent = sorted.length + ' / ' + state.events.length + ' events';
+
+      // update sort indicators
+      $$('.event-table thead th').forEach(th => {
+        const col = th.dataset.col;
+        th.classList.toggle('sorted', col === state.sortKey);
+        const sortEl = th.querySelector('.th-sort');
+        if (sortEl) {
+          sortEl.textContent = state.sortDir === 'asc' ? '▲' : '▼';
+        }
+      });
+
+      if (sorted.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="ss-empty">No events in the current window.</td></tr>';
+        return;
+      }
+
+      const rows = sorted.map(evt => {
+        const confPct = Math.round(evt.confidence * 100);
+        const confClass = evt.confidence < 0.8 ? 'low' : (evt.confidence < 0.9 ? 'warn' : '');
+        return `
+          <tr data-id="${evt.id}">
+            <td class="cell-ts">${formatTime(evt.timestamp)}</td>
+            <td><div class="cell-cam"><span class="cam-dot" data-cam="${escapeHtml(evt.camera)}"></span><span class="cam-label">${escapeHtml(evt.camera)}</span></div></td>
+            <td><span class="type-chip" data-type="${escapeHtml(evt.type)}">${escapeHtml(evt.type)}</span></td>
+            <td>
+              <div class="conf-wrap">
+                <div class="conf-bar"><div class="conf-fill ${confClass}" style="width:${confPct}%"></div></div>
+                <span class="conf-val">${confPct}%</span>
+              </div>
+            </td>
+            <td><span class="status-chip ${evt.status}">${evt.status.charAt(0).toUpperCase() + evt.status.slice(1)}</span></td>
+            <td class="cell-hash">${escapeHtml(evt.hash)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Preserve scroll
+      const wrap = tbody.closest('.ss-table-wrap');
+      const scrollTop = wrap ? wrap.scrollTop : 0;
+
+      tbody.innerHTML = rows;
+
+      if (wrap) wrap.scrollTop = scrollTop;
+    }
+
+    /* =====================================================================
+       6. COLUMN RESIZE
+       ===================================================================== */
+    function initColumnResize() {
+      let active = null;
+      let startX = 0;
+      let startW = 0;
+      let th = null;
+
+      document.addEventListener('pointerdown', (e) => {
+        const handle = e.target.closest('.col-resize');
+        if (!handle) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        active = handle;
+        startX = e.clientX;
+        th = handle.closest('th');
+        startW = th.offsetWidth;
+        handle.classList.add('active');
+        handle.setPointerCapture(e.pointerId);
+
+        document.body.style.cursor = 'col-resize';
+        document.body.style.userSelect = 'none';
+
+        const onMove = (ev) => {
+          const dw = ev.clientX - startX;
+          const newW = Math.max(70, startW + dw);
+          th.style.width = newW + 'px';
+        };
+        const onUp = () => {
+          handle.classList.remove('active');
+          document.removeEventListener('pointermove', onMove);
+          document.removeEventListener('pointerup', onUp);
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
+          active = null;
+        };
+        document.addEventListener('pointermove', onMove);
+        document.addEventListener('pointerup', onUp);
+      });
+    }
+
+    /* =====================================================================
+       7. SORTING
+       ===================================================================== */
+    function initSorting() {
+      document.querySelectorAll('.th-inner[data-sort]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          // ignore if the click was on a resize handle
+          if (e.target.closest('.col-resize')) return;
+          const key = el.dataset.sort;
+          if (state.sortKey === key) {
+            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.sortKey = key;
+            state.sortDir = (key === 'timestamp') ? 'desc' : 'asc';
+          }
+          renderTable();
+        });
+      });
+    }
+
+    /* =====================================================================
+       8. UI CONTROLS
+       ===================================================================== */
+    function initTabs() {
+      const tabBar = $('#tab-bar');
+      tabBar.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          tabBar.dataset.active = tab;
+          tabBar.querySelectorAll('.tab-btn').forEach(b => {
+            b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false');
+          });
+          $$('.tab-panel').forEach(p => {
+            const isActive = p.id === 'panel-' + tab;
+            p.classList.toggle('active', isActive);
+            p.hidden = !isActive;
+          });
+          if (tab === 'spreadsheet') {
+            renderTable();
+          }
+        });
+      });
+    }
+
+    function initSliders() {
+      $('#tl-slider').addEventListener('input', (e) => {
+        state.timelinePct = parseInt(e.target.value, 10);
+        $('#tl-val').textContent = state.timelinePct + '%';
+        renderTable();
+      });
+
+      $('#grid-slider').addEventListener('input', (e) => {
+        state.gridThickness = parseInt(e.target.value, 10);
+        $('#grid-val').textContent = state.gridThickness + 'px';
+        document.documentElement.style.setProperty('--grid-thickness', state.gridThickness + 'px');
+      });
+
+      $('#row-slider').addEventListener('input', (e) => {
+        state.rowHeight = parseInt(e.target.value, 10);
+        $('#row-val').textContent = state.rowHeight + 'px';
+        document.documentElement.style.setProperty('--row-height', state.rowHeight + 'px');
+      });
+    }
+
+    function initDVRControls() {
+      $$('.mode-switch button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dvrMode = btn.dataset.mode;
+          $$('.mode-switch button').forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      const pauseBtn = $('#dvr-pause');
+      pauseBtn.addEventListener('click', () => {
+        state.dvrPaused = !state.dvrPaused;
+        pauseBtn.textContent = state.dvrPaused ? '▶' : '❚❚';
+        pauseBtn.setAttribute('aria-label', state.dvrPaused ? 'Resume simulation' : 'Pause simulation');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target.matches('input, textarea')) return;
+        if (e.code === 'Space') { e.preventDefault(); pauseBtn.click(); }
+        if (e.key === 't' || e.key === 'T') { state.dvrMode = 'thermal'; syncModeButtons(); }
+        if (e.key === 'n' || e.key === 'N') { state.dvrMode = 'night'; syncModeButtons(); }
+        if (e.key === 'm' || e.key === 'M') { state.dvrMode = 'mono'; syncModeButtons(); }
+      });
+    }
+
+    function syncModeButtons() {
+      $$('.mode-switch button').forEach(b => b.classList.toggle('active', b.dataset.mode === state.dvrMode));
+    }
+
+    /* =====================================================================
+       9. KPI / VLM / LIVE INDICATORS
+       ===================================================================== */
+    function updateKPIs() {
+      const eventsEl = $('#kpi-events');
+      if (eventsEl) eventsEl.textContent = state.events.length;
+
+      const confEl = $('#kpi-confidence');
+      if (confEl) {
+        if (state.events.length === 0) {
+          confEl.textContent = '—';
+        } else {
+          const mean = state.events.reduce((s, e) => s + e.confidence, 0) / state.events.length;
+          confEl.textContent = (mean * 100).toFixed(1) + '%';
+        }
+      }
+
+      const latEl = $('#kpi-latency');
+      if (latEl) {
+        const base = 38 + Math.random() * 14;
+        latEl.textContent = Math.round(base) + 'ms';
+      }
+
+      const camEl = $('#kpi-cameras');
+      if (camEl) camEl.textContent = CAMERAS.length + ' / ' + CAMERAS.length;
+    }
+
+    function addVLMEntry(evt) {
+      const log = $('#vlm-log');
+      if (!log) return;
+
+      const camInfo = CAMERAS.find(c => c.id === evt.camera) || { name: evt.camera };
+
+      const templates = [
+        `Subject in frame at <b>${evt.camera}</b> matches <b>${evt.type.toLowerCase()}</b> profile · confidence <b>${(evt.confidence*100).toFixed(1)}%</b>.`,
+        `VLM describes <b>${evt.type.toLowerCase()}</b> near <b>${camInfo.name}</b>; motion vector stable.`,
+        `Semantic tag: <b>${evt.type}</b> · scene: ${camInfo.name} · trust <b>${(evt.confidence*100).toFixed(1)}%</b>.`,
+        `Anomaly narrative: <b>${evt.type.toLowerCase()}</b> observed at <b>${evt.camera}</b> with <b>${(evt.confidence*100).toFixed(1)}%</b> detection confidence.`
+      ];
+      const text = templates[Math.floor(Math.random() * templates.length)];
+
+      const entry = document.createElement('div');
+      entry.className = 'vlm-entry';
+      entry.innerHTML = `
+        <span class="vlm-ts">${formatClock(evt.timestamp)} · ${escapeHtml(evt.camera)}</span>
+        <span class="vlm-text">${text}</span>
+      `;
+
+      log.insertBefore(entry, log.firstChild);
+
+      // cap log length
+      while (log.children.length > 40) log.removeChild(log.lastChild);
+
+      state.vlmCount++;
+      const countEl = $('#vlm-count');
+      if (countEl) countEl.textContent = state.vlmCount;
+    }
+
+    function flashLiveBadge() {
+      const badge = $('#live-badge');
+      if (!badge) return;
+      badge.classList.remove('flash');
+      void badge.offsetWidth;
+      badge.classList.add('flash');
+    }
+
+    function flashCountBadge() {
+      const el = $('#event-count');
+      if (!el) return;
+      el.classList.remove('flash');
+      void el.offsetWidth;
+      el.classList.add('flash');
+      setTimeout(() => el.classList.remove('flash'), 400);
+    }
+
+    function updateClock() {
+      const el = $('#clock');
+      if (el) el.textContent = formatClock(new Date());
+    }
+
+    /* =====================================================================
+       10. MLOPS PIPELINE PANEL
+       ===================================================================== */
+    const MLOPS_STAGES = [
+      { name: 'Data Ingest',       icon: 'camera', status: 'ok',   pct: 94, left: '4 streams · 24 fps', right: '0 drops' },
+      { name: 'Preprocessing',     icon: 'layers', status: 'ok',   pct: 88, left: 'gpu 41%',         right: '1.2 ms/frame' },
+      { name: 'Model Inference',   icon: 'cpu',    status: 'ok',   pct: 81, left: 'yolov8x-int8',   right: '18 ms' },
+      { name: 'VLM Captioning',    icon: 'spark',  status: 'warn', pct: 63, left: 'llava-1.5-7b',   right: 'queue 3' },
+      { name: 'WORM Logging',      icon: 'lock',   status: 'ok',   pct: 99, left: 'append-only',    right: '0 errors' }
+    ];
+
+    function renderMLOps() {
+      const wrap = $('#mlops-stages');
+      if (!wrap) return;
+      wrap.innerHTML = MLOPS_STAGES.map(s => `
+        <div class="mlops-stage" data-stage="${escapeHtml(s.name)}">
+          <div class="stage-head">
+            <span class="stage-name"><span class="stage-icon">${stageIcon(s.icon)}</span>${escapeHtml(s.name)}</span>
+            <span class="stage-status ${s.status}">${s.status === 'ok' ? 'ONLINE' : s.status === 'warn' ? 'DEGRADED' : 'DOWN'}</span>
+          </div>
+          <div class="stage-bar"><div class="stage-fill" data-pct="${s.pct}" style="width:${s.pct}%"></div></div>
+          <div class="stage-meta"><span>${escapeHtml(s.left)}</span><span>${escapeHtml(s.right)}</span></div>
+        </div>
+      `).join('');
+    }
+
+    function stageIcon(name) {
+      switch (name) {
+        case 'camera': return '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/></svg>';
+        case 'layers': return '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 10 6-10 6L2 8z"/><path d="m2 14 10 6 10-6"/></svg>';
+        case 'cpu':    return '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>';
+        case 'spark':  return '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4"/></svg>';
+        case 'lock':   return '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+        default: return '';
+      }
+    }
+
+    function jitterMLOps() {
+      MLOPS_STAGES.forEach((s, i) => {
+        if (s.status === 'ok') {
+          s.pct = Math.max(70, Math.min(100, s.pct + (Math.random() - 0.5) * 4));
+        } else {
+          s.pct = Math.max(40, Math.min(85, s.pct + (Math.random() - 0.5) * 6));
+        }
+        const fill = document.querySelector(`.mlops-stage[data-stage="${s.name}"] .stage-fill`);
+        if (fill) fill.style.width = s.pct.toFixed(0) + '%';
+      });
+    }
+
+    /* =====================================================================
+       11. AUTO-INJECTION LOOP
+       ===================================================================== */
+    let injectionTimer = null;
+
+    function scheduleNextInjection() {
+      const delay = 2200 + Math.random() * 2600; // 2.2–4.8s
+      injectionTimer = setTimeout(() => {
+        if (!state.dvrPaused) {
+          const cam = CAMERAS[Math.floor(Math.random() * CAMERAS.length)];
+          const type = EVENT_TYPES[Math.floor(Math.random() * EVENT_TYPES.length)];
+          const conf = 0.72 + Math.random() * 0.26;
+          injectEvent(cam.id, type, conf);
+        }
+        scheduleNextInjection();
+      }, delay);
+    }
+
+    /* =====================================================================
+       12. BOOTSTRAP
+       ===================================================================== */
+    function boot() {
+      buildDVRGrid();
+      renderMLOps();
+      initTabs();
+      initSliders();
+      initDVRControls();
+      initColumnResize();
+      initSorting();
+      updateKPIs();
+      renderTable();
+
+      // seed a small initial dataset so the spreadsheet isn't empty
+      const seedCount = 8;
+      for (let i = 0; i < seedCount; i++) {
+        const cam = CAMERAS[Math.floor(Math.random() * CAMERAS.length)];
+        const type = EVENT_TYPES[Math.floor(Math.random() * EVENT_TYPES.length)];
+        const conf = 0.74 + Math.random() * 0.24;
+        const evt = makeEvent(cam.id, type, conf);
+        evt.timestamp = new Date(Date.now() - (seedCount - i) * 8000);
+        state.events.unshift(evt);
+      }
+      state.events.sort((a, b) => b.timestamp - a.timestamp);
+      updateKPIs();
+      renderTable();
+
+      // start loops
+      dvrRAF = requestAnimationFrame(dvrLoop);
+      scheduleNextInjection();
+
+      setInterval(updateClock, 1000);
+      setInterval(jitterMLOps, 2800);
+      setInterval(() => {
+        const latEl = $('#kpi-latency');
+        if (latEl) latEl.textContent = Math.round(35 + Math.random() * 22) + 'ms';
+      }, 2000);
+
+      // handle resize
+      let resizeTO = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTO);
+        resizeTO = setTimeout(() => {
+          feeds.forEach(f => f.resize());
+        }, 120);
+      });
+
+      updateClock();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+  </script>
+</body>
+</html>

@@ -5,6 +5,6 @@ import { getState, tick } from '@/lib/hydro/engine'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  tick()
+  await tick()
   return ok({ ok: true, data: await getState() })
 }

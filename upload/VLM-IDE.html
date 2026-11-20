@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cyber">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kariega Protocol · MLOps Sandbox + Spreadsheet</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f1318;
+            --bg-elev: #161c23;
+            --bg-card: #1d252e;
+            --bg-glass: rgba(22, 28, 35, 0.85);
+            
+            --fg: #e2f7e8;
+            --fg-dim: #8ab8a0;
+            --muted: #4a6354;
+            
+            --accent: #00ff88;
+            --accent-dim: #00a659;
+            --accent-cyan: #00e5ff;
+            --accent-amber: #ffb020;
+            --accent-danger: #ff4d4d;
+            --accent-purple: #b366ff;
+            
+            --border: rgba(0, 255, 136, 0.15);
+            --border-strong: rgba(0, 255, 136, 0.4);
+            
+            --font-ui: 'Space Grotesk', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+
+            --grid-row-height: 32px;
+            --grid-line-height: 1px;
+            --grid-font-size: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font-ui);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(0, 255, 136, 0.05) 0%, transparent 50%),
+                linear-gradient(rgba(0, 255, 136, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 136, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px;
+        }
+
+        /* Top Bar */
+        header {
+            height: 48px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            z-index: 100;
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: 1px; color: var(--fg); }
+        .brand-icon { color: var(--accent); font-size: 18px; }
+        .brand span { color: var(--accent); }
+
+        .mlops-status { display: flex; gap: 20px; align-items: center; }
+        .status-item { display: flex; align-items: center; gap: 6px; color: var(--fg-dim); }
+        .status-led { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+        .status-led.live { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+        .status-led.warn { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
+        .status-led.sync { background: var(--accent-cyan); animation: pulse 2s infinite; }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        /* Workspace */
+        .workspace {
+            display: grid;
+            grid-template-columns: 240px 1fr 380px;
+            height: calc(100vh - 48px);
+            gap: 1px;
+            background: var(--border);
+        }
+
+        .panel { background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Left Panel: Explorer */
+        .explorer { background: var(--bg-elev); }
+        .explorer-header { padding: 12px 16px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px; color: var(--muted); border-bottom: 1px solid var(--border); }
+        .file-tree { padding: 8px 0; overflow-y: auto; flex: 1; font-family: var(--font-mono); font-size: 12px; }
+        .tree-item { padding: 4px 16px; cursor: pointer; color: var(--fg-dim); display: flex; align-items: center; gap: 8px; transition: background 0.2s; }
+        .tree-item:hover { background: rgba(0, 255, 136, 0.05); color: var(--fg); }
+        .tree-item.active { background: rgba(0, 255, 136, 0.1); border-left: 2px solid var(--accent); color: var(--accent); }
+        .tree-item .icon { color: var(--muted); font-size: 10px; }
+        .tree-item.folder .icon { color: var(--accent-cyan); }
+        .tree-item.nix .icon { color: var(--accent-purple); }
+
+        /* Center Panel */
+        .main-area { position: relative; display: flex; flex-direction: column; }
+        .tabs { display: flex; background: var(--bg-elev); border-bottom: 1px solid var(--border); }
+        .tab { padding: 10px 16px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); cursor: pointer; border-right: 1px solid var(--border); }
+        .tab.active { background: var(--bg); color: var(--accent); border-top: 2px solid var(--accent); }
+
+        .view-container { flex: 1; position: relative; overflow: hidden; display: none; }
+        .view-container.active { display: flex; flex-direction: column; }
+
+        /* Terminal View */
+        .terminal-container {
+            flex: 1;
+            background: #0a0d10;
+            padding: 16px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: #c9d1d9;
+            overflow-y: auto;
+            line-height: 1.6;
+        }
+        .term-line { display: flex; gap: 8px; margin-bottom: 4px; }
+        .term-prompt { color: var(--accent-purple); font-weight: bold; }
+        .term-cmd { color: #fff; }
+        .term-out { color: var(--fg-dim); }
+        .term-success { color: var(--accent); }
+        .term-err { color: var(--accent-danger); }
+        .term-highlight { color: var(--accent-cyan); }
+        .cursor { display: inline-block; width: 8px; height: 15px; background: var(--accent); animation: blink 1s step-end infinite; vertical-align: middle; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Spreadsheet View */
+        .spreadsheet-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            background: var(--bg-elev);
+            border-bottom: 1px solid var(--border);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            flex-wrap: wrap;
+        }
+        .toolbar-group { display: flex; align-items: center; gap: 8px; }
+        .toolbar-label { color: var(--muted); }
+        .slider-container { display: flex; align-items: center; gap: 8px; }
+        input[type="range"] {
+            -webkit-appearance: none;
+            height: 4px;
+            background: var(--border-strong);
+            border-radius: 2px;
+            outline: none;
+            width: 120px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 8px var(--accent);
+        }
+        .spreadsheet-container {
+            flex: 1;
+            overflow: auto;
+            background: var(--bg);
+            position: relative;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: var(--font-mono);
+            font-size: var(--grid-font-size);
+            white-space: nowrap;
+        }
+        th {
+            background: var(--bg-elev);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            padding: 0;
+            border: var(--grid-line-height) solid var(--border);
+            text-align: left;
+            font-weight: 600;
+            color: var(--accent-cyan);
+            user-select: none;
+            cursor: pointer;
+        }
+        th .th-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            height: var(--grid-row-height);
+        }
+        th .resizer {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 6px;
+            cursor: col-resize;
+            z-index: 20;
+            background: transparent;
+            transition: background 0.2s;
+        }
+        th .resizer:hover, th .resizer.dragging {
+            background: var(--accent);
+        }
+        th .sort-indicator {
+            font-size: 10px;
+            color: var(--muted);
+            margin-left: 4px;
+        }
+        th.sorted .sort-indicator { color: var(--accent); }
+        td {
+            padding: 6px 12px;
+            height: var(--grid-row-height);
+            border: var(--grid-line-height) solid var(--border);
+            color: var(--fg-dim);
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        tr:nth-child(even) td { background: rgba(255, 255, 255, 0.01); }
+        tr:hover td { background: rgba(0, 255, 136, 0.03); color: var(--fg); }
+        .cell-highlight { color: var(--accent); font-weight: bold; }
+        .cell-danger { color: var(--accent-danger); }
+        .cell-warn { color: var(--accent-amber); }
+        .cell-ok { color: var(--accent); }
+
+        /* Right Panel */
+        .right-panel { background: var(--bg-elev); display: grid; grid-template-rows: 1fr 1fr; gap: 1px; background: var(--border); }
+        .dvr-panel, .mlops-panel { background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+        .panel-header { padding: 10px 16px; background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px; color: var(--accent); display: flex; justify-content: space-between; }
+
+        .dvr-viewport { flex: 1; position: relative; background: #05080a; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .cam-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 95%; height: 95%; }
+        .cam-node { background: rgba(10, 20, 15, 0.5); border: 1px solid rgba(0,255,136,0.2); position: relative; overflow: hidden; }
+        .cam-node::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 10px, rgba(0,255,136,0.05) 10px, rgba(0,255,136,0.05) 11px); pointer-events: none; }
+        .node-label { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,0.8); border-left: 2px solid var(--accent); padding: 2px 6px; font-family: var(--font-mono); font-size: 9px; color: var(--fg); z-index: 2; }
+        .ai-bbox { position: absolute; border: 2px solid var(--accent); background: rgba(0, 255, 136, 0.1); z-index: 5; display: none; transition: all 0.3s; }
+        .ai-bbox.alert { border-color: var(--accent-danger); background: rgba(255, 77, 77, 0.15); }
+        .bbox-label { position: absolute; top: -18px; left: -2px; background: var(--accent); color: #000; font-family: var(--font-mono); font-size: 9px; font-weight: bold; padding: 1px 4px; white-space: nowrap; }
+        .ai-bbox.alert .bbox-label { background: var(--accent-danger); color: #fff; }
+
+        .vlm-box { padding: 12px; background: rgba(0, 229, 255, 0.05); border-top: 1px solid rgba(0, 229, 255, 0.2); min-height: 80px; }
+        .vlm-box h4 { font-family: var(--font-mono); font-size: 9px; color: var(--accent-cyan); margin-bottom: 4px; letter-spacing: 1px; }
+        .vlm-box p { font-size: 12px; line-height: 1.4; color: #d0f0e0; }
+
+        .mlops-content { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .pipeline-step { display: flex; align-items: center; justify-content: space-between; padding: 8px; border: 1px solid var(--border); border-radius: 4px; background: rgba(255,255,255,0.02); font-family: var(--font-mono); font-size: 11px; }
+        .pipeline-step.active { border-color: var(--accent-cyan); background: rgba(0, 229, 255, 0.05); }
+        .pipeline-step.done { border-color: var(--accent-dim); }
+        .step-name { color: var(--fg-dim); }
+        .step-status { font-weight: bold; font-size: 10px; }
+        .step-status.ok { color: var(--accent); }
+        .step-status.running { color: var(--accent-cyan); }
+        .step-status.pending { color: var(--muted); }
+        
+        .ledger-stream { font-family: var(--font-mono); font-size: 9px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+        .ledger-event { padding: 4px 8px; border-left: 2px solid var(--accent-dim); background: rgba(255,255,255,0.02); }
+        .ledger-event.critical { border-left-color: var(--accent-danger); color: var(--accent-danger); }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-dim); }
+    </style>
+</head>
+<body>
+
+    <!-- Top Bar -->
+    <header>
+        <div class="brand">
+            <div class="brand-icon">◈</div>
+            KARIEGA <span>// SANDBOX + SPREADSHEET</span>
+        </div>
+        <div class="mlops-status">
+            <div class="status-item"><div class="status-led live"></div> TEKTON CI</div>
+            <div class="status-item"><div class="status-led sync"></div> ARGO CD</div>
+            <div class="status-item"><div class="status-led live"></div> MLFLOW</div>
+            <div class="status-item"><div class="status-led live"></div> HARBOR</div>
+            <div class="status-item" style="color: var(--accent-purple);"><div class="status-led live" style="background: var(--accent-purple); box-shadow: 0 0 8px var(--accent-purple);"></div> NIX ENV</div>
+        </div>
+    </header>
+
+    <!-- Workspace -->
+    <div class="workspace">
+        <!-- Left: Explorer -->
+        <aside class="panel explorer">
+            <div class="explorer-header">EXPLORER · KARIEGA-PROTOCOL</div>
+            <div class="file-tree">
+                <div class="tree-item folder"><span class="icon">▼</span> 📁 nix</div>
+                <div class="tree-item nix" style="padding-left: 32px;"><span class="icon">❄</span> flake.nix</div>
+                <div class="tree-item nix" style="padding-left: 32px;"><span class="icon">❄</span> shell.nix</div>
+                <div class="tree-item folder"><span class="icon">▼</span> 📁 src</div>
+                <div class="tree-item" style="padding-left: 32px;"><span class="icon">TS</span> index.ts</div>
+                <div class="tree-item" style="padding-left: 32px;"><span class="icon">TS</span> edge-gateway.ts</div>
+                <div class="tree-item" style="padding-left: 32px;"><span class="icon">TS</span> vlm-worker.ts</div>
+                <div class="tree-item folder"><span class="icon">▼</span> 📁 mlops</div>
+                <div class="tree-item" style="padding-left: 32px;"><span class="icon">YML</span> tekton-pipeline.yaml</div>
+                <div class="tree-item" style="padding-left: 32px;"><span class="icon">YML</span> argo-app-of-apps.yaml</div>
+                <div class="tree-item" style="padding-left: 32px;"><span class="icon">PY</span> train_yolo.py</div>
+                <div class="tree-item folder"><span class="icon">▼</span> 📁 infra</div>
+                <div class="tree-item" style="padding-left: 32px;"><span class="icon">YML</span> k3s-cluster.yaml</div>
+                <div class="tree-item" style="padding-left: 32px;"><span class="icon">🔒</span> kyverno-policy.yaml</div>
+                <div class="tree-item folder"><span class="icon">▼</span> 📁 dvr</div>
+                <div class="tree-item" style="padding-left: 32px;"><span class="icon">JSON</span> agent-dvr-config.json</div>
+            </div>
+        </aside>
+
+        <!-- Center: Terminal / Spreadsheet -->
+        <main class="panel main-area">
+            <div class="tabs">
+                <div class="tab active" data-view="terminal">TERMINAL</div>
+                <div class="tab" data-view="spreadsheet">SPREADSHEET</div>
+            </div>
+
+            <!-- Terminal View -->
+            <div class="view-container active" id="view-terminal">
+                <div class="terminal-container" id="terminal"></div>
+            </div>
+
+            <!-- Spreadsheet View -->
+            <div class="view-container" id="view-spreadsheet">
+                <div class="spreadsheet-toolbar">
+                    <div class="toolbar-group">
+                        <span class="toolbar-label">GRID LINES:</span>
+                        <input type="range" id="grid-line-size" min="0" max="3" step="1" value="1">
+                        <span id="grid-line-val">1px</span>
+                    </div>
+                    <div class="toolbar-group">
+                        <span class="toolbar-label">ROW HEIGHT:</span>
+                        <input type="range" id="grid-row-height" min="24" max="56" step="4" value="32">
+                        <span id="grid-row-val">32px</span>
+                    </div>
+                    <div class="toolbar-group">
+                        <span class="toolbar-label">TIME FILTER:</span>
+                        <input type="range" id="time-filter" min="0" max="100" value="100">
+                        <span id="time-val">Last 100%</span>
+                    </div>
+                    <div class="toolbar-group" style="margin-left: auto;">
+                        <span class="toolbar-label">EVENTS:</span>
+                        <span id="event-count">0</span>
+                    </div>
+                </div>
+                <div class="spreadsheet-container" id="spreadsheet-container">
+                    <table id="event-table">
+                        <thead>
+                            <tr>
+                                <th data-key="timestamp">Timestamp <span class="sort-indicator">▼</span></th>
+                                <th data-key="camera">Camera <span class="sort-indicator"></span></th>
+                                <th data-key="type">Type <span class="sort-indicator"></span></th>
+                                <th data-key="confidence">Confidence <span class="sort-indicator"></span></th>
+                                <th data-key="status">Status <span class="sort-indicator"></span></th>
+                                <th data-key="hash">WORM Hash <span class="sort-indicator"></span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="event-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right: AI DVR & MLOps -->
+        <aside class="right-panel">
+            <div class="dvr-panel">
+                <div class="panel-header">
+                    <span>AGENT DVR · YOLOv8</span>
+                    <span id="dvr-status" style="color: var(--accent-amber);">INITIALIZING...</span>
+                </div>
+                <div class="dvr-viewport">
+                    <div class="cam-grid">
+                        <div class="cam-node">
+                            <div class="node-label">CAM-01 | LOADING BAY</div>
+                            <div class="ai-bbox" id="bbox-1"><span class="bbox-label">Person 98%</span></div>
+                        </div>
+                        <div class="cam-node">
+                            <div class="node-label">CAM-02 | PERIMETER</div>
+                            <div class="ai-bbox" id="bbox-2"><span class="bbox-label">Vehicle 89%</span></div>
+                        </div>
+                        <div class="cam-node">
+                            <div class="node-label">CAM-03 | SERVER ROOM</div>
+                            <div class="ai-bbox alert" id="bbox-3"><span class="bbox-label">Motion 76%</span></div>
+                        </div>
+                        <div class="cam-node">
+                            <div class="node-label">CAM-04 | MAIN GATE</div>
+                            <div class="ai-bbox" id="bbox-4"><span class="bbox-label">Crowd 82%</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="vlm-box">
+                    <h4>VLM CONTEXT (Llama 3.2 Vision)</h4>
+                    <p id="vlm-text">Awaiting high-confidence YOLO trigger...</p>
+                </div>
+            </div>
+
+            <div class="mlops-panel">
+                <div class="panel-header">
+                    <span>MLOps PIPELINE</span>
+                    <span style="color: var(--accent-purple);">BUN / NIX</span>
+                </div>
+                <div class="mlops-content">
+                    <div class="pipeline-step" id="step-1">
+                        <span class="step-name">1. Source Build (Bun)</span>
+                        <span class="step-status pending" id="status-1">PENDING</span>
+                    </div>
+                    <div class="pipeline-step" id="step-2">
+                        <span class="step-name">2. Tekton CI Pipeline</span>
+                        <span class="step-status pending" id="status-2">PENDING</span>
+                    </div>
+                    <div class="pipeline-step" id="step-3">
+                        <span class="step-name">3. Harbor CVE Gate</span>
+                        <span class="step-status pending" id="status-3">PENDING</span>
+                    </div>
+                    <div class="pipeline-step" id="step-4">
+                        <span class="step-name">4. Argo CD Sync</span>
+                        <span class="step-status pending" id="status-4">PENDING</span>
+                    </div>
+                    <div class="pipeline-step" id="step-5">
+                        <span class="step-name">5. MLflow Model Registry</span>
+                        <span class="step-status pending" id="status-5">PENDING</span>
+                    </div>
+                    
+                    <div class="ledger-stream" id="ledger"></div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // ==========================================
+        // TAB SWITCHING
+        // ==========================================
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                const view = tab.dataset.view;
+                document.querySelectorAll('.view-container').forEach(v => v.classList.remove('active'));
+                document.getElementById(`view-${view}`).classList.add('active');
+            });
+        });
+
+        // ==========================================
+        // TERMINAL SIMULATION
+        // ==========================================
+        const terminal = document.getElementById('terminal');
+        
+        const commands = [
+            { cmd: "nix develop .#mlops-env", out: "❄️  Loading Nix environment...\n❄️  Node 22, Bun 1.1.0, Python 3.11, Kubectl, Tekton CLI loaded." },
+            { cmd: "bun install", out: "Resolving dependencies...\nInstalled 45 packages in 320ms.\n✔  @types/node, express, zod, pg, drizzle-orm" },
+            { cmd: "bun run build:gateway", out: "Bundling edge-gateway.ts...\n✔  Build completed in 1.2s. Output: dist/gateway.js" },
+            { cmd: "bun run build:vlm-worker", out: "Bundling vlm-worker.ts...\n✔  Build completed in 0.8s. Output: dist/vlm.js" },
+            { cmd: "tkn pipeline start kariega-build --param git-revision=main", out: "PipelineRun started: kariega-build-run-001\nWaiting for logs..." },
+            { cmd: "kubectl apply -f mlops/argo-app-of-apps.yaml", out: "application.argoproj.io/kariega-app created\nSyncing..." },
+            { cmd: "mlflow models serve -m models:/yolov8n-perimeter/Production", out: "Serving YOLOv8n on http://0.0.0.0:5001\nWORM ledger connected." }
+        ];
+
+        let cmdIndex = 0;
+
+        function typeLine() {
+            if (cmdIndex >= commands.length) {
+                appendLine("term-prompt", "root@kariega-sandbox:~#", "Session active. Awaiting AI DVR events...");
+                return;
+            }
+
+            const step = commands[cmdIndex];
+            const line = document.createElement('div');
+            line.className = 'term-line';
+            
+            const prompt = document.createElement('span');
+            prompt.className = 'term-prompt';
+            prompt.textContent = "user@kariega:~$";
+            
+            const cmd = document.createElement('span');
+            cmd.className = 'term-cmd';
+            cmd.textContent = " ";
+            
+            line.appendChild(prompt);
+            line.appendChild(cmd);
+            
+            const cursor = document.createElement('span');
+            cursor.className = 'cursor';
+            line.appendChild(cursor);
+            
+            terminal.appendChild(line);
+            terminal.scrollTop = terminal.scrollHeight;
+
+            let charIndex = 0;
+            const text = step.cmd;
+            
+            const typeChar = setInterval(() => {
+                if (charIndex < text.length) {
+                    cmd.textContent += text[charIndex];
+                    charIndex++;
+                    terminal.scrollTop = terminal.scrollHeight;
+                } else {
+                    clearInterval(typeChar);
+                    cursor.remove();
+                    
+                    setTimeout(() => {
+                        const outDiv = document.createElement('div');
+                        outDiv.className = 'term-out';
+                        outDiv.innerHTML = step.out.replace(/\n/g, '<br>');
+                        terminal.appendChild(outDiv);
+                        terminal.scrollTop = terminal.scrollHeight;
+                        
+                        cmdIndex++;
+                        setTimeout(typeLine, 500);
+                    }, 300);
+                }
+            }, 30);
+        }
+
+        function appendLine(type, promptTxt, text) {
+            const line = document.createElement('div');
+            line.className = 'term-line';
+            line.innerHTML = `<span class="${type}">${promptTxt}</span><span class="term-out">${text}</span>`;
+            terminal.appendChild(line);
+        }
+
+        setTimeout(typeLine, 1000);
+
+        // ==========================================
+        // SPREADSHEET LOGIC
+        // ==========================================
+        const eventData = []; // { timestamp, camera, type, confidence, status, hash }
+        const table = document.getElementById('event-table');
+        const tbody = document.getElementById('event-tbody');
+        const spreadsheetContainer = document.getElementById('spreadsheet-container');
+        const eventCountSpan = document.getElementById('event-count');
+
+        let sortKey = 'timestamp';
+        let sortAsc = false;
+        let timeFilter = 100; // percentage of events to show (last X%)
+
+        // Add initial dummy data
+        function seedData() {
+            const now = Date.now();
+            for (let i = 0; i < 20; i++) {
+                const isThreat = Math.random() > 0.7;
+                const type = isThreat ? 'BREACH' : 'MOTION';
+                const status = isThreat ? 'CRITICAL' : 'LOGGED';
+                const conf = (Math.random() * 0.3 + 0.7).toFixed(2);
+                const hash = '0x' + Array.from({length: 12}, () => Math.floor(Math.random()*16).toString(16)).join('');
+                eventData.push({
+                    timestamp: new Date(now - i * 60000).toISOString(),
+                    camera: `CAM-0${Math.floor(Math.random()*4)+1}`,
+                    type,
+                    confidence: conf,
+                    status,
+                    hash
+                });
+            }
+            renderTable();
+        }
+
+        function renderTable() {
+            // Apply time filter (last X% of events)
+            let filtered = [...eventData];
+            if (timeFilter < 100) {
+                const cutoff = Math.floor(filtered.length * (timeFilter / 100));
+                filtered = filtered.slice(-cutoff);
+            }
+
+            // Sort
+            filtered.sort((a, b) => {
+                let valA = a[sortKey], valB = b[sortKey];
+                if (sortKey === 'timestamp') {
+                    valA = new Date(valA).getTime();
+                    valB = new Date(valB).getTime();
+                } else if (sortKey === 'confidence') {
+                    valA = parseFloat(valA);
+                    valB = parseFloat(valB);
+                } else {
+                    valA = String(valA).toLowerCase();
+                    valB = String(valB).toLowerCase();
+                }
+                if (valA < valB) return sortAsc ? -1 : 1;
+                if (valA > valB) return sortAsc ? 1 : -1;
+                return 0;
+            });
+
+            tbody.innerHTML = '';
+            filtered.forEach(row => {
+                const tr = document.createElement('tr');
+                const ts = new Date(row.timestamp).toLocaleTimeString('en-GB', { hour12: false });
+                const isThreat = row.type === 'BREACH';
+                const statusClass = isThreat ? 'cell-danger' : 'cell-ok';
+                tr.innerHTML = `
+                    <td>${ts}</td>
+                    <td>${row.camera}</td>
+                    <td class="${isThreat ? 'cell-danger' : 'cell-ok'}">${row.type}</td>
+                    <td>${row.confidence}</td>
+                    <td class="${statusClass}">${row.status}</td>
+                    <td class="cell-highlight">${row.hash}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            eventCountSpan.textContent = filtered.length;
+        }
+
+        // Column sorting
+        document.querySelectorAll('th').forEach(th => {
+            const resizer = document.createElement('div');
+            resizer.className = 'resizer';
+            th.appendChild(resizer);
+            const content = th.childNodes[0].textContent.trim();
+            th.innerHTML = `<div class="th-content"><span>${content}</span><span class="sort-indicator"></span></div>`;
+            th.appendChild(resizer);
+
+            th.querySelector('.th-content').addEventListener('click', (e) => {
+                if (e.target.classList.contains('resizer')) return;
+                const key = th.dataset.key;
+                if (sortKey === key) {
+                    sortAsc = !sortAsc;
+                } else {
+                    sortKey = key;
+                    sortAsc = true;
+                }
+                document.querySelectorAll('th').forEach(t => t.classList.remove('sorted'));
+                th.classList.add('sorted');
+                th.querySelector('.sort-indicator').textContent = sortAsc ? '▲' : '▼';
+                renderTable();
+            });
+
+            // Resizer logic
+            let startX, startWidth;
+            resizer.addEventListener('mousedown', (e) => {
+                e.stopPropagation();
+                resizer.classList.add('dragging');
+                startX = e.clientX;
+                startWidth = th.offsetWidth;
+                const onMouseMove = (e) => {
+                    const dx = e.clientX - startX;
+                    const newWidth = Math.max(50, startWidth + dx);
+                    th.style.width = newWidth + 'px';
+                    th.style.minWidth = newWidth + 'px';
+                };
+                const onMouseUp = () => {
+                    resizer.classList.remove('dragging');
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('mouseup', onMouseUp);
+                };
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+            });
+        });
+
+        // Grid line size slider
+        const gridLineSlider = document.getElementById('grid-line-size');
+        const gridLineVal = document.getElementById('grid-line-val');
+        gridLineSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            gridLineVal.textContent = val + 'px';
+            document.documentElement.style.setProperty('--grid-line-height', val + 'px');
+        });
+
+        // Row height slider
+        const rowHeightSlider = document.getElementById('grid-row-height');
+        const rowHeightVal = document.getElementById('grid-row-val');
+        rowHeightSlider.addEventListener('input', (e) => {
+            const val = e.target.value;
+            rowHeightVal.textContent = val + 'px';
+            document.documentElement.style.setProperty('--grid-row-height', val + 'px');
+        });
+
+        // Time filter slider
+        const timeSlider = document.getElementById('time-filter');
+        const timeVal = document.getElementById('time-val');
+        timeSlider.addEventListener('input', (e) => {
+            timeFilter = parseInt(e.target.value);
+            timeVal.textContent = `Last ${timeFilter}%`;
+            renderTable();
+        });
+
+        // ==========================================
+        // MLOPS PIPELINE
+        // ==========================================
+        function updatePipeline(step, status) {
+            const el = document.getElementById(`status-${step}`);
+            const stepEl = document.getElementById(`step-${step}`);
+            
+            if (status === "running") {
+                el.className = "step-status running";
+                el.textContent = "RUNNING";
+                stepEl.classList.add('active');
+            } else if (status === "ok") {
+                el.className = "step-status ok";
+                el.textContent = "SUCCESS";
+                stepEl.classList.remove('active');
+                stepEl.classList.add('done');
+            }
+        }
+
+        // ==========================================
+        // AI DVR & VLM SIMULATION
+        // ==========================================
+        let isConnected = false;
+        const vlmText = document.getElementById('vlm-text');
+        const dvrStatus = document.getElementById('dvr-status');
+        const ledger = document.getElementById('ledger');
+
+        function startDVR() {
+            dvrStatus.textContent = "LIVE · STREAMING";
+            dvrStatus.style.color = "var(--accent)";
+            isConnected = true;
+            setInterval(triggerEdgeSimulation, 4000);
+        }
+
+        function triggerEdgeSimulation() {
+            if (!isConnected) return;
+
+            const camId = Math.floor(Math.random() * 4) + 1;
+            const bbox = document.getElementById(`bbox-${camId}`);
+            const isAlert = Math.random() > 0.7;
+
+            bbox.style.top = `${Math.floor(Math.random() * 40) + 20}%`;
+            bbox.style.left = `${Math.floor(Math.random() * 40) + 20}%`;
+            bbox.style.width = `${Math.floor(Math.random() * 20) + 15}%`;
+            bbox.style.height = `${Math.floor(Math.random() * 20) + 15}%`;
+            
+            if (isAlert) {
+                bbox.classList.add('alert');
+                bbox.querySelector('.bbox-label').innerText = "Person 94%";
+                bbox.style.display = 'block';
+                
+                triggerVLMCascade(camId, bbox);
+            } else {
+                bbox.classList.remove('alert');
+                bbox.querySelector('.bbox-label').innerText = "Vehicle 88%";
+                bbox.style.display = 'block';
+                
+                // Tier 1 log only
+                addLedgerEvent('YOLO', `CAM-0${camId} detected Vehicle (88%). Logged.`, false);
+                addEventToSpreadsheet('MOTION', camId, '0.88', 'LOGGED', false);
+                
+                setTimeout(() => { bbox.style.display = 'none'; }, 2000);
+            }
+        }
+
+        function triggerVLMCascade(camId, bboxEl) {
+            vlmText.innerText = `[YOLO Trigger] Analyzing crops from CAM-0${camId}...`;
+            updatePipeline(5, "running");
+            
+            setTimeout(() => {
+                const contexts = [
+                    "Individual in dark clothing carrying a crowbar near the loading bay doors.",
+                    "Two unauthorized persons attempting to scale the perimeter fence.",
+                    "White unmarked van parked in a restricted zone for > 5 minutes.",
+                    "Motion detected, but appears to be a stray animal."
+                ];
+                
+                const vlmResult = contexts[Math.floor(Math.random() * contexts.length)];
+                vlmText.innerText = vlmResult;
+
+                const isThreat = !vlmResult.includes("stray animal");
+                const hash = "0x" + Array.from({length: 16}, () => Math.floor(Math.random()*16).toString(16)).join('');
+                
+                if (isThreat) {
+                    addLedgerEvent('VLM', `CRITICAL: ${vlmResult} (CAM-0${camId})`, true);
+                    bboxEl.querySelector('.bbox-label').innerText = "CRITICAL THREAT";
+                    updatePipeline(4, "ok");
+                    addEventToSpreadsheet('BREACH', camId, '0.94', 'CRITICAL', true, hash);
+                } else {
+                    addLedgerEvent('VLM', `False Positive: ${vlmResult}. Discarded.`, false);
+                    addEventToSpreadsheet('MOTION', camId, '0.76', 'LOGGED', false);
+                }
+                
+                updatePipeline(5, "ok");
+                setTimeout(() => { bboxEl.style.display = 'none'; }, 3000);
+            }, 1500);
+        }
+
+        function addLedgerEvent(type, message, isCritical) {
+            const event = document.createElement('div');
+            event.className = `ledger-event ${isCritical ? 'critical' : ''}`;
+            const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
+            event.textContent = `[${time}] ${type}: ${message}`;
+            ledger.prepend(event);
+            
+            if (ledger.children.length > 5) {
+                ledger.lastChild.remove();
+            }
+        }
+
+        function addEventToSpreadsheet(type, camId, conf, status, isThreat, hash) {
+            if (!hash) hash = '0x' + Array.from({length: 12}, () => Math.floor(Math.random()*16).toString(16)).join('');
+            const event = {
+                timestamp: new Date().toISOString(),
+                camera: `CAM-0${camId}`,
+                type: type,
+                confidence: conf,
+                status: status,
+                hash: hash
+            };
+            eventData.push(event);
+            // If spreadsheet view is active, re-render
+            if (document.getElementById('view-spreadsheet').classList.contains('active')) {
+                renderTable();
+            }
+        }
+
+        // ==========================================
+        // BOOT
+        // ==========================================
+        window.addEventListener('load', () => {
+            seedData();
+            // Start pipeline
+            setTimeout(() => {
+                updatePipeline(1, "running");
+                setTimeout(() => updatePipeline(1, "ok"), 1000);
+                setTimeout(() => {
+                    updatePipeline(2, "running");
+                    setTimeout(() => {
+                        updatePipeline(2, "ok");
+                        updatePipeline(3, "running");
+                        setTimeout(() => updatePipeline(3, "ok"), 1500);
+                    }, 2000);
+                }, 1500);
+                startDVR();
+            }, 3000);
+        });
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,2520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="nocturne">
+  <title>Central Gqeberha Planetary Digital Twin &amp; Neural Sequence Observatory</title>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Nocturne palette: Prussian midnight steps */
+      --background: #0a101d;
+      --surface-container-low: #0e1626;
+      --surface-container: #111b2e;
+      --surface-container-high: #17243c;
+
+      /* Text */
+      --on-surface: #f2ece1;
+      --on-surface-variant: #9ba8bf;
+
+      /* Borders */
+      --outline: #384d73;
+      --outline-variant: #21304d;
+
+      /* Accents */
+      --primary: #dfaa5b;
+      --on-primary: #0a101d;
+      --primary-container: #2b261c;
+      --on-primary-container: #f5dcb0;
+      --secondary: #687a99;
+      --tertiary: #7cc4e8;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #dfaa5b;
+      --data-2: #7cc4e8;
+      --data-3: #52d19c;
+      --data-4: #e07a5f;
+      --data-context: #4a5d80;
+
+      /* Fonts */
+      --font-headline: 'EB Garamond', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'JetBrains Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.05);
+      --brass-glow: radial-gradient(circle at 88% 12%, rgba(223, 170, 91, 0.08), transparent 45%);
+      --heading-tracking: -0.015em;
+      --label-tracking: 0.06em;
+      --sky-tint: color-mix(in srgb, var(--tertiary) 12%, transparent);
+      --brass-tint: color-mix(in srgb, var(--primary) 14%, transparent);
+      --mint-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+      --coral-tint: color-mix(in srgb, var(--data-4) 14%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+
+      /* Shared tokens */
+      --positive: #52d19c;
+      --warning: #e07a5f;
+      --focus: #dfaa5b;
+
+      /* Dashboard / Explorer type scale */
+      --display-size: clamp(1.85rem, 1.4rem + 1.35vw, 2.55rem);
+      --headline-size: clamp(1.3rem, 1.1rem + 0.6vw, 1.65rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-medium: 320ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1320px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .title em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--primary);
+    }
+    .deck-brass {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+      margin-top: var(--space-xs);
+    }
+    .coord-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .muted-copy {
+      color: var(--on-surface-variant);
+      margin: 0;
+      max-width: 68ch;
+    }
+
+    /* Nocturne Panels & Wells */
+    .panel {
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .panel-low {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .observation-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      color: var(--on-surface);
+    }
+
+    /* Hero Header */
+    .hero-header {
+      background-color: var(--background);
+      background-image: var(--brass-glow);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+    }
+    .hero-title {
+      font-size: var(--display-size);
+    }
+    .hero-lede {
+      margin-top: var(--space-md);
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      font-size: var(--body-size);
+      line-height: 1.58;
+    }
+    .scale-switcher-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      align-items: flex-end;
+    }
+    .scale-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      justify-content: flex-end;
+    }
+    .scale-context-strip {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Buttons & Interactive Pills */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: var(--surface-container-high);
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn[disabled] {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover {
+      background: var(--on-primary-container);
+      color: var(--on-primary);
+    }
+    .btn-active {
+      background: var(--brass-tint);
+      color: var(--primary);
+      border-color: var(--primary);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent);
+    }
+    .btn-sky-active {
+      background: var(--sky-tint);
+      color: var(--tertiary);
+      border-color: var(--tertiary);
+    }
+    .btn-danger {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: var(--error);
+    }
+    .btn-compact {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--sky-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      white-space: nowrap;
+    }
+    .badge-brass {
+      background: var(--brass-tint);
+      color: var(--primary);
+      border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .badge-mint {
+      background: var(--mint-tint);
+      color: var(--data-3);
+      border-color: color-mix(in srgb, var(--data-3) 35%, transparent);
+    }
+    .badge-coral {
+      background: var(--coral-tint);
+      color: var(--data-4);
+      border-color: color-mix(in srgb, var(--data-4) 35%, transparent);
+    }
+    .badge-error {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 40%, transparent);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-card {
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 500;
+      font-size: clamp(1.75rem, 1.35rem + 1vw, 2.25rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+      line-height: 1.1;
+    }
+    .kpi-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+
+    /* Section Header */
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-md);
+    }
+    .section-head h2 {
+      font-size: var(--headline-size);
+    }
+
+    /* Digital Twin Two-Column Workspace */
+    .twin-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .twin-stage-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .twin-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .viewport-well {
+      position: relative;
+      min-height: 460px;
+      height: 460px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      overflow: hidden;
+    }
+    .viewport-well canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    .viewport-well canvas:active {
+      cursor: grabbing;
+    }
+    .viewport-hud-top {
+      position: absolute;
+      top: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+    .viewport-hud-bottom {
+      position: absolute;
+      bottom: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: color-mix(in srgb, var(--surface-container) 88%, transparent);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .sensor-absent-overlay {
+      position: absolute;
+      inset: 0;
+      background: color-mix(in srgb, var(--background) 88%, transparent);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: var(--space-xl);
+      gap: var(--space-md);
+      z-index: 4;
+    }
+    .sensor-absent-overlay.active {
+      display: flex;
+    }
+    .viewport-well.is-absent canvas {
+      filter: grayscale(1) opacity(0.28);
+    }
+
+    /* Slider + Input Controls */
+    .slider-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-md);
+    }
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-stack label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+      min-height: 44px;
+      cursor: pointer;
+    }
+    .select-input {
+      min-height: 44px;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-xl) var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+    }
+
+    /* Inspector & Sub-Precinct Bars */
+    .inspector-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .inspector-cell {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .inspector-val {
+      font-family: var(--font-label);
+      font-size: 1.05rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: var(--rounded-full);
+      transition: width var(--dur-medium) var(--ease-out);
+    }
+    .subprecinct-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .subprecinct-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .subprecinct-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      background: var(--surface-container);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      text-align: left;
+    }
+    th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      background: var(--surface-container-low);
+      white-space: nowrap;
+    }
+    th.num, td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    .sort-btn {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      cursor: pointer;
+      padding: var(--space-xs) 0;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .sort-btn:hover {
+      color: var(--primary);
+    }
+    tbody tr {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+    tbody tr.selected-row {
+      background: var(--brass-tint);
+    }
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* MRNN Workbench */
+    .mrnn-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .chart-box {
+      position: relative;
+      min-height: 280px;
+      width: 100%;
+    }
+    .chart-box-compact {
+      position: relative;
+      min-height: 220px;
+      width: 100%;
+    }
+    .token-stream {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+    .token-prefix {
+      color: var(--on-surface-variant);
+    }
+    .token-gen {
+      color: var(--primary);
+      background: var(--brass-tint);
+      padding: 2px 6px;
+      border-radius: var(--rounded);
+    }
+    .token-err {
+      color: var(--error);
+      background: var(--error-tint);
+      padding: 2px 6px;
+      border-radius: var(--rounded);
+    }
+
+    /* Adaptive Card Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .card-wrapper {
+      container-type: inline-size;
+    }
+    .model-card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .equation-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      color: var(--tertiary);
+      overflow-x: auto;
+    }
+
+    /* Prospects & Corridor */
+    .corridor-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .corridor-svg-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .corridor-node-btn {
+      cursor: pointer;
+    }
+    .corridor-node-btn:focus-visible rect {
+      stroke: var(--primary);
+      stroke-width: 2.5;
+    }
+
+    /* Three Doors & Roadmap */
+    .doors-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    /* DeepCAD Profile Preview */
+    .deepcad-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 160px;
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    @container (max-width: 399px) {
+      .deepcad-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .hero-header,
+      .twin-workspace,
+      .mrnn-grid,
+      .corridor-grid {
+        grid-template-columns: 1fr;
+      }
+      .scale-switcher-wrap {
+        align-items: flex-start;
+      }
+      .scale-pills {
+        justify-content: flex-start;
+      }
+      .kpi-grid,
+      .roadmap-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .doors-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .kpi-grid,
+      .roadmap-grid,
+      .inspector-grid {
+        grid-template-columns: 1fr;
+      }
+      .viewport-well {
+        min-height: 360px;
+        height: 360px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO OBSERVATORY HEADER -->
+    <header class="hero-header">
+      <div>
+        <div class="coord-label">EPSG:4326 · 25.610° E – 25.625° E · -33.970° S – -33.960° S · WORM HEAD E965B01D</div>
+        <h1 class="title hero-title">Central Gqeberha <em>Planetary</em> Digital Twin &amp; Neural Sequence Observatory</h1>
+        <div class="deck-brass">Spatial Urban Massing · Multiplicative RNNs &amp; Hessian-Free Optimization · VVU Prospects Roadmap</div>
+        <p class="hero-lede">
+          Synthesizing 2.5D volumetric building extrusions across the Donkin Heritage Corridor and NMU Bird Street Campus with second-order generative sequence modeling (MRNNs, VAE, GAN, and DeepCAD) to evaluate Venture Vision Ubuntu’s industrial, municipal water, and planetary twin prospects.
+        </p>
+      </div>
+      <div class="scale-switcher-wrap">
+        <span class="mono-label">Spatial Horizon Selector</span>
+        <div class="scale-pills" role="group" aria-label="Spatial horizon selector">
+          <button type="button" id="scale-btn-precinct" class="btn btn-active" onclick="setScaleHorizon('precinct')">Central PE</button>
+          <button type="button" id="scale-btn-corridor" class="btn" onclick="setScaleHorizon('corridor')">Industrial Corridor</button>
+          <button type="button" id="scale-btn-kasi" class="btn" onclick="setScaleHorizon('kasi')">SA Top 5 Kasi</button>
+          <button type="button" id="scale-btn-planetary" class="btn" onclick="setScaleHorizon('planetary')">31-City Planetary</button>
+        </div>
+        <div class="scale-context-strip" id="scale-context-strip">
+          <span class="coord-label" id="scale-coord-readout">CENTROID -33.9652, 25.6172</span>
+          <span id="scale-summary-readout">126 footprints · 2.23 ha · 12 core audited assets</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- HERO KPI STRIP -->
+    <section aria-label="Primary telemetry summary">
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <span class="mono-label">Enclosed Precinct Volume</span>
+          <div class="kpi-value">179,612 m³</div>
+          <div class="kpi-sub">22,270 m² footprint (2.23 ha) · 51,620 m² GFA</div>
+        </article>
+        <article class="kpi-card">
+          <span class="mono-label">Precinct Mass Density</span>
+          <div class="kpi-value">1.60 m³/m²</div>
+          <div class="kpi-sub">Peak 22.0 m³/m² at Donkin Lighthouse (22.0 m)</div>
+        </article>
+        <article class="kpi-card">
+          <span class="mono-label">MRNN Sequence Compression</span>
+          <div class="kpi-value">1.31 bpc</div>
+          <div class="kpi-sub">1,500 hidden · 1,500 factors · 500 unrolled layers</div>
+        </article>
+        <article class="kpi-card">
+          <span class="mono-label">HBK &amp; ProofBridge Bounds</span>
+          <div class="kpi-value">&le; 500 m</div>
+          <div class="kpi-sub">From 10 km radius (FPR &le; 5%) · &lt; 0.8 ms EVM check</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 1: INTERACTIVE 3D DIGITAL TWIN -->
+    <section class="section-block" aria-labelledby="twin-heading">
+      <div class="section-head">
+        <div>
+          <span class="coord-label">01 · Spatial Urban Massing Twin</span>
+          <h2 class="title" id="twin-heading">Donkin Heritage Spires Meet Bird Street Academic Massing</h2>
+        </div>
+        <div class="control-group" role="group" aria-label="Filter buildings by category">
+          <button type="button" id="cat-btn-all" class="btn btn-compact btn-active" onclick="setCategoryFilter('All')">All (12)</button>
+          <button type="button" id="cat-btn-Heritage" class="btn btn-compact" onclick="setCategoryFilter('Heritage')">Heritage (4)</button>
+          <button type="button" id="cat-btn-NMU Campus" class="btn btn-compact" onclick="setCategoryFilter('NMU Campus')">NMU Campus (4)</button>
+          <button type="button" id="cat-btn-Commercial" class="btn btn-compact" onclick="setCategoryFilter('Commercial')">Commercial (2)</button>
+          <button type="button" id="cat-btn-Residential" class="btn btn-compact" onclick="setCategoryFilter('Residential')">Residential (2)</button>
+        </div>
+      </div>
+
+      <div class="twin-workspace">
+        <!-- 3D Viewport Panel -->
+        <div class="panel twin-stage-panel">
+          <div class="twin-toolbar">
+            <div class="control-group" role="group" aria-label="3D view mode">
+              <button type="button" id="mode-btn-massing" class="btn btn-compact btn-active" onclick="setTwinMode('massing')">3D Spatial Massing</button>
+              <button type="button" id="mode-btn-matrix" class="btn btn-compact" onclick="setTwinMode('matrix')">Volumetric Density Matrix</button>
+            </div>
+            <div class="control-group">
+              <button type="button" class="btn btn-compact" onclick="setCameraPreset('iso')">Isometric</button>
+              <button type="button" class="btn btn-compact" onclick="setCameraPreset('top')">Plan View</button>
+              <button type="button" class="btn btn-compact" onclick="setCameraPreset('spire')">Donkin Focus</button>
+              <button type="button" id="orbit-toggle-btn" class="btn btn-compact btn-sky-active" onclick="toggleAutoOrbit()">Auto-Orbit: On</button>
+              <button type="button" id="sensor-toggle-btn" class="btn btn-compact" onclick="toggleSensorAbsent()">Simulate Sensor Drop</button>
+            </div>
+          </div>
+
+          <div class="viewport-well" id="viewport-well">
+            <div id="twin-3d-mount" style="width: 100%; height: 100%;"></div>
+
+            <div class="viewport-hud-top">
+              <div class="hud-pill" id="hud-mode-label">MODE: 2.5D GEO EXTRUSION · EPSG:4326</div>
+              <div class="hud-pill" id="hud-renderer-label">ENGINE: WEBGL</div>
+            </div>
+
+            <div class="viewport-hud-bottom">
+              <div class="hud-pill">Drag or use buttons to orbit · Click any structure to inspect</div>
+              <div class="control-group" style="pointer-events: auto;">
+                <button type="button" class="btn btn-compact hud-pill" aria-label="Orbit left" onclick="nudgeOrbit(-0.35, 0)">&#x27F2;</button>
+                <button type="button" class="btn btn-compact hud-pill" aria-label="Orbit right" onclick="nudgeOrbit(0.35, 0)">&#x27F3;</button>
+                <button type="button" class="btn btn-compact hud-pill" aria-label="Zoom in" onclick="nudgeZoom(-4)">+</button>
+                <button type="button" class="btn btn-compact hud-pill" aria-label="Zoom out" onclick="nudgeZoom(4)">&#x2212;</button>
+              </div>
+            </div>
+
+            <div class="sensor-absent-overlay" id="sensor-absent-overlay" role="alert">
+              <span class="badge badge-error">FAIL-CLOSED DOCTRINE · SENSOR_ABSENT</span>
+              <h3 class="title" style="font-size: var(--headline-size);">Zero-Primitives Law Enforced</h3>
+              <p class="muted-copy">
+                Upstream vector tile or telemetry stream dropped. Rather than interpolating or hallucinating guessed 3D primitives, the twin halts rendering and logs an immutable fault state to WORM head E965B01D.
+              </p>
+              <button type="button" class="btn btn-primary" onclick="toggleSensorAbsent()">Restore Verified Telemetry</button>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <div class="field-stack" style="flex: 1; min-width: 220px;">
+              <label for="exag-slider">Vertical Exaggeration (<span id="exag-readout">1.5&times;</span>)</label>
+              <input type="range" id="exag-slider" min="1.0" max="3.0" step="0.1" value="1.5" oninput="handleExaggerationSlider(this.value)">
+            </div>
+            <div class="field-stack">
+              <label for="exag-number">Scale Factor</label>
+              <input type="number" id="exag-number" class="select-input" min="1.0" max="3.0" step="0.1" value="1.5" style="width: 100px; padding-right: var(--space-sm);" oninput="handleExaggerationNumber(this.value)">
+            </div>
+            <div class="field-stack">
+              <label>Color Legend</label>
+              <div class="control-group">
+                <span class="badge badge-brass">Heritage</span>
+                <span class="badge">NMU Campus</span>
+                <span class="badge badge-coral">Commercial</span>
+                <span class="badge badge-mint">Residential</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Inspector Rail -->
+        <aside class="inspector-stack" aria-label="Selected structure inspector">
+          <div class="panel">
+            <div style="display: flex; justify-content: space-between; align-items: start; gap: var(--space-sm);">
+              <div>
+                <span class="mono-label">Asset Inspector</span>
+                <h3 class="title" id="insp-name" style="font-size: 1.45rem; margin-top: 4px;">Donkin Reserve Lighthouse</h3>
+              </div>
+              <span class="badge badge-brass" id="insp-category">Heritage</span>
+            </div>
+            <p class="muted-copy" id="insp-note" style="margin-top: var(--space-sm); font-size: 0.9rem;">
+              Peak vertical landmark in the Donkin Heritage Corridor, yielding the highest volumetric density ratio across the precinct at 22.0 m³/m².
+            </p>
+            <div class="inspector-grid">
+              <div class="inspector-cell">
+                <span class="mono-label">Footprint</span>
+                <div class="inspector-val" id="insp-footprint">185 m²</div>
+              </div>
+              <div class="inspector-cell">
+                <span class="mono-label">Effective Height</span>
+                <div class="inspector-val" id="insp-height">22.0 m</div>
+              </div>
+              <div class="inspector-cell">
+                <span class="mono-label">Enclosed Volume</span>
+                <div class="inspector-val" id="insp-volume">4,070 m³</div>
+              </div>
+              <div class="inspector-cell">
+                <span class="mono-label">Volumetric Density</span>
+                <div class="inspector-val" id="insp-density" style="color: var(--primary);">22.0 m³/m²</div>
+              </div>
+            </div>
+            <div class="observation-well" style="margin-top: var(--space-md); font-size: 0.78rem;">
+              <div class="mono-label" style="color: var(--tertiary); margin-bottom: 4px;">Provenance &amp; B-Rep Readiness</div>
+              <div id="insp-provenance">OpenFreeMap building layer · 2.5D extrusion (3.2 m/level fallback) · EPSG:4326 · Eligible for DeepCAD quantized sequence encoding (256 levels).</div>
+            </div>
+          </div>
+
+          <div class="panel-low">
+            <span class="mono-label">Sub-Precinct Volumetric Share (179,612 m³ Total)</span>
+            <div class="subprecinct-list">
+              <div class="subprecinct-row">
+                <div class="subprecinct-meta">
+                  <span>Central Mixed-Use &amp; Terrace Rows</span>
+                  <span class="coord-label">107,830 m³ (60.0%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 60.0%; background: var(--data-3);"></div></div>
+              </div>
+              <div class="subprecinct-row">
+                <div class="subprecinct-meta">
+                  <span>Bird St Commercial Housing (Annex A &amp; B)</span>
+                  <span class="coord-label">32,230 m³ (17.9%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 17.9%; background: var(--data-4);"></div></div>
+              </div>
+              <div class="subprecinct-row">
+                <div class="subprecinct-meta">
+                  <span>NMU Bird Street Campus (4 Academic Facilities)</span>
+                  <span class="coord-label">22,672 m³ (12.6%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 12.6%; background: var(--data-2);"></div></div>
+              </div>
+              <div class="subprecinct-row">
+                <div class="subprecinct-meta">
+                  <span>Donkin Heritage Corridor (4 Landmarks)</span>
+                  <span class="coord-label">16,880 m³ (9.4%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 9.4%; background: var(--data-1);"></div></div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Sortable 12-Structure Massing Ledger -->
+      <div class="table-wrap">
+        <table aria-label="Central Port Elizabeth 12-structure massing ledger">
+          <thead>
+            <tr>
+              <th><button type="button" class="sort-btn" onclick="sortMassingTable('name')">Structure / Asset <span id="sort-ind-name"></span></button></th>
+              <th><button type="button" class="sort-btn" onclick="sortMassingTable('category')">Category <span id="sort-ind-category"></span></button></th>
+              <th class="num"><button type="button" class="sort-btn" onclick="sortMassingTable('footprint')">Footprint (m²) <span id="sort-ind-footprint"></span></button></th>
+              <th class="num"><button type="button" class="sort-btn" onclick="sortMassingTable('height')">Height (m) <span id="sort-ind-height"></span></button></th>
+              <th class="num"><button type="button" class="sort-btn" onclick="sortMassingTable('volume')">Volume (m³) <span id="sort-ind-volume"></span></button></th>
+              <th class="num"><button type="button" class="sort-btn" onclick="sortMassingTable('density')">Density (m³/m²) <span id="sort-ind-density">&#x25BC;</span></button></th>
+            </tr>
+          </thead>
+          <tbody id="massing-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 2: GENERATIVE NEURAL SEQUENCE MODELING -->
+    <section class="section-block" aria-labelledby="mrnn-heading">
+      <div class="section-head">
+        <div>
+          <span class="coord-label">02 · Generative Sequence Modeling &amp; Parallel Runtime</span>
+          <h2 class="title" id="mrnn-heading">Multiplicative RNNs &amp; Hessian-Free Optimization Give Static Massing Temporal Dynamics</h2>
+        </div>
+        <span class="badge badge-brass">Sutskever, Martens &amp; Hinton (2011) + VVU 4-Model Loop</span>
+      </div>
+
+      <p class="muted-copy">
+        OpenFreeMap polygon extrusions capture static geometry, but operational digital twins—water pressure waves, security events, and parametric CAD drawings—are long, non-Markovian sequences. In a standard RNN, the hidden-to-hidden matrix W<sub>hh</sub> is fixed across inputs. By factorizing a 3-way tensor into rank-1 filters, the Multiplicative RNN (MRNN) lets each incoming symbol dynamically gate the state-transition matrix, while second-order Hessian-Free (HF) optimization overcomes the curvature imbalance that stalls first-order SGD.
+      </p>
+
+      <div class="mrnn-grid">
+        <!-- Left: Interactive MRNN Gating & HF Simulator -->
+        <div class="panel" style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-md);">
+            <div class="field-stack" style="flex: 1; min-width: 240px;">
+              <label for="seq-scenario-select">Sequence Conditioning Prefix</label>
+              <select id="seq-scenario-select" class="select-input" onchange="updateMrnnWorkbench()">
+                <option value="citation">ML Corpus: "(ABC et al" vs "ABC et al" (Bracket Memory)</option>
+                <option value="wiki">Wikipedia Corpus: "England, Spain, France, Germany," (List Semantics)</option>
+                <option value="cad">DeepCAD Token Stream: "&lt;SOL&gt; L2(2,0) A3(2,2,pi,1) L4(0,2)"</option>
+                <option value="hydro">NMBM Hydro-Telemetry: "Zone-4 P-drop &rarr; F-spike &rarr; Acoustic"</option>
+              </select>
+            </div>
+            <div class="control-group" role="group" aria-label="Recurrent architecture selector">
+              <button type="button" id="arch-btn-mrnn" class="btn btn-compact btn-active" onclick="setArchMode('mrnn')">MRNN (F=1,500)</button>
+              <button type="button" id="arch-btn-rnn" class="btn btn-compact" onclick="setArchMode('rnn')">Standard RNN</button>
+            </div>
+            <div class="control-group" role="group" aria-label="Optimizer selector">
+              <button type="button" id="opt-btn-hf" class="btn btn-compact btn-sky-active" onclick="setOptMode('hf')">Hessian-Free (2nd-Order)</button>
+              <button type="button" id="opt-btn-sgd" class="btn btn-compact" onclick="setOptMode('sgd')">1st-Order SGD</button>
+            </div>
+          </div>
+
+          <!-- SVG Schematic of Multiplicative Triangle Gate -->
+          <div class="observation-well" style="padding: var(--space-md);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+              <span class="mono-label">Factorized Transition Schematic</span>
+              <span class="coord-label" id="mrnn-eq-tag">f_t = diag(W_fx x_t) · W_fh h_{t-1}</span>
+            </div>
+            <svg viewBox="0 0 640 165" width="100%" height="165" role="img" aria-label="Multiplicative RNN factorized gating diagram">
+              <defs>
+                <marker id="arrow-brass" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+                </marker>
+                <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--tertiary)" />
+                </marker>
+              </defs>
+              <!-- Previous hidden state -->
+              <rect x="16" y="22" width="128" height="44" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)" />
+              <text x="80" y="42" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="12">h_{t-1} (1500-d)</text>
+              <text x="80" y="57" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">Context Vector</text>
+
+              <!-- Current input x_t -->
+              <rect x="16" y="104" width="128" height="44" rx="4" fill="var(--surface-container)" stroke="var(--tertiary)" />
+              <text x="80" y="124" text-anchor="middle" fill="var(--tertiary)" font-family="var(--font-label)" font-size="12">x_t (1-of-86)</text>
+              <text x="80" y="139" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10" id="svg-input-token">Input Symbol</text>
+
+              <!-- Factor triangle (MRNN) or bypass -->
+              <g id="svg-factor-group">
+                <line x1="144" y1="44" x2="255" y2="74" stroke="var(--primary)" stroke-width="1.8" marker-end="url(#arrow-brass)" />
+                <line x1="144" y1="126" x2="255" y2="90" stroke="var(--tertiary)" stroke-width="1.8" marker-end="url(#arrow-sky)" />
+                <polygon points="262,56 322,82 262,108" fill="var(--brass-tint)" stroke="var(--primary)" stroke-width="1.8" />
+                <text x="282" y="86" text-anchor="middle" fill="var(--primary)" font-family="var(--font-label)" font-size="13">&times; f_t</text>
+                <text x="292" y="128" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">F = 1,500 rank-1 filters</text>
+                <line x1="322" y1="82" x2="404" y2="52" stroke="var(--primary)" stroke-width="1.8" marker-end="url(#arrow-brass)" />
+              </g>
+
+              <!-- Additive bias link -->
+              <path d="M 144 126 Q 290 156 410 64" fill="none" stroke="var(--outline)" stroke-width="1.3" stroke-dasharray="4 3" />
+
+              <!-- Next hidden state -->
+              <rect x="410" y="22" width="110" height="44" rx="4" fill="var(--surface-container)" stroke="var(--primary)" />
+              <text x="465" y="42" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="12">h_t = tanh(...)</text>
+              <text x="465" y="57" text-anchor="middle" fill="var(--primary)" font-family="var(--font-label)" font-size="10" id="svg-hidden-note">Conjunction Active</text>
+
+              <!-- Output distribution -->
+              <line x1="520" y1="44" x2="550" y2="44" stroke="var(--tertiary)" stroke-width="1.8" marker-end="url(#arrow-sky)" />
+              <rect x="554" y="18" width="72" height="52" rx="4" fill="var(--surface-container-high)" stroke="var(--tertiary)" />
+              <text x="590" y="40" text-anchor="middle" fill="var(--tertiary)" font-family="var(--font-label)" font-size="11">softmax</text>
+              <text x="590" y="55" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="10">P(x_{t+1})</text>
+            </svg>
+          </div>
+
+          <!-- Simulated Continuation Output -->
+          <div>
+            <span class="mono-label">Simulated Conditional Rollout</span>
+            <div class="token-stream" id="mrnn-rollout-box" style="margin-top: var(--space-xs);"></div>
+          </div>
+
+          <!-- Curvature & Convergence Trajectory -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xs);">
+              <span class="mono-label">Optimization Conditioning (160 HF Steps vs 1st-Order SGD)</span>
+              <span class="coord-label" id="opt-status-tag">μ = 0.1 · λ₀ = 10 · 150 CG iters</span>
+            </div>
+            <div class="chart-box-compact">
+              <canvas id="hf-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Empirical BPC Benchmark Chart & Debagging Findings -->
+        <div class="panel" style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <div>
+            <span class="mono-label">Empirical Character-Level Compression (Test BPC &mdash; Lower is Better)</span>
+            <h3 class="title" style="font-size: 1.35rem; margin-top: 4px;">MRNN Beats Sequence Memoizer Across All Three Corpora</h3>
+          </div>
+          <div class="chart-box">
+            <canvas id="bpc-chart"></canvas>
+          </div>
+
+          <div class="inspector-grid" style="margin-top: 0;">
+            <div class="inspector-cell">
+              <span class="mono-label">Iso-Parameter Ablation (ML)</span>
+              <div class="inspector-val" style="color: var(--primary);">1.56 vs 1.65 bpc</div>
+              <div class="muted-copy" style="font-size: 0.82rem; margin-top: 4px;">350u/350f MRNN outperforms 500u standard RNN with slightly fewer parameters.</div>
+            </div>
+            <div class="inspector-cell">
+              <span class="mono-label">Anna Karenina Debagging</span>
+              <div class="inspector-val" style="color: var(--data-3);">34% vs 27%</div>
+              <div class="muted-copy" style="font-size: 0.82rem; margin-top: 4px;">Correctly orders 7-word bags (5,040 permutations) using long character contexts.</div>
+            </div>
+          </div>
+
+          <div class="observation-well" style="font-size: 0.82rem; line-height: 1.55;">
+            <span class="coord-label">Why 2nd-Order HF Matters</span>
+            <p class="muted-copy" style="margin-top: 4px;">
+              In an MRNN, effective weight W<sub>ij</sub><sup>(c)</sup> = &Sigma;<sub>f</sub> W<sub>if</sub> W<sub>fj</sub> x<sub>c</sub> couples parameter pairs multiplicatively. If W<sub>if</sub> is small and W<sub>fj</sub> is large, gradients scale inversely—crippling SGD. HF’s Gauss-Newton curvature matrix preconditions across 2,400 curvature sequences and 48,000 gradient sequences (250 steps, predicting last 200) on 8 GPUs.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Parallel 4-Model Digital Twin Orchestration Loop -->
+      <div class="panel-low">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-md); margin-bottom: var(--space-lg);">
+          <div>
+            <span class="coord-label">Parallel Frame Pipeline</span>
+            <h3 class="title" style="font-size: var(--headline-size); margin-top: 2px;">Four-Model Generative Architecture Running in Lockstep</h3>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="triggerDeepCadSynthesis()">Generate Parametric Asset (Key 'G')</button>
+        </div>
+
+        <div class="card-grid">
+          <div class="card-wrapper">
+            <article class="panel model-card">
+              <div>
+                <span class="badge">VAE · Kingma &amp; Welling</span>
+                <h4 class="title" style="font-size: 1.25rem; margin-top: var(--space-sm);">Online State-Transition Learning</h4>
+                <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+                  Trains on live state transitions every frame via SGVB (M=100, L=1), separating deterministic parameters from auxiliary Gaussian noise so posterior inference requires no MCMC loop.
+                </p>
+              </div>
+              <div class="equation-well">z = &mu; + &sigma; &odot; &epsilon;, &epsilon; ~ N(0, I)</div>
+            </article>
+          </div>
+
+          <div class="card-wrapper">
+            <article class="panel model-card">
+              <div>
+                <span class="badge badge-coral">GAN · Goodfellow et al.</span>
+                <h4 class="title" style="font-size: 1.25rem; margin-top: var(--space-sm);">Sharp Distribution Fidelity</h4>
+                <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+                  Discriminator receives real observations against generator rollouts via k=1 alternating updates, avoiding Markov blurring (225 &plusmn; 2 MNIST Parzen LL) while guarding against Helvetica mode collapse.
+                </p>
+              </div>
+              <div class="equation-well">D*(x) = p_data / (p_data + p_g) &rarr; 1/2</div>
+            </article>
+          </div>
+
+          <div class="card-wrapper">
+            <article class="panel model-card">
+              <div>
+                <span class="badge badge-brass">MRNN · Sutskever et al.</span>
+                <h4 class="title" style="font-size: 1.25rem; margin-top: var(--space-sm);">Long-Horizon Behavior &amp; Sequences</h4>
+                <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+                  Generates deterministic-hidden, stochastic-output NPC and sensor behavior sequences across 500 unrolled layers, sustaining structural syntax and context brackets past 30 steps.
+                </p>
+              </div>
+              <div class="equation-well">h_t = tanh(W_hf f_t + W_hx x_t + b_h)</div>
+            </article>
+          </div>
+
+          <div class="card-wrapper">
+            <article class="panel model-card">
+              <div class="deepcad-split">
+                <div>
+                  <span class="badge badge-mint">DeepCAD · Wu et al. + Zoo B-Rep</span>
+                  <h4 class="title" style="font-size: 1.25rem; margin-top: var(--space-sm);">Parametric CAD Command Synthesis</h4>
+                  <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+                    Transformer AE (178,238 models, 99.50% ACC_cmd, 97.98% ACC_param) + Latent-GAN outputs 60-step quantized commands convertible to exact NURBS / B-Rep solids.
+                  </p>
+                </div>
+                <div class="observation-well" style="padding: var(--space-xs); text-align: center;">
+                  <svg id="deepcad-preview-svg" viewBox="0 0 120 100" width="120" height="100" aria-label="Generated DeepCAD parametric extrusion preview"></svg>
+                  <div class="mono-label" id="deepcad-op-label" style="font-size: 0.68rem;">Preset #1</div>
+                </div>
+              </div>
+              <div class="equation-well" id="deepcad-cmd-well">&lt;SOL&gt; L(2,0) A(2,2,&pi;,1) L(0,2) E(New,e1=1.0) &lt;EOS&gt;</div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: PROSPECTS SYNTHESIS & DIGITAL TWIN ROADMAP -->
+    <section class="section-block" aria-labelledby="prospects-heading">
+      <div class="section-head">
+        <div>
+          <span class="coord-label">03 · Strategic Prospects &amp; Commercial Architecture</span>
+          <h2 class="title" id="prospects-heading">From Bird Street Massing to Industrial Corridors &amp; Municipal Water Grids</h2>
+        </div>
+        <span class="badge badge-mint">Gqeberha Physical Presence · CIPC 2026/259053/07</span>
+      </div>
+
+      <div class="corridor-grid">
+        <!-- Left: Interactive Gqeberha Industrial & Municipal Corridor Map -->
+        <div class="panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+            <div>
+              <span class="mono-label">Eastern Cape Pilot Topology (Click Node to Inspect)</span>
+              <h3 class="title" style="font-size: 1.3rem; margin-top: 2px;">Gqeberha Industrial &amp; Municipal Corridor</h3>
+            </div>
+            <span class="coord-label">41.87% EC NRW</span>
+          </div>
+
+          <div class="corridor-svg-well">
+            <svg viewBox="0 0 640 330" width="100%" height="330" role="img" aria-label="Gqeberha Industrial and Municipal Corridor Topology">
+              <!-- Spine lines -->
+              <line x1="320" y1="68" x2="320" y2="152" stroke="var(--outline-strong, var(--outline))" stroke-width="2" stroke-dasharray="5 4" />
+              <line x1="120" y1="152" x2="520" y2="152" stroke="var(--outline)" stroke-width="1.5" />
+              <line x1="120" y1="152" x2="120" y2="180" stroke="var(--outline)" stroke-width="1.5" />
+              <line x1="320" y1="152" x2="320" y2="180" stroke="var(--outline)" stroke-width="1.5" />
+              <line x1="520" y1="152" x2="520" y2="180" stroke="var(--outline)" stroke-width="1.5" />
+              <line x1="120" y1="242" x2="120" y2="264" stroke="var(--tertiary)" stroke-width="1.5" />
+              <line x1="320" y1="242" x2="320" y2="264" stroke="var(--primary)" stroke-width="1.5" />
+
+              <!-- Node 1: Coega SEZ & Port Ngqura -->
+              <g class="corridor-node-btn" tabindex="0" role="button" aria-label="Inspect Coega SEZ and Port Ngqura" onclick="selectProspect('coega')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProspect('coega');}">
+                <rect id="node-rect-coega" x="155" y="14" width="330" height="58" rx="6" fill="var(--surface-container-high)" stroke="var(--primary)" stroke-width="2" />
+                <text x="320" y="36" text-anchor="middle" fill="var(--primary)" font-family="var(--font-label)" font-size="12" font-weight="600">COEGA SEZ &amp; PORT NGQURA</text>
+                <text x="320" y="55" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">BAIC/Foton US$226M (540k m²) · 16 Mt/yr Manganese · Stellantis</text>
+              </g>
+
+              <!-- Node 2: Struandale -->
+              <g class="corridor-node-btn" tabindex="0" role="button" aria-label="Inspect Struandale Automotive Hub" onclick="selectProspect('struandale')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProspect('struandale');}">
+                <rect id="node-rect-struandale" x="28" y="180" width="184" height="62" rx="6" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1.5" />
+                <text x="120" y="203" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">STRUANDALE HUB</text>
+                <text x="120" y="220" text-anchor="middle" fill="var(--tertiary)" font-family="var(--font-label)" font-size="10">Isuzu 31,200 u · VSL R750M</text>
+              </g>
+
+              <!-- Node 3: Aloes & Logistics -->
+              <g class="corridor-node-btn" tabindex="0" role="button" aria-label="Inspect Aloes and Greenbushes Logistics" onclick="selectProspect('logistics')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProspect('logistics');}">
+                <rect id="node-rect-logistics" x="228" y="180" width="184" height="62" rx="6" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1.5" />
+                <text x="320" y="203" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">ALOES &amp; GREENBUSHES</text>
+                <text x="320" y="220" text-anchor="middle" fill="var(--data-3)" font-family="var(--font-label)" font-size="10">KANU R25M · CCH R300M · Newlyn</text>
+              </g>
+
+              <!-- Node 4: Municipal & Academic -->
+              <g class="corridor-node-btn" tabindex="0" role="button" aria-label="Inspect NMBM Water and UCT/Wits Research" onclick="selectProspect('nmbm')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProspect('nmbm');}">
+                <rect id="node-rect-nmbm" x="428" y="180" width="184" height="62" rx="6" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1.5" />
+                <text x="520" y="203" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">NMBM &amp; MNQUMA WSIG</text>
+                <text x="520" y="220" text-anchor="middle" fill="var(--data-4)" font-family="var(--font-label)" font-size="10">R2.6bn Bulk · HBK 10km&rarr;500m</text>
+              </g>
+
+              <!-- Node 5: Central Bird St Anchor -->
+              <g class="corridor-node-btn" tabindex="0" role="button" aria-label="Inspect Central Gqeberha 14 Bird Street HQ" onclick="selectProspect('central')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProspect('central');}">
+                <rect id="node-rect-central" x="155" y="264" width="330" height="52" rx="6" fill="var(--surface-container)" stroke="var(--tertiary)" stroke-width="1.5" />
+                <text x="320" y="286" text-anchor="middle" fill="var(--tertiary)" font-family="var(--font-label)" font-size="11" font-weight="600">CENTRAL GQEBERHA · 14 BIRD STREET HQ</text>
+                <text x="320" y="303" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">179,612 m³ Twin Anchor · UCT / Wits R&amp;D Bridge</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Right: Selected Prospect Synthesis + Vertical Scorecard -->
+        <div class="inspector-stack">
+          <div class="panel">
+            <div style="display: flex; justify-content: space-between; align-items: start; gap: var(--space-sm);">
+              <div>
+                <span class="mono-label">Prospect Synthesis</span>
+                <h3 class="title" id="prosp-title" style="font-size: 1.4rem; margin-top: 4px;">Coega SEZ &amp; Port Ngqura</h3>
+              </div>
+              <span class="badge badge-brass" id="prosp-badge">Industrial Wedge · 5.5/6 Edges</span>
+            </div>
+            <p class="muted-copy" id="prosp-summary" style="margin-top: var(--space-sm); font-size: 0.92rem;">
+              South Africa’s premier automotive and deep-water logistics anchor (Port Ngqura 16 Mt/yr manganese, BAIC/Foton US$226M across 540,000 m²). Ideal for deterministic perimeter telemetry, cold-chain anomaly sequences, and B-BBEE-aligned local localisation.
+            </p>
+            <div class="observation-well" style="margin-top: var(--space-md); font-size: 0.82rem;">
+              <span class="coord-label">Digital Twin + Sequence Fit</span>
+              <p class="muted-copy" id="prosp-fit" style="margin-top: 4px;">
+                Pairs 2.5D facility massing and DeepCAD B-Rep equipment proxies with MRNN multi-shift anomaly sequences and WORM SHA-256 / ED25519 audit logs for insurers and DTIC/IDC localisation compliance.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel-low">
+            <span class="mono-label">Complementary Vertical Edge Assessment</span>
+            <div class="subprecinct-list">
+              <div class="subprecinct-row">
+                <div class="subprecinct-meta">
+                  <span>Industrial Pilot (Automotive, Cold Chain, Logistics)</span>
+                  <span class="coord-label">5.5 / 6 Edges</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 91.6%; background: var(--primary);"></div></div>
+              </div>
+              <div class="subprecinct-row">
+                <div class="subprecinct-meta">
+                  <span>Municipal Water (NMBM / Mnquma WSIG &amp; HBK Mk-II)</span>
+                  <span class="coord-label">4.5 / 6 Edges</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 75%; background: var(--tertiary);"></div></div>
+              </div>
+            </div>
+            <p class="muted-copy" style="font-size: 0.82rem; margin-top: var(--space-md);">
+              The verticals are complementary, not redundant: the industrial pilot proves platform telemetry and clean-data margins; the municipal WSIG programme leverages phygital field access and statutory procurement edges while UCT (10% net-revenue royalty, Teboho Mofokeng warm thread) and Wits support EPANET &amp; MCMC calibration.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Three Doors Governance & ProofBridge Domain Selector -->
+      <div class="doors-grid">
+        <article class="panel">
+          <span class="badge">Door 1 · Legal Entity</span>
+          <h3 class="title" style="font-size: 1.3rem; margin-top: var(--space-sm);">Vaguely Vanity LLC (Pty) Ltd</h3>
+          <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+            Corporate liability containment, formal CIPC registration (2026/259053/07), SARS tax compliance (9106703292), and Capitec institutional banking rails.
+          </p>
+        </article>
+        <article class="panel">
+          <span class="badge badge-brass">Door 2 · Operational Mesh</span>
+          <h3 class="title" style="font-size: 1.3rem; margin-top: var(--space-sm);">Venture Vision Ubuntu</h3>
+          <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+            Edge telemetry bus (SafeGrid, Fluid Studio), Hydro-Bayesian water hubs, Ubuntu Pools (Stitch EFT &amp; 3-of-5 HSM SafeKrypte), and WORM chain head E965B01D.
+          </p>
+        </article>
+        <article class="panel">
+          <span class="badge badge-mint">Door 3 · Archival Voice</span>
+          <h3 class="title" style="font-size: 1.3rem; margin-top: var(--space-sm);">Vaguely Magazine</h3>
+          <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+            Citable origin dossiers and IEEE-style archival documentation anchored by the Canonical October Issue (October 31, 2026 · 76-page Pilot Issue).
+          </p>
+        </article>
+      </div>
+
+      <!-- ProofBridge CircuitBreaker Interactive Domain Gamma Bar -->
+      <div class="panel">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-md);">
+          <div>
+            <span class="mono-label">ProofBridge Liner &amp; CircuitBreaker.sol (Polygon Amoy · Chain ID 80002)</span>
+            <h3 class="title" style="font-size: 1.3rem; margin-top: 2px;">Bayesian Safety Kernel &theta; ~ Beta(&alpha;, &beta;) Enforcement</h3>
+          </div>
+          <div class="control-group" role="group" aria-label="Domain gamma profile selector">
+            <button type="button" id="gamma-btn-health" class="btn btn-compact btn-active" onclick="setGammaDomain('health')">Healthcare (&gamma;=1.5)</button>
+            <button type="button" id="gamma-btn-transport" class="btn btn-compact" onclick="setGammaDomain('transport')">Transport (&gamma;=1.2)</button>
+            <button type="button" id="gamma-btn-financial" class="btn btn-compact" onclick="setGammaDomain('financial')">Financial (&gamma;=1.0)</button>
+            <button type="button" id="gamma-btn-micro" class="btn btn-compact" onclick="setGammaDomain('micro')">Micro-finance (&gamma;=0.8)</button>
+          </div>
+        </div>
+        <div class="observation-well" style="margin-top: var(--space-md); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-md); align-items: center;">
+          <div id="gamma-stance-text" style="flex: 1; min-width: 260px; font-size: 0.88rem; color: var(--on-surface);">
+            Strictest enforcement stance (&gamma; = 1.5): zero-tolerance for unverified variance across SAHPRA-gated biometric and clinical digital twin feeds.
+          </div>
+          <div class="control-group">
+            <span class="badge">&lt; 0.8 ms latency</span>
+            <span class="badge badge-brass">500 TPS</span>
+            <span class="badge badge-mint">O(1) &lt; 50k gas</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phased Digital Twin Roadmap -->
+      <div>
+        <span class="mono-label">Synthesized Execution Trajectory (2026 &rarr; Planetary Scale)</span>
+        <div class="roadmap-grid" style="margin-top: var(--space-sm);">
+          <article class="panel-low">
+            <span class="coord-label">Phase I · Baseline Anchor</span>
+            <h4 class="title" style="font-size: 1.15rem; margin-top: var(--space-xs);">Central PE 2.5D Twin</h4>
+            <p class="muted-copy" style="font-size: 0.84rem; margin-top: var(--space-xs);">
+              126 OpenFreeMap footprints, 179,612 m³ enclosed volume, and WORM E965B01D provenance anchored at 14 Bird Street.
+            </p>
+          </article>
+          <article class="panel-low">
+            <span class="coord-label">Phase II · Sequence &amp; Safety</span>
+            <h4 class="title" style="font-size: 1.15rem; margin-top: var(--space-xs);">Parallel Neural Runtime</h4>
+            <p class="muted-copy" style="font-size: 0.84rem; margin-top: var(--space-xs);">
+              Lockstep VAE/GAN/MRNN/DeepCAD loop + HBK Mk-II particle filter (10 km &rarr; &le; 500 m) gated by CircuitBreaker.sol.
+            </p>
+          </article>
+          <article class="panel-low">
+            <span class="coord-label">Phase III · Corridor Pilots</span>
+            <h4 class="title" style="font-size: 1.15rem; margin-top: var(--space-xs);">Coega &amp; NMBM WSIG</h4>
+            <p class="muted-copy" style="font-size: 0.84rem; margin-top: var(--space-xs);">
+              Industrial telemetry across Struandale/Coega (Newlyn Phase 1 Dec 2026) and NMBM/Mnquma 2026/27 WSIG water networks.
+            </p>
+          </article>
+          <article class="panel-low">
+            <span class="coord-label">Phase IV · Planetary Mesh</span>
+            <h4 class="title" style="font-size: 1.15rem; margin-top: var(--space-xs);">Kasi &amp; 31-City Federation</h4>
+            <p class="muted-copy" style="font-size: 0.84rem; margin-top: var(--space-xs);">
+              Extend to SA Top 5 Kasi zones (Soweto, Khayelitsha, Umlazi, Tembisa, Mdantsane) and the 31-city global baseline (Johannesburg, Tokyo, New York).
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOURCES FOOTER -->
+    <footer style="border-top: var(--hairline); padding-top: var(--space-lg); padding-bottom: var(--space-xl);">
+      <span class="mono-label">Source Provenance &amp; Grounding</span>
+      <p class="muted-copy" style="font-size: 0.82rem; margin-top: var(--space-xs);">
+        Synthesized from Central Port Elizabeth Urban Massing Report (Donkin Corridor &amp; NMU Bird Street Campus, OpenFreeMap EPSG:4326), Planetary Digital Twin 31-City &amp; SA Top 5 Kasi telemetry notes, VVU Unified Console v3.1 &amp; Comprehensive Briefing Document, Sutskever, Martens &amp; Hinton (ICML 2011) on Multiplicative RNNs &amp; Hessian-Free Optimization, Kingma &amp; Welling (2014) on Auto-Encoding Variational Bayes, Goodfellow et al. (2014) on Generative Adversarial Nets, Wu, Xiao &amp; Zheng (2021) on DeepCAD, and Zoo B-Rep/NURBS engine documentation.
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    // Token reader helper -- single source of truth from :root
+    function cssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // Grounded dataset: Central PE 12 structures (exact values from Central PE Urban Massing Report)
+    const PE_STRUCTURES = [
+      {
+        id: 'lighthouse',
+        name: `Donkin Reserve Lighthouse`,
+        category: `Heritage`,
+        footprint: 185,
+        height: 22.0,
+        volume: 4070,
+        density: 22.0,
+        x: 6.8,
+        z: -5.2,
+        w: 1.5,
+        d: 1.5,
+        note: `Peak vertical landmark in the Donkin Heritage Corridor, yielding the highest volumetric density ratio across the precinct at 22.0 m³/m².`
+      },
+      {
+        id: 'church',
+        name: `Holy Trinity Anglican Church`,
+        category: `Heritage`,
+        footprint: 580,
+        height: 16.5,
+        volume: 9570,
+        density: 16.5,
+        x: 2.2,
+        z: -4.4,
+        w: 2.8,
+        d: 2.3,
+        note: `Historic stone church with a 16.5 m spire anchoring the central Donkin Heritage spine.`
+      },
+      {
+        id: 'annex-b',
+        name: `Bird St Housing Annex B`,
+        category: `Commercial`,
+        footprint: 1280,
+        height: 13.5,
+        volume: 17280,
+        density: 13.5,
+        x: -3.2,
+        z: -2.0,
+        w: 4.0,
+        d: 3.4,
+        note: `High-density commercial student housing block along Bird Street; together with Annex A accounts for 32,230 m³.`
+      },
+      {
+        id: 'annex-a',
+        name: `Bird St Housing Annex A`,
+        category: `Commercial`,
+        footprint: 1150,
+        height: 13.0,
+        volume: 14950,
+        density: 13.0,
+        x: -7.6,
+        z: -2.2,
+        w: 3.7,
+        d: 3.3,
+        note: `Primary Bird Street commercial student housing tower adjacent to Annex B.`
+      },
+      {
+        id: 'pyramid',
+        name: `Donkin Stone Pyramid`,
+        category: `Heritage`,
+        footprint: 120,
+        height: 10.0,
+        volume: 1200,
+        density: 10.0,
+        x: 8.6,
+        z: -3.0,
+        w: 1.4,
+        d: 1.4,
+        note: `Monumental stone pyramid beside the Donkin Reserve Lighthouse, 10.0 m effective elevation.`
+      },
+      {
+        id: 'nmu-arts',
+        name: `NMU Main Visual Arts`,
+        category: `NMU Campus`,
+        footprint: 965,
+        height: 9.6,
+        volume: 9264,
+        density: 9.6,
+        x: -6.2,
+        z: 3.2,
+        w: 3.5,
+        d: 3.0,
+        note: `Anchor academic facility of the NMU Bird Street Campus (3 storeys, 9,264 m³ out of 22,672 m³ campus total).`
+      },
+      {
+        id: 'nmu-gallery',
+        name: `NMU Art Gallery & Hall`,
+        category: `NMU Campus`,
+        footprint: 620,
+        height: 8.0,
+        volume: 4960,
+        density: 8.0,
+        x: -2.0,
+        z: 3.4,
+        w: 2.8,
+        d: 2.4,
+        note: `Exhibition hall and curatorial gallery forming the public cultural edge of the Bird Street Campus.`
+      },
+      {
+        id: 'nmu-music',
+        name: `NMU Music School`,
+        category: `NMU Campus`,
+        footprint: 740,
+        height: 7.2,
+        volume: 5328,
+        density: 7.2,
+        x: -4.2,
+        z: 6.6,
+        w: 3.1,
+        d: 2.6,
+        note: `Conservatoire and Music School facility contributing 5,328 m³ to the campus precinct.`
+      },
+      {
+        id: 'belmont',
+        name: `Belmont Terrace Rows`,
+        category: `Residential`,
+        footprint: 1610,
+        height: 7.0,
+        volume: 11270,
+        density: 7.0,
+        x: 2.6,
+        z: 1.8,
+        w: 4.5,
+        d: 3.6,
+        note: `Victorian terrace rows bridging the Donkin Heritage Corridor and Bird Street campus fabric.`
+      },
+      {
+        id: 'mixed-use',
+        name: `Central Mixed-Use Blocks`,
+        category: `Residential`,
+        footprint: 14200,
+        height: 6.8,
+        volume: 96560,
+        density: 6.8,
+        x: 3.8,
+        z: 6.2,
+        w: 8.2,
+        d: 4.8,
+        note: `Broad residential and mixed-use urban fabric accounting for 63.8% of total footprint area and 96,560 m³ of volume.`
+      },
+      {
+        id: 'nmu-ict',
+        name: `NMU Student ICT Center`,
+        category: `NMU Campus`,
+        footprint: 480,
+        height: 6.5,
+        volume: 3120,
+        density: 6.5,
+        x: -8.2,
+        z: 6.2,
+        w: 2.4,
+        d: 2.2,
+        note: `24-hour Student ICT Center providing continuous compute and study access on the Bird Street Campus.`
+      },
+      {
+        id: 'castle-hill',
+        name: `7 Castle Hill Museum`,
+        category: `Heritage`,
+        footprint: 340,
+        height: 6.0,
+        volume: 2040,
+        density: 6.0,
+        x: 7.8,
+        z: 1.4,
+        w: 2.2,
+        d: 1.9,
+        note: `Historic settler cottage museum anchoring the eastern edge of the Donkin Heritage Corridor.`
+      }
+    ];
+
+    const SCALE_HORIZONS = {
+      precinct: {
+        coord: `CENTROID -33.9652, 25.6172 · BBOX 25.610°E–25.625°E`,
+        summary: `126 vector footprints · 2.23 ha · 179,612 m³ enclosed volume · 1.60 m³/m² density`
+      },
+      corridor: {
+        coord: `GQEBERHA INDUSTRIAL CORRIDOR · COEGA → STRUANDALE → GREENBUSHES`,
+        summary: `Coega SEZ (540k m² BAIC) · Port Ngqura 16 Mt/yr · Isuzu 31,200 u · Newlyn 150,000 m²`
+      },
+      kasi: {
+        coord: `SA TOP 5 KASI BENCHMARK LAYER`,
+        summary: `Soweto · Khayelitsha · Umlazi · Tembisa · Mdantsane (building counts, density/km², terrain)`
+      },
+      planetary: {
+        coord: `PLANETARY DIGITAL TWIN · 31 CITIES ACROSS 6 CONTINENTS`,
+        summary: `Johannesburg (169 bldgs, 143.6 m max) · Tokyo (169 bldgs, 217.2k m²) · New York (40.7128, -74.0060)`
+      }
+    };
+
+    const MRNN_SCENARIOS = {
+      citation: {
+        inputToken: `"(ABC et al"`,
+        prefix: `(ABC et al`,
+        mrnnHf: [`, 2003),`, ` ?13?,`, ` and for a supervised`, ` (ABC et al., 2002),`, ` based on Lebanon & Haussler, 1995b)`],
+        mrnnSgd: [`, 2003`, ` ...`, ` [vanishing gradient stalls bracket closure]`],
+        rnnHf: [`. (2003b)`, ` or Penalization`, ` [drops opening parenthesis]`],
+        rnnSgd: [`.`, ` the`, ` model`, ` [collapses to unconditioned unigrams]`],
+        note: `With MRNN multiplicative factors, opening "(" shifts the effective transition matrix so the closing ")" balances 30+ characters later—even for unseen author "ABC".`
+      },
+      wiki: {
+        inputToken: `"Germany,"`,
+        prefix: `England, Spain, France, Germany,`,
+        mrnnHf: [` and Massachusetts.`, ` — or`, ` Westchester, Springfield,`, ` New Orleans and Uganda`],
+        mrnnSgd: [` and`, ` the`, ` United`, ` [slow topic drift]`],
+        rnnHf: [` is`, ` a`, ` country`, ` in Europe`],
+        rnnSgd: [` of`, ` the`, ` in`, ` [forgets list comma structure]`],
+        note: `Conjunctive gating binds the list-item representation in h_{t-1} with the comma delimiter x_t to sustain geographic list grammar.`
+      },
+      cad: {
+        inputToken: `"A3(2,2,pi,1)"`,
+        prefix: `<SOL> L2(2,0) A3(2,2,π,1) L4(0,2)`,
+        mrnnHf: [` L5(0,0)`, ` R7(2,1,0.5)`, ` E8(0,0,1,New,1.0)`, ` <EOS>`],
+        mrnnSgd: [` L5(0,1)`, ` [unclosed loop topology]`],
+        rnnHf: [` E8(Join)`, ` [skips closing segment L5]`],
+        rnnSgd: [` <EOS>`, ` [invalid B-Rep boundary]`],
+        note: `In quantized CAD command sequences (256 levels), multiplicative gating preserves loop closure invariants between curve end-points and extrusion predicates.`
+      },
+      hydro: {
+        inputToken: `"F-spike(t)"`,
+        prefix: `Zone-4 P-drop(−0.4 bar) → F-spike(+1.8 L/s)`,
+        mrnnHf: [` → Acoustic(412 Hz)`, ` → HBK Posterior ≤ 500 m`, ` → WORM E965B01D`],
+        mrnnSgd: [` → Noise`, ` [oscillating gradient across time lag]`],
+        rnnHf: [` → Pressure Nominal`, ` [misses 50-step acoustic lag]`],
+        rnnSgd: [` → SENSOR_IDLE`, ` [underfits long-range burst signature]`],
+        note: `Over 250-step telemetry windows (predicting last 200 after 50-step context), MRNN + HF links multi-modal P/F/A observations into a localized ≤ 500 m leak posterior.`
+      }
+    };
+
+    const DEEPCAD_PRESETS = [
+      {
+        label: `Bracket Plate #1`,
+        cmds: `<SOL> L(2,0) A(2,2,π,1) L(0,2) L(0,0) <SOL> R(1,1,0.4) E(New, e1=1.0, One-sided) <EOS>`,
+        svg: `<rect x="20" y="20" width="76" height="60" rx="8" fill="none" stroke="var(--primary)" stroke-width="2.5"/><circle cx="58" cy="50" r="14" fill="var(--sky-tint)" stroke="var(--tertiary)" stroke-width="2"/><path d="M 96 28 L 106 20 L 106 72 L 96 80" fill="none" stroke="var(--data-3)" stroke-width="1.5"/>`
+      },
+      {
+        label: `Flange Collar #2`,
+        cmds: `<SOL> R(0,0,1.125) E(New, e1=0.6) <SOL> R(0,0,0.55) E(Cut, e1=0.6) <SOL> R(0,0,0.8) E(Join, e1=1.4) <EOS>`,
+        svg: `<circle cx="60" cy="50" r="34" fill="var(--brass-tint)" stroke="var(--primary)" stroke-width="2.5"/><circle cx="60" cy="50" r="22" fill="none" stroke="var(--data-3)" stroke-width="1.8" stroke-dasharray="4 3"/><circle cx="60" cy="50" r="12" fill="var(--background)" stroke="var(--tertiary)" stroke-width="2"/>`
+      },
+      {
+        label: `Sensor Housing #3`,
+        cmds: `<SOL> L(3,0) L(3,2) L(0,2) L(0,0) E(Symmetric, e1=0.8) <SOL> R(1.5,1,0.35) E(Cut, Two-sided) <EOS>`,
+        svg: `<polygon points="24,32 82,22 98,66 36,78" fill="var(--sky-tint)" stroke="var(--tertiary)" stroke-width="2.2"/><circle cx="61" cy="50" r="10" fill="var(--background)" stroke="var(--primary)" stroke-width="2"/><line x1="24" y1="32" x2="24" y2="44" stroke="var(--data-3)" stroke-width="1.5"/><line x1="98" y1="66" x2="98" y2="78" stroke="var(--data-3)" stroke-width="1.5"/>`
+      }
+    ];
+
+    const PROSPECTS_DATA = {
+      coega: {
+        title: `Coega SEZ & Port Ngqura`,
+        badge: `Industrial Wedge · 5.5/6 Edges`,
+        summary: `South Africa’s premier automotive and deep-water logistics anchor: Port Ngqura (16 Mt/yr manganese), BAIC/Foton (US$226M across 540,000 m²), and Stellantis (under Jul 2026 reassessment).`,
+        fit: `Pairs 2.5D facility massing and DeepCAD B-Rep equipment proxies with MRNN shift-anomaly sequences and WORM SHA-256 / ED25519 audit logs for insurers and DTIC/IDC localisation compliance.`
+      },
+      struandale: {
+        title: `Struandale Automotive Hub`,
+        badge: `Manufacturing Anchor · B-BBEE Aligned`,
+        summary: `Home to Isuzu Motors South Africa (31,200-unit capacity) and adjacent VSL (R750M investment), demanding deterministic plant telemetry, energy/water sub-metering, and private security integration.`,
+        fit: `SafeGrid edge CCTV relay + Fluid Studio DSP stream directly into the VVU StateVector bus with SENSOR_ABSENT fail-closed guarantees.`
+      },
+      logistics: {
+        title: `Aloes & Greenbushes Logistics`,
+        badge: `Cold Chain & Logistics · Dec 2026 Phase 1`,
+        summary: `Encompasses KANU (R25M, Aloes), CCH Cold Chain (R300M, Greenbushes), SEW-EURODRIVE (2,400 m² multi-sector), and Newlyn Logistics Park (150,000 m², Phase 1 Dec 2026).`,
+        fit: `Cold-chain thermal excursion detection uses MRNN multi-horizon sequences and ProofBridge CircuitBreaker.sol receipts to eliminate manual audit tax.`
+      },
+      nmbm: {
+        title: `Nelson Mandela Bay & Mnquma WSIG`,
+        badge: `Municipal Water · 4.5/6 Edges`,
+        summary: `Priority #1 municipal outreach in Eastern Cape (41.87% NRW), anchored by NMBM’s existing SCADA and R2.6bn regional bulk water scheme context plus Mnquma / Buffalo City 2026/27 WSIG projects.`,
+        fit: `Hydro-Bayesian Kernel (HBK Mk-II) fuses O(P,F,A,T,H) multi-modal sensors to shrink leak search radius from 10 km to ≤ 500 m (FPR ≤ 5%), backed by UCT EPANET calibration.`
+      },
+      central: {
+        title: `Central Gqeberha · 14 Bird Street HQ`,
+        badge: `Sovereign Twin Origin · WORM E965B01D`,
+        summary: `Physical anchor at 14 Bird Street, Central, Gqeberha, linking the 179,612 m³ Donkin/NMU spatial twin with UCT (10% net-revenue royalty, Teboho Mofokeng warm thread) and Wits Bayesian MCMC research.`,
+        fit: `Serves as the live reference observatory validating all four parallel generative loops before corridor and municipal rollout.`
+      }
+    };
+
+    const GAMMA_PROFILES = {
+      health: `Strictest enforcement stance (γ = 1.5): zero-tolerance for unverified variance across SAHPRA-gated biometric and clinical digital twin feeds.`,
+      transport: `High safety margin requirement (γ = 1.2): enforces tight posterior confidence bounds on automotive assembly, fleet routing, and Port Ngqura logistics.`,
+      financial: `Standard balanced risk profile (γ = 1.0): calibrated for institutional asset handling, Ubuntu Pools stokvel settlements via Stitch EFT, and insurer verification.`,
+      micro: `Lenient inclusion profile (γ = 0.8): lowers friction threshold to maximize financial inclusion in community ROSCA/stokvel cohorts while preserving ED25519 audit receipts.`
+    };
+
+    // Mutable application state (in-memory)
+    let state = {
+      scale: 'precinct',
+      twinMode: 'massing',
+      categoryFilter: 'All',
+      selectedId: 'lighthouse',
+      exaggeration: 1.5,
+      autoOrbit: true,
+      sensorAbsent: false,
+      sortKey: 'density',
+      sortDir: 'desc',
+      archMode: 'mrnn',
+      optMode: 'hf',
+      deepCadIdx: 0,
+      orbitYaw: 0.68,
+      orbitPitch: 0.56,
+      orbitDist: 28
+    };
+
+    // Three.js / Canvas Fallback State
+    let threeCtx = {
+      active: false,
+      scene: null,
+      camera: null,
+      renderer: null,
+      meshes: [],
+      group: null,
+      fallbackCanvas: null,
+      animId: null
+    };
+    let bpcChart = null;
+    let hfChart = null;
+
+    function categoryColorVar(category) {
+      if (category === 'Heritage') return '--data-1';
+      if (category === 'NMU Campus') return '--data-2';
+      if (category === 'Commercial') return '--data-4';
+      return '--data-3';
+    }
+
+    function categoryBadgeClass(category) {
+      if (category === 'Heritage') return 'badge badge-brass';
+      if (category === 'NMU Campus') return 'badge';
+      if (category === 'Commercial') return 'badge badge-coral';
+      return 'badge badge-mint';
+    }
+
+    // Scale Horizon Switcher
+    function setScaleHorizon(horizon) {
+      state.scale = horizon;
+      const keys = ['precinct', 'corridor', 'kasi', 'planetary'];
+      keys.forEach((k) => {
+        const btn = document.getElementById(`scale-btn-${k}`);
+        if (btn) {
+          btn.classList.toggle('btn-active', k === horizon);
+        }
+      });
+      const info = SCALE_HORIZONS[horizon];
+      const coordEl = document.getElementById('scale-coord-readout');
+      const sumEl = document.getElementById('scale-summary-readout');
+      if (coordEl && info) coordEl.textContent = info.coord;
+      if (sumEl && info) sumEl.textContent = info.summary;
+    }
+
+    // Category Filter
+    function setCategoryFilter(cat) {
+      state.categoryFilter = cat;
+      const cats = ['All', 'Heritage', 'NMU Campus', 'Commercial', 'Residential'];
+      cats.forEach((c) => {
+        const btn = document.getElementById(`cat-btn-${c}`);
+        if (btn) {
+          btn.classList.toggle('btn-active', c === cat);
+        }
+      });
+      renderMassingTable();
+      rebuild3DGeometry();
+    }
+
+    // Twin Mode
+    function setTwinMode(mode) {
+      state.twinMode = mode;
+      const mBtn = document.getElementById('mode-btn-massing');
+      const dBtn = document.getElementById('mode-btn-matrix');
+      if (mBtn) mBtn.classList.toggle('btn-active', mode === 'massing');
+      if (dBtn) dBtn.classList.toggle('btn-active', mode === 'matrix');
+      const hud = document.getElementById('hud-mode-label');
+      if (hud) {
+        hud.textContent = mode === 'massing'
+          ? `MODE: 2.5D GEO EXTRUSION · EPSG:4326`
+          : `MODE: VOLUMETRIC DENSITY MATRIX (m³/m²)`;
+      }
+      rebuild3DGeometry();
+    }
+
+    // Camera Presets
+    function setCameraPreset(preset) {
+      if (preset === 'iso') {
+        state.orbitYaw = 0.68;
+        state.orbitPitch = 0.56;
+        state.orbitDist = 28;
+      } else if (preset === 'top') {
+        state.orbitYaw = 0.0;
+        state.orbitPitch = 1.38;
+        state.orbitDist = 30;
+      } else if (preset === 'spire') {
+        state.orbitYaw = 0.32;
+        state.orbitPitch = 0.36;
+        state.orbitDist = 18;
+        selectStructure('lighthouse');
+      }
+      state.autoOrbit = false;
+      const orbBtn = document.getElementById('orbit-toggle-btn');
+      if (orbBtn) {
+        orbBtn.textContent = `Auto-Orbit: Off`;
+        orbBtn.classList.remove('btn-sky-active');
+      }
+    }
+
+    function toggleAutoOrbit() {
+      state.autoOrbit = !state.autoOrbit;
+      const orbBtn = document.getElementById('orbit-toggle-btn');
+      if (orbBtn) {
+        orbBtn.textContent = state.autoOrbit ? `Auto-Orbit: On` : `Auto-Orbit: Off`;
+        orbBtn.classList.toggle('btn-sky-active', state.autoOrbit);
+      }
+    }
+
+    function nudgeOrbit(dYaw, dPitch) {
+      state.orbitYaw += dYaw;
+      state.orbitPitch = Math.max(0.2, Math.min(1.45, state.orbitPitch + dPitch));
+    }
+
+    function nudgeZoom(dDist) {
+      state.orbitDist = Math.max(12, Math.min(46, state.orbitDist + dDist));
+    }
+
+    function toggleSensorAbsent() {
+      state.sensorAbsent = !state.sensorAbsent;
+      const well = document.getElementById('viewport-well');
+      const overlay = document.getElementById('sensor-absent-overlay');
+      const btn = document.getElementById('sensor-toggle-btn');
+      if (well) well.classList.toggle('is-absent', state.sensorAbsent);
+      if (overlay) overlay.classList.toggle('active', state.sensorAbsent);
+      if (btn) {
+        btn.classList.toggle('btn-danger', state.sensorAbsent);
+        btn.textContent = state.sensorAbsent ? `Restore Telemetry` : `Simulate Sensor Drop`;
+      }
+    }
+
+    // Dual-input exaggeration sync (dedicated handlers)
+    function handleExaggerationSlider(val) {
+      const num = parseFloat(val);
+      if (isNaN(num)) return;
+      state.exaggeration = num;
+      const numInput = document.getElementById('exag-number');
+      const readout = document.getElementById('exag-readout');
+      if (numInput) numInput.value = num.toFixed(1);
+      if (readout) readout.textContent = `${num.toFixed(1)}×`;
+      rebuild3DGeometry();
+    }
+
+    function handleExaggerationNumber(val) {
+      let num = parseFloat(val);
+      if (isNaN(num)) return;
+      num = Math.max(1.0, Math.min(3.0, num));
+      state.exaggeration = num;
+      const slider = document.getElementById('exag-slider');
+      const readout = document.getElementById('exag-readout');
+      if (slider) slider.value = num.toFixed(1);
+      if (readout) readout.textContent = `${num.toFixed(1)}×`;
+      rebuild3DGeometry();
+    }
+
+    // Structure selection & Inspector
+    function selectStructure(id) {
+      state.selectedId = id;
+      const item = PE_STRUCTURES.find((s) => s.id === id);
+      if (!item) return;
+
+      const nameEl = document.getElementById('insp-name');
+      const catEl = document.getElementById('insp-category');
+      const noteEl = document.getElementById('insp-note');
+      const fpEl = document.getElementById('insp-footprint');
+      const hEl = document.getElementById('insp-height');
+      const vEl = document.getElementById('insp-volume');
+      const dEl = document.getElementById('insp-density');
+
+      if (nameEl) nameEl.textContent = item.name;
+      if (catEl) {
+        catEl.textContent = item.category;
+        catEl.className = categoryBadgeClass(item.category);
+      }
+      if (noteEl) noteEl.textContent = item.note;
+      if (fpEl) fpEl.textContent = `${item.footprint.toLocaleString()} m²`;
+      if (hEl) hEl.textContent = `${item.height.toFixed(1)} m`;
+      if (vEl) vEl.textContent = `${item.volume.toLocaleString()} m³`;
+      if (dEl) dEl.textContent = `${item.density.toFixed(1)} m³/m²`;
+
+      renderMassingTable();
+      updateSelectedHighlight3D();
+    }
+
+    // Table sorting & rendering
+    function sortMassingTable(key) {
+      if (state.sortKey === key) {
+        state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+      } else {
+        state.sortKey = key;
+        state.sortDir = (key === 'name' || key === 'category') ? 'asc' : 'desc';
+      }
+      const cols = ['name', 'category', 'footprint', 'height', 'volume', 'density'];
+      cols.forEach((c) => {
+        const ind = document.getElementById(`sort-ind-${c}`);
+        if (ind) {
+          ind.textContent = c === state.sortKey ? (state.sortDir === 'desc' ? `▼` : `▲`) : ``;
+        }
+      });
+      renderMassingTable();
+    }
+
+    function renderMassingTable() {
+      const tbody = document.getElementById('massing-tbody');
+      if (!tbody) return;
+
+      const filtered = PE_STRUCTURES.filter((s) =>
+        state.categoryFilter === 'All' || s.category === state.categoryFilter
+      );
+      filtered.sort((a, b) => {
+        const va = a[state.sortKey];
+        const vb = b[state.sortKey];
+        if (typeof va === 'string') {
+          return state.sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+        }
+        return state.sortDir === 'asc' ? va - vb : vb - va;
+      });
+
+      tbody.innerHTML = filtered.map((s) => {
+        const isSel = s.id === state.selectedId;
+        return `
+          <tr class="${isSel ? 'selected-row' : ''}" onclick="selectStructure('${s.id}')">
+            <td><strong>${s.name}</strong></td>
+            <td><span class="${categoryBadgeClass(s.category)}">${s.category}</span></td>
+            <td class="num">${s.footprint.toLocaleString()}</td>
+            <td class="num">${s.height.toFixed(1)}</td>
+            <td class="num">${s.volume.toLocaleString()}</td>
+            <td class="num" style="color: var(--primary); font-weight: 600;">${s.density.toFixed(1)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 3D Viewport Engine (Three.js WebGL with automatic 2D Isometric Canvas fallback)
+    function init3DViewport() {
+      const mount = document.getElementById('twin-3d-mount');
+      if (!mount) return;
+
+      const width = mount.clientWidth || 640;
+      const height = mount.clientHeight || 460;
+
+      if (typeof THREE !== 'undefined') {
+        try {
+          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          renderer.setSize(width, height);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          mount.innerHTML = '';
+          mount.appendChild(renderer.domElement);
+
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 200);
+
+          const amb = new THREE.AmbientLight(cssToken('--on-surface'), 0.65);
+          scene.add(amb);
+          const dir = new THREE.DirectionalLight(cssToken('--primary'), 0.95);
+          dir.position.set(18, 28, 16);
+          scene.add(dir);
+          const rim = new THREE.DirectionalLight(cssToken('--tertiary'), 0.45);
+          rim.position.set(-16, 12, -14);
+          scene.add(rim);
+
+          const grid = new THREE.GridHelper(28, 28, cssToken('--outline'), cssToken('--outline-variant'));
+          scene.add(grid);
+
+          const group = new THREE.Group();
+          scene.add(group);
+
+          threeCtx.active = true;
+          threeCtx.scene = scene;
+          threeCtx.camera = camera;
+          threeCtx.renderer = renderer;
+          threeCtx.group = group;
+
+          setupPointerInteractions(renderer.domElement);
+          rebuild3DGeometry();
+          start3DLoop();
+
+          window.addEventListener('resize', () => {
+            if (!threeCtx.active || !mount) return;
+            const w = mount.clientWidth || 640;
+            const h = mount.clientHeight || 460;
+            threeCtx.camera.aspect = w / h;
+            threeCtx.camera.updateProjectionMatrix();
+            threeCtx.renderer.setSize(w, h);
+          });
+          return;
+        } catch (err) {
+          // Fall through cleanly to Canvas Isometric Renderer
+        }
+      }
+
+      // 2D Isometric Canvas Fallback
+      const hud = document.getElementById('hud-renderer-label');
+      if (hud) hud.textContent = `ENGINE: ISOMETRIC CANVAS`;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      mount.innerHTML = '';
+      mount.appendChild(canvas);
+      threeCtx.active = false;
+      threeCtx.fallbackCanvas = canvas;
+      setupPointerInteractions(canvas);
+      start3DLoop();
+    }
+
+    function setupPointerInteractions(el) {
+      let dragging = false;
+      let moved = false;
+      let startX = 0;
+      let startY = 0;
+
+      el.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        el.setPointerCapture(e.pointerId);
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+          moved = true;
+          state.autoOrbit = false;
+          const orbBtn = document.getElementById('orbit-toggle-btn');
+          if (orbBtn) {
+            orbBtn.textContent = `Auto-Orbit: Off`;
+            orbBtn.classList.remove('btn-sky-active');
+          }
+        }
+        state.orbitYaw -= dx * 0.008;
+        state.orbitPitch = Math.max(0.2, Math.min(1.42, state.orbitPitch + dy * 0.008));
+        startX = e.clientX;
+        startY = e.clientY;
+      });
+
+      el.addEventListener('pointerup', (e) => {
+        dragging = false;
+        if (!moved) {
+          handleCanvasClick(e, el);
+        }
+      });
+
+      el.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        nudgeZoom(e.deltaY * 0.015);
+      }, { passive: false });
+    }
+
+    function handleCanvasClick(e, el) {
+      if (state.sensorAbsent) return;
+      const rect = el.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      if (threeCtx.active && threeCtx.camera) {
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera({ x: nx, y: ny }, threeCtx.camera);
+        const hits = ray.intersectObjects(threeCtx.meshes, false);
+        if (hits.length > 0 && hits[0].object.userData.id) {
+          selectStructure(hits[0].object.userData.id);
+        }
+      }
+    }
+
+    function rebuild3DGeometry() {
+      if (!threeCtx.active || !threeCtx.group) return;
+      while (threeCtx.group.children.length > 0) {
+        const child = threeCtx.group.children.pop();
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) child.material.dispose();
+      }
+      threeCtx.meshes = [];
+
+      const sortedByDensity = [...PE_STRUCTURES].sort((a, b) => b.density - a.density);
+      const ex = state.exaggeration;
+
+      PE_STRUCTURES.forEach((s) => {
+        const visible = state.categoryFilter === 'All' || s.category === state.categoryFilter;
+        const colorHex = cssToken(categoryColorVar(s.category));
+        const mat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.45,
+          metalness: 0.15,
+          transparent: !visible,
+          opacity: visible ? 0.94 : 0.14
+        });
+
+        let w = s.w;
+        let d = s.d;
+        let h = (s.height / 3.0) * ex;
+        let px = s.x;
+        let pz = s.z;
+
+        if (state.twinMode === 'matrix') {
+          const idx = sortedByDensity.findIndex((item) => item.id === s.id);
+          const col = idx % 4;
+          const row = Math.floor(idx / 4);
+          px = (col - 1.5) * 4.4;
+          pz = (row - 1.0) * 4.4;
+          w = 2.4;
+          d = 2.4;
+          h = (s.density / 2.6) * ex;
+        }
+
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(px, h / 2, pz);
+        mesh.userData = { id: s.id };
+        threeCtx.group.add(mesh);
+        threeCtx.meshes.push(mesh);
+      });
+
+      updateSelectedHighlight3D();
+    }
+
+    function updateSelectedHighlight3D() {
+      if (!threeCtx.active) return;
+      threeCtx.meshes.forEach((m) => {
+        const isSel = m.userData.id === state.selectedId;
+        m.material.emissive.set(isSel ? cssToken('--primary') : cssToken('--background'));
+        m.material.emissiveIntensity = isSel ? 0.35 : 0.0;
+      });
+    }
+
+    function start3DLoop() {
+      if (threeCtx.animId) cancelAnimationFrame(threeCtx.animId);
+      function tick() {
+        if (state.autoOrbit && !state.sensorAbsent) {
+          state.orbitYaw += 0.0028;
+        }
+        if (threeCtx.active && threeCtx.renderer && threeCtx.camera) {
+          const r = state.orbitDist;
+          const cx = r * Math.cos(state.orbitPitch) * Math.sin(state.orbitYaw);
+          const cy = r * Math.sin(state.orbitPitch);
+          const cz = r * Math.cos(state.orbitPitch) * Math.cos(state.orbitYaw);
+          threeCtx.camera.position.set(cx, cy, cz);
+          threeCtx.camera.lookAt(0, 2.2, 0);
+          threeCtx.renderer.render(threeCtx.scene, threeCtx.camera);
+        } else if (threeCtx.fallbackCanvas) {
+          renderFallbackIsometric(threeCtx.fallbackCanvas);
+        }
+        threeCtx.animId = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+
+    function renderFallbackIsometric(canvas) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = cssToken('--background');
+      ctx.fillRect(0, 0, w, h);
+
+      const cosY = Math.cos(state.orbitYaw);
+      const sinY = Math.sin(state.orbitYaw);
+      const scale = Math.min(w, h) / (state.orbitDist * 0.85);
+      const sorted = [...PE_STRUCTURES].sort((a, b) => {
+        const za = a.x * sinY + a.z * cosY;
+        const zb = b.x * sinY + b.z * cosY;
+        return za - zb;
+      });
+
+      sorted.forEach((s) => {
+        const rx = s.x * cosY - s.z * sinY;
+        const rz = s.x * sinY + s.z * cosY;
+        const sx = w * 0.5 + rx * scale;
+        const sy = h * 0.62 + rz * scale * 0.45;
+        const bh = (state.twinMode === 'matrix' ? s.density * 3.5 : s.height * 3.5) * state.exaggeration;
+        const bw = (state.twinMode === 'matrix' ? 28 : s.w * 11);
+        const visible = state.categoryFilter === 'All' || s.category === state.categoryFilter;
+
+        ctx.globalAlpha = visible ? 0.92 : 0.16;
+        ctx.fillStyle = cssToken(categoryColorVar(s.category));
+        ctx.fillRect(sx - bw / 2, sy - bh, bw, bh);
+        if (s.id === state.selectedId) {
+          ctx.strokeStyle = cssToken('--on-surface');
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx - bw / 2, sy - bh, bw, bh);
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    // MRNN & HF Workbench
+    function setArchMode(mode) {
+      state.archMode = mode;
+      const mBtn = document.getElementById('arch-btn-mrnn');
+      const rBtn = document.getElementById('arch-btn-rnn');
+      if (mBtn) mBtn.classList.toggle('btn-active', mode === 'mrnn');
+      if (rBtn) rBtn.classList.toggle('btn-active', mode === 'rnn');
+      updateMrnnWorkbench();
+    }
+
+    function setOptMode(mode) {
+      state.optMode = mode;
+      const hBtn = document.getElementById('opt-btn-hf');
+      const sBtn = document.getElementById('opt-btn-sgd');
+      if (hBtn) hBtn.classList.toggle('btn-sky-active', mode === 'hf');
+      if (sBtn) sBtn.classList.toggle('btn-sky-active', mode === 'sgd');
+      updateMrnnWorkbench();
+    }
+
+    function updateMrnnWorkbench() {
+      const sel = document.getElementById('seq-scenario-select');
+      const key = sel ? sel.value : 'citation';
+      const sc = MRNN_SCENARIOS[key];
+      if (!sc) return;
+
+      const svgTok = document.getElementById('svg-input-token');
+      const factorGrp = document.getElementById('svg-factor-group');
+      const hiddenNote = document.getElementById('svg-hidden-note');
+      const eqTag = document.getElementById('mrnn-eq-tag');
+      const optTag = document.getElementById('opt-status-tag');
+
+      if (svgTok) svgTok.textContent = sc.inputToken;
+      if (factorGrp) factorGrp.style.opacity = state.archMode === 'mrnn' ? '1' : '0.2';
+      if (hiddenNote) {
+        hiddenNote.textContent = state.archMode === 'mrnn' ? `Conjunction Active` : `Fixed W_hh Only`;
+      }
+      if (eqTag) {
+        eqTag.textContent = state.archMode === 'mrnn'
+          ? `f_t = diag(W_fx x_t) · W_fh h_{t-1}`
+          : `h_t = tanh(W_hh h_{t-1} + W_hx x_t + b_h)`;
+      }
+      if (optTag) {
+        optTag.textContent = state.optMode === 'hf'
+          ? `μ = 0.1 · λ₀ = 10 · 150 CG iters`
+          : `1st-Order SGD (ill-conditioned W_if · W_fj)`;
+      }
+
+      const rolloutKey = `${state.archMode}${state.optMode === 'hf' ? 'Hf' : 'Sgd'}`;
+      const tokens = sc[rolloutKey] || [];
+      const isGood = state.archMode === 'mrnn' && state.optMode === 'hf';
+
+      const box = document.getElementById('mrnn-rollout-box');
+      if (box) {
+        const chips = tokens.map((t) =>
+          `<span class="${isGood ? 'token-gen' : 'token-err'}">${t}</span>`
+        ).join(' ');
+        box.innerHTML = `<span class="token-prefix">${sc.prefix}</span> ${chips}<div class="muted-copy" style="width:100%; font-family: var(--font-body); font-size: 0.82rem; margin-top: 6px;">${sc.note}</div>`;
+      }
+
+      updateHfChart();
+    }
+
+    function initCharts() {
+      if (typeof Chart === 'undefined') return;
+
+      const textMain = cssToken('--on-surface');
+      const textMuted = cssToken('--on-surface-variant');
+      const gridColor = cssToken('--outline-variant');
+      const c1 = cssToken('--data-1');
+      const c2 = cssToken('--data-2');
+      const c3 = cssToken('--data-3');
+      const cCtx = cssToken('--data-context');
+      const fontMono = cssToken('--font-label');
+
+      const bpcCtx = document.getElementById('bpc-chart');
+      if (bpcCtx) {
+        bpcChart = new Chart(bpcCtx, {
+          type: 'bar',
+          data: {
+            labels: ['English Wikipedia', 'New York Times', 'ML Papers Corpus'],
+            datasets: [
+              { label: 'Sequence Memoizer', data: [1.66, 1.49, 1.33], backgroundColor: cCtx, borderRadius: 3 },
+              { label: 'MRNN (100 MB)', data: [1.60, 1.48, 1.31], backgroundColor: c2, borderRadius: 3 },
+              { label: 'MRNN (1 GB Full)', data: [1.55, 1.47, null], backgroundColor: c1, borderRadius: 3 },
+              { label: 'PAQ (Dict-Free)', data: [1.51, 1.38, 1.22], backgroundColor: c3, borderRadius: 3 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                labels: { color: textMuted, font: { family: fontMono, size: 11 } }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: textMain, font: { family: fontMono, size: 11 } },
+                grid: { color: gridColor }
+              },
+              y: {
+                min: 1.0,
+                max: 1.8,
+                title: { display: true, text: 'Bits / Char (Test)', color: textMuted, font: { family: fontMono, size: 11 } },
+                ticks: { color: textMuted, font: { family: fontMono, size: 11 } },
+                grid: { color: gridColor }
+              }
+            }
+          }
+        });
+      }
+
+      const hfCanvas = document.getElementById('hf-chart');
+      if (hfCanvas) {
+        hfChart = new Chart(hfCanvas, {
+          type: 'line',
+          data: {
+            labels: ['Step 0', 'Step 25', 'Step 50', 'Step 80', 'Step 120', 'Step 160'],
+            datasets: [
+              {
+                label: 'Active Config (Test BPC)',
+                data: [4.2, 2.35, 1.78, 1.49, 1.36, 1.31],
+                borderColor: c1,
+                backgroundColor: cssToken('--brass-tint'),
+                fill: true,
+                tension: 0.3,
+                borderWidth: 2
+              },
+              {
+                label: 'Standard RNN Baseline',
+                data: [4.2, 2.95, 2.40, 2.02, 1.76, 1.65],
+                borderColor: cCtx,
+                borderDash: [5, 4],
+                tension: 0.3,
+                borderWidth: 1.5
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                labels: { color: textMuted, font: { family: fontMono, size: 11 } }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: textMuted, font: { family: fontMono, size: 10 } },
+                grid: { color: gridColor }
+              },
+              y: {
+                min: 1.1,
+                max: 4.5,
+                ticks: { color: textMuted, font: { family: fontMono, size: 10 } },
+                grid: { color: gridColor }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function updateHfChart() {
+      if (!hfChart) return;
+      let curve;
+      if (state.archMode === 'mrnn' && state.optMode === 'hf') {
+        curve = [4.2, 2.35, 1.78, 1.49, 1.36, 1.31];
+      } else if (state.archMode === 'mrnn' && state.optMode === 'sgd') {
+        curve = [4.2, 3.65, 3.15, 2.72, 2.45, 2.28];
+      } else if (state.archMode === 'rnn' && state.optMode === 'hf') {
+        curve = [4.2, 2.85, 2.20, 1.88, 1.71, 1.65];
+      } else {
+        curve = [4.2, 3.85, 3.55, 3.30, 3.10, 2.95];
+      }
+      hfChart.data.datasets[0].data = curve;
+      hfChart.data.datasets[0].borderColor = state.optMode === 'hf' ? cssToken('--data-1') : cssToken('--error');
+      hfChart.update();
+    }
+
+    // DeepCAD Synthesis Trigger (Key 'G')
+    function triggerDeepCadSynthesis() {
+      state.deepCadIdx = (state.deepCadIdx + 1) % DEEPCAD_PRESETS.length;
+      renderDeepCadPreset();
+    }
+
+    function renderDeepCadPreset() {
+      const preset = DEEPCAD_PRESETS[state.deepCadIdx];
+      if (!preset) return;
+      const svg = document.getElementById('deepcad-preview-svg');
+      const lbl = document.getElementById('deepcad-op-label');
+      const cmd = document.getElementById('deepcad-cmd-well');
+      if (svg) svg.innerHTML = preset.svg;
+      if (lbl) lbl.textContent = preset.label;
+      if (cmd) cmd.textContent = preset.cmds;
+    }
+
+    // Prospects Corridor Node Selection
+    function selectProspect(key) {
+      const p = PROSPECTS_DATA[key];
+      if (!p) return;
+
+      const allKeys = ['coega', 'struandale', 'logistics', 'nmbm', 'central'];
+      allKeys.forEach((k) => {
+        const rect = document.getElementById(`node-rect-${k}`);
+        if (rect) {
+          rect.setAttribute('stroke', k === key ? cssToken('--primary') : cssToken('--outline-variant'));
+          rect.setAttribute('stroke-width', k === key ? '2.2' : '1.5');
+          rect.setAttribute('fill', k === key ? cssToken('--surface-container-high') : cssToken('--surface-container'));
+        }
+      });
+
+      const titleEl = document.getElementById('prosp-title');
+      const badgeEl = document.getElementById('prosp-badge');
+      const sumEl = document.getElementById('prosp-summary');
+      const fitEl = document.getElementById('prosp-fit');
+      if (titleEl) titleEl.textContent = p.title;
+      if (badgeEl) badgeEl.textContent = p.badge;
+      if (sumEl) sumEl.textContent = p.summary;
+      if (fitEl) fitEl.textContent = p.fit;
+    }
+
+    // ProofBridge Gamma Selector
+    function setGammaDomain(domain) {
+      const keys = ['health', 'transport', 'financial', 'micro'];
+      keys.forEach((k) => {
+        const btn = document.getElementById(`gamma-btn-${k}`);
+        if (btn) btn.classList.toggle('btn-active', k === domain);
+      });
+      const txt = document.getElementById('gamma-stance-text');
+      if (txt && GAMMA_PROFILES[domain]) {
+        txt.textContent = GAMMA_PROFILES[domain];
+      }
+    }
+
+    // Keyboard shortcut 'G' for DeepCAD generation (respecting form focus)
+    document.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'g' || e.key === 'G') {
+        triggerDeepCadSynthesis();
+      }
+    });
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      renderMassingTable();
+      selectStructure('lighthouse');
+      renderDeepCadPreset();
+      initCharts();
+      updateMrnnWorkbench();
+      init3DViewport();
+    });
+  </script>
+</body>
+</html>

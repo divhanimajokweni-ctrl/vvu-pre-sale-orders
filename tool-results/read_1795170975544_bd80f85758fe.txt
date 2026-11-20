@@ -1,0 +1,879 @@
+     1→'use client'
+     2→
+     3→// ============================================================================
+     4→// KARIEGA · Command Center — Operational Data Grid (the spreadsheet surface)
+     5→// Task 2-a. The primary operator console for the Gqeberha edge estate:
+     6→//   · TanStack Table v8 grid with a pinned WORM record column (sticky left-0)
+     7→//   · dnd-kit column reorder (drag handle) + Alt+ArrowLeft/Right keyboard swap
+     8→//   · RBAC column visibility (MRR is Class A only) + inline POPIA consent
+     9→//     editing (optimistic until the next 5s prop refresh)
+    10→//   · bulk action bar (pilot email / retire / restore / export-to-WORM) with
+    11→//     per-role disabling, view presets persisted at 'kariega-grid-preset'
+    12→// No-Primitives Law: this layer renders only the estate data it receives —
+    13→// it never fabricates readings; every anomaly injection stays SIM-tagged.
+    14→//
+    15→// RBAC matrix (assumed, until the Constitution view lands):
+    16→//   provision / consent / pilot-email / retire → FOUNDER_CLASS_A (+TRUST_CLASS_B
+    17→//   for consent, pilot-email, retire) · restore / inject-anomaly → FOUNDER or
+    18→//   OPERATOR · export-to-WORM → all roles (evidence copy is fail-closed safe).
+    19→// ============================================================================
+    20→
+    21→import { useEffect, useMemo, useRef, useState } from 'react'
+    22→import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
+    23→import {
+    24→  Archive,
+    25→  ArchiveRestore,
+    26→  ArrowDown,
+    27→  ArrowUp,
+    28→  ArrowUpDown,
+    29→  Check,
+    30→  ChevronDown,
+    31→  Columns3,
+    32→  Database,
+    33→  FileDown,
+    34→  GripVertical,
+    35→  Mail,
+    36→  Plus,
+    37→  Search,
+    38→  ThermometerSun,
+    39→  X,
+    40→} from 'lucide-react'
+    41→import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
+    42→import type { DragEndEvent } from '@dnd-kit/core'
+    43→import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
+    44→import { CSS } from '@dnd-kit/utilities'
+    45→import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable } from '@tanstack/react-table'
+    46→import type { Column, ColumnDef, ColumnOrderState, ColumnVisibilityState, RowSelectionState, SortingState } from '@tanstack/react-table'
+    47→import { Button } from '@/components/ui/button'
+    48→import { Checkbox } from '@/components/ui/checkbox'
+    49→import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+    50→import { Input } from '@/components/ui/input'
+    51→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    52→import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+    53→import { SimBadge, shortHash } from '@/components/kariega/shared'
+    54→import type { BusinessNode, ConsentBasis, NodeStatus, TrustGateInfo, UserRole } from '@/lib/business/types'
+    55→import { cn } from '@/lib/utils'
+    56→
+    57→// ── Public contract (the parent Command Center imports exactly this) ───────
+    58→
+    59→export interface OperationalGridProps {
+    60→  nodes: BusinessNode[] // live rows (refreshed every 5s)
+    61→  chainHead: string // current WORM head (pinned-column context)
+    62→  role: UserRole // FOUNDER_CLASS_A | TRUST_CLASS_B | OPERATOR
+    63→  gates: TrustGateInfo[]
+    64→  onConsentChange: (code: string, basis: ConsentBasis) => Promise<void> | void
+    65→  onRetire: (codes: string[]) => Promise<void> | void
+    66→  onPilotEmail: (codes: string[]) => Promise<void> | void
+    67→  onExportCsv: (codes: string[]) => Promise<void> | void
+    68→  onInjectAnomaly: (code: string) => Promise<void> | void
+    69→  onRestore: (codes: string[]) => Promise<void> | void
+    70→  onProvision: () => Promise<void> | void
+    71→}
+    72→
+    73→// ── RBAC (the Constitution: Class A / Class B / Operator) ────────────────────
+    74→
+    75→type Capability = 'provision' | 'consent' | 'pilotEmail' | 'retire' | 'restore' | 'exportCsv' | 'injectAnomaly'
+    76→
+    77→const ROLE_ABILITIES: Record<Capability, readonly UserRole[]> = {
+    78→  provision: ['FOUNDER_CLASS_A'],
+    79→  consent: ['FOUNDER_CLASS_A', 'TRUST_CLASS_B'],
+    80→  pilotEmail: ['FOUNDER_CLASS_A', 'TRUST_CLASS_B'],
+    81→  retire: ['FOUNDER_CLASS_A', 'TRUST_CLASS_B'],
+    82→  restore: ['FOUNDER_CLASS_A', 'OPERATOR'],
+    83→  exportCsv: ['FOUNDER_CLASS_A', 'TRUST_CLASS_B', 'OPERATOR'],
+    84→  injectAnomaly: ['FOUNDER_CLASS_A', 'OPERATOR'],
+    85→}
+    86→
+    87→const canDo = (cap: Capability, role: UserRole) => ROLE_ABILITIES[cap].includes(role)
+    88→
+    89→// ── View presets (persisted at 'kariega-grid-preset') ───────────────────────
+    90→
+    91→type GridPreset = 'default' | 'security' | 'financial'
+    92→type ColumnId = 'select' | 'record' | 'node' | 'status' | 'temp' | 'soak' | 'consent' | 'mrr' | 'actions'
+    93→
+    94→const PRESET_STORAGE_KEY = 'kariega-grid-preset'
+    95→const PRESET_LABEL: Record<GridPreset, string> = {
+    96→  default: 'DEFAULT VIEW',
+    97→  security: 'SECURITY AUDIT VIEW',
+    98→  financial: 'FINANCIAL MRR VIEW',
+    99→}
+   100→const COLUMN_LABEL: Record<ColumnId, string> = {
+   101→  select: '',
+   102→  record: 'RECORD / WORM',
+   103→  node: 'NODE / TARGET',
+   104→  status: 'FSM STATUS',
+   105→  temp: 'APU TEMP °C',
+   106→  soak: 'STEADY SOAK',
+   107→  consent: 'CONSENT BASIS',
+   108→  mrr: 'MRR (ZAR)',
+   109→  actions: 'ACTIONS',
+   110→}
+   111→const FIXED_COLUMNS: ColumnId[] = ['select', 'record']
+   112→const ALL_COLUMN_IDS: ColumnId[] = ['select', 'record', 'node', 'status', 'temp', 'soak', 'consent', 'mrr', 'actions']
+   113→
+   114→// DEFAULT VIEW: every role-permitted column.
+   115→// SECURITY AUDIT VIEW: record/status/temp/consent/soak — financial hidden.
+   116→// FINANCIAL MRR VIEW: record/node/mrr/consent — Class A only.
+   117→const PRESET_ORDER: Record<GridPreset, ColumnId[]> = {
+   118→  default: ['select', 'record', 'node', 'status', 'temp', 'soak', 'consent', 'mrr', 'actions'],
+   119→  security: ['select', 'record', 'status', 'temp', 'soak', 'consent', 'actions'],
+   120→  financial: ['select', 'record', 'node', 'mrr', 'consent'],
+   121→}
+   122→
+   123→function orderForPreset(preset: GridPreset, role: UserRole): ColumnOrderState {
+   124→  const founder = role === 'FOUNDER_CLASS_A'
+   125→  return PRESET_ORDER[preset].filter((id) => id !== 'mrr' || founder)
+   126→}
+   127→
+   128→function visibilityForPreset(preset: GridPreset, role: UserRole): ColumnVisibilityState {
+   129→  const founder = role === 'FOUNDER_CLASS_A'
+   130→  const order = orderForPreset(preset, role)
+   131→  const hidden = ALL_COLUMN_IDS.filter((id) => (id !== 'mrr' || founder) && !order.includes(id))
+   132→  return Object.fromEntries(hidden.map((id): [string, boolean] => [id, false]))
+   133→}
+   134→
+   135→// ── FSM status chip (mono, per-state coloring) ──────────────────────────────
+   136→
+   137→const FSM_STYLE: Record<NodeStatus, string> = {
+   138→  STEADY_STATE: 'border-[#10b981]/40 bg-[var(--k-green-t)] text-[#34d399]',
+   139→  DEGRADED: 'border-[#f59e0b]/40 bg-[var(--k-amber-t)] text-[#fbbf24]',
+   140→  PENDING: 'border-[#f59e0b]/40 bg-[var(--k-amber-t)] text-[#fbbf24]',
+   141→  RETIRED: 'border-[var(--k-border)] bg-[var(--k-panel-hi)] text-[var(--k-faint)]',
+   142→}
+   143→const FSM_DOT: Record<NodeStatus, string> = {
+   144→  STEADY_STATE: 'k-dot-live',
+   145→  DEGRADED: 'k-dot-warn',
+   146→  PENDING: 'k-dot-warn',
+   147→  RETIRED: 'k-dot-idle',
+   148→}
+   149→
+   150→function FsmChip({ status }: { status: NodeStatus }) {
+   151→  return (
+   152→    <span
+   153→      className={cn('inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold tracking-[0.06em] whitespace-nowrap', FSM_STYLE[status])}
+   154→      aria-label={`fsm status ${status}`}
+   155→    >
+   156→      <span className={cn('k-dot', FSM_DOT[status])} aria-hidden />
+   157→      {status}
+   158→    </span>
+   159→  )
+   160→}
+   161→
+   162→// ── Consent cell (inline-editable POPIA lawful basis) ───────────────────────
+   163→
+   164→const CONSENT_BASES: ConsentBasis[] = ['OPT_IN', 'EXISTING_CUSTOMER', 'NONE']
+   165→const CONSENT_STYLE: Record<ConsentBasis, string> = {
+   166→  OPT_IN: 'text-[#34d399]',
+   167→  EXISTING_CUSTOMER: 'text-[var(--k-cyan)]',
+   168→  NONE: 'font-semibold text-[#f87171]',
+   169→}
+   170→
+   171→function ConsentCell({ basis, editable, editing, onStart, onCommit, onCancel }: {
+   172→  basis: ConsentBasis
+   173→  editable: boolean
+   174→  editing: boolean
+   175→  onStart: () => void
+   176→  onCommit: (basis: ConsentBasis) => void
+   177→  onCancel: () => void
+   178→}) {
+   179→  const boxRef = useRef<HTMLDivElement | null>(null)
+   180→  if (editing) {
+   181→    return (
+   182→      <Select
+   183→        defaultOpen
+   184→        value={basis}
+   185→        onValueChange={(v) => onCommit(v as ConsentBasis)}
+   186→        onOpenChange={(open) => { if (!open) onCancel() }}
+   187→      >
+   188→        <SelectTrigger
+   189→          aria-label="change lawful basis"
+   190→          className="h-6 w-full max-w-[128px] rounded-[6px] border-[#f59e0b]/50 bg-[var(--k-panel-hi)] font-mono text-[10px] tracking-wide text-[var(--k-text)] focus-visible:ring-0"
+   191→        >
+   192→          <SelectValue />
+   193→        </SelectTrigger>
+   194→        <SelectContent
+   195→          className="border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] font-mono"
+   196→          onCloseAutoFocus={(e) => { e.preventDefault(); boxRef.current?.focus() }}
+   197→        >
+   198→          {CONSENT_BASES.map((b) => (
+   199→            <SelectItem key={b} value={b} className="text-[10px] font-mono tracking-wide focus:bg-[var(--k-panel-hi2)] focus:text-[var(--k-text)]">
+   200→              {b}
+   201→            </SelectItem>
+   202→          ))}
+   203→        </SelectContent>
+   204→      </Select>
+   205→    )
+   206→  }
+   207→  return (
+   208→    <div
+   209→      ref={boxRef}
+   210→      tabIndex={0}
+   211→      aria-label={`consent basis ${basis}`}
+   212→      title={editable ? 'Double-click or press Enter to change the POPIA lawful basis' : undefined}
+   213→      onDoubleClick={editable ? onStart : undefined}
+   214→      onKeyDown={(e) => {
+   215→        if (!editable) return
+   216→        if (e.key === 'Enter' || e.key === ' ') {
+   217→          e.preventDefault()
+   218→          onStart()
+   219→        }
+   220→      }}
+   221→      className={cn(
+   222→        'k-value w-full rounded-[4px] px-1 py-0.5 text-[10px] tracking-wide',
+   223→        CONSENT_STYLE[basis],
+   224→        editable && 'cursor-text hover:bg-[var(--k-panel-hi)]/60 hover:underline hover:decoration-dotted hover:underline-offset-2',
+   225→      )}
+   226→    >
+   227→      {basis}
+   228→    </div>
+   229→  )
+   230→}
+   231→
+   232→// ── Sortable header cell (dnd-kit drag handle + Alt+Arrow reorder) ─────────
+   233→
+   234→function SortableHeaderCell({ column, onKeyboardReorder }: {
+   235→  column: Column<BusinessNode, unknown>
+   236→  onKeyboardReorder: (id: string, dir: -1 | 1) => void
+   237→}) {
+   238→  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: column.id })
+   239→  const dndKeyDown = listeners?.onKeyDown as ((event: ReactKeyboardEvent<HTMLButtonElement>) => void) | undefined
+   240→  const canSort = column.getCanSort()
+   241→  const sorted = column.getIsSorted()
+   242→  return (
+   243→    <th
+   244→      ref={setNodeRef}
+   245→      role="columnheader"
+   246→      aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
+   247→      style={{ transform: CSS.Transform.toString(transform), transition }}
+   248→      className={cn(
+   249→        'sticky top-0 z-20 select-none border-b border-[var(--k-border)] bg-[var(--k-panel)] px-3 py-2 font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--k-muted)] whitespace-nowrap',
+   250→        isDragging && 'z-40 opacity-75',
+   251→      )}
+   252→    >
+   253→      <span className="flex items-center gap-1">
+   254→        <button
+   255→          ref={setActivatorNodeRef}
+   256→          type="button"
+   257→          aria-label="reorder column"
+   258→          title="Drag to reorder — or Alt+ArrowLeft/ArrowRight while focused"
+   259→          {...attributes}
+   260→          {...listeners}
+   261→          onKeyDown={(e) => {
+   262→            if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+   263→              e.preventDefault()
+   264→              e.stopPropagation()
+   265→              if (!isDragging) onKeyboardReorder(column.id, e.key === 'ArrowLeft' ? -1 : 1)
+   266→              return
+   267→            }
+   268→            dndKeyDown?.(e)
+   269→          }}
+   270→          className="-ml-1 flex h-5 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-[4px] text-[var(--k-faint)] transition-colors hover:bg-[var(--k-panel-hi2)] hover:text-[var(--k-muted)] active:cursor-grabbing"
+   271→        >
+   272→          <GripVertical className="h-3 w-3" aria-hidden />
+   273→        </button>
+   274→        <span
+   275→          className={cn('inline-flex select-none items-center gap-1', canSort && 'cursor-pointer hover:text-[var(--k-text)]')}
+   276→          onClick={() => { if (canSort) column.toggleSorting(column.getIsSorted() === 'asc') }}
+   277→          title={canSort ? 'Sort' : undefined}
+   278→        >
+   279→          {COLUMN_LABEL[column.id as ColumnId]}
+   280→          {canSort && (
+   281→            sorted === 'asc' ? <ArrowUp className="h-3 w-3 text-[#fbbf24]" aria-hidden />
+   282→              : sorted === 'desc' ? <ArrowDown className="h-3 w-3 text-[#fbbf24]" aria-hidden />
+   283→                : <ArrowUpDown className="h-3 w-3 text-[var(--k-faint)]" aria-hidden />
+   284→          )}
+   285→        </span>
+   286→      </span>
+   287→    </th>
+   288→  )
+   289→}
+   290→
+   291→// ── Operational Data Grid ────────────────────────────────────────────────────
+   292→
+   293→export function OperationalGrid(props: OperationalGridProps) {
+   294→  const { nodes, chainHead, role, gates, onConsentChange, onRetire, onPilotEmail, onExportCsv, onInjectAnomaly, onRestore, onProvision } = props
+   295→
+   296→  const isFounder = role === 'FOUNDER_CLASS_A'
+   297→  const canProvision = canDo('provision', role)
+   298→  const canConsent = canDo('consent', role)
+   299→  const canPilotEmail = canDo('pilotEmail', role)
+   300→  const canRetire = canDo('retire', role)
+   301→  const canRestore = canDo('restore', role)
+   302→  const canExport = canDo('exportCsv', role)
+   303→  const canInject = canDo('injectAnomaly', role)
+   304→
+   305→  // ── Grid state (order, visibility, selection, sorting, filter, editing) ──
+   306→  const [preset, setPreset] = useState<GridPreset>('default')
+   307→  const [columnOrder, setColumnOrder] = useState<ColumnOrderState>(() => orderForPreset('default', role))
+   308→  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(() => visibilityForPreset('default', role))
+   309→  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+   310→  const [sorting, setSorting] = useState<SortingState>([])
+   311→  const [query, setQuery] = useState('')
+   312→  const [editingCode, setEditingCode] = useState<string | null>(null)
+   313→  const [optimisticConsent, setOptimisticConsent] = useState<Partial<Record<string, ConsentBasis>>>({})
+   314→  const [bulkBusy, setBulkBusy] = useState<string | null>(null)
+   315→  const [provisioning, setProvisioning] = useState(false)
+   316→
+   317→  // Hydrate the persisted preset (declared BEFORE the apply effect so a stored
+   318→  // preset survives the mount write). Financial view is Class A only.
+   319→  useEffect(() => {
+   320→    try {
+   321→      const stored = window.localStorage.getItem(PRESET_STORAGE_KEY)
+   322→      if (stored === 'default' || stored === 'security' || stored === 'financial') {
+   323→        if (stored === 'financial' && role !== 'FOUNDER_CLASS_A') return
+   324→        setPreset(stored)
+   325→      }
+   326→    } catch { /* storage unavailable (private mode) — keep DEFAULT VIEW */ }
+   327→  }, [role])
+   328→
+   329→  // Apply + persist the active preset.
+   330→  useEffect(() => {
+   331→    setColumnOrder(orderForPreset(preset, role))
+   332→    setColumnVisibility(visibilityForPreset(preset, role))
+   333→    try { window.localStorage.setItem(PRESET_STORAGE_KEY, preset) } catch { /* ignore */ }
+   334→  }, [preset, role])
+   335→
+   336→  // Optimistic consent overrides live only until the next prop refresh.
+   337→  useEffect(() => { setOptimisticConsent({}) }, [nodes])
+   338→
+   339→  const data = useMemo(() => {
+   340→    const q = query.trim().toLowerCase()
+   341→    if (!q) return nodes
+   342→    return nodes.filter((n) =>
+   343→      n.code.toLowerCase().includes(q)
+   344→      || n.name.toLowerCase().includes(q)
+   345→      || n.site.toLowerCase().includes(q)
+   346→      || n.status.toLowerCase().includes(q))
+   347→  }, [nodes, query])
+   348→
+   349→  const securityPreset = preset === 'security'
+   350→
+   351→  const columns = useMemo<ColumnDef<BusinessNode, unknown>[]>(() => {
+   352→    const cols: ColumnDef<BusinessNode, unknown>[] = [
+   353→      { id: 'select', enableSorting: false },
+   354→      { id: 'record', enableSorting: false },
+   355→      {
+   356→        id: 'node',
+   357→        header: COLUMN_LABEL.node,
+   358→        enableSorting: false,
+   359→        cell: ({ row }) => {
+   360→          const n = row.original
+   361→          return (
+   362→            <div className="min-w-0 max-w-[168px]">
+   363→              <div className="truncate text-[11px] leading-tight text-[var(--k-text)]">{n.name}</div>
+   364→              <div className="truncate font-mono text-[8.5px] uppercase leading-tight tracking-[0.1em] text-[var(--k-faint)]">{n.site}</div>
+   365→            </div>
+   366→          )
+   367→        },
+   368→      },
+   369→      {
+   370→        id: 'status',
+   371→        header: COLUMN_LABEL.status,
+   372→        enableSorting: false,
+   373→        cell: ({ row }) => <FsmChip status={row.original.status} />,
+   374→      },
+   375→      {
+   376→        id: 'temp',
+   377→        header: COLUMN_LABEL.temp,
+   378→        enableSorting: true,
+   379→        accessorFn: (n) => n.tempC,
+   380→        sortingFn: (a, b) => (a.original.tempC ?? -1e9) - (b.original.tempC ?? -1e9),
+   381→        cell: ({ row }) => {
+   382→          const t = row.original.tempC
+   383→          if (t == null) return <span className="k-value text-[11px] text-[var(--k-faint)]">—</span>
+   384→          const hot = t > 85
+   385→          const warm = t > 75
+   386→          return (
+   387→            <span className="flex items-center gap-2">
+   388→              <span className={cn('k-value text-[11px]', hot ? 'font-bold text-[#f87171]' : 'text-[var(--k-text)]')}>
+   389→                {t.toFixed(1)}
+   390→                <span className="ml-0.5 text-[9px] text-[var(--k-faint)]">°C</span>
+   391→              </span>
+   392→              <span className="h-1 w-9 overflow-hidden rounded-full bg-[var(--k-panel-hi2)]" aria-hidden>
+   393→                <span
+   394→                  className={cn('block h-full rounded-full', hot ? 'bg-[#f87171]' : warm ? 'bg-[#f59e0b]' : 'bg-[#34d399]')}
+   395→                  style={{ width: `${Math.min(100, Math.max(0, t))}%` }}
+   396→                />
+   397→              </span>
+   398→            </span>
+   399→          )
+   400→        },
+   401→      },
+   402→      {
+   403→        id: 'soak',
+   404→        header: COLUMN_LABEL.soak,
+   405→        enableSorting: true,
+   406→        accessorFn: (n) => n.steadyHours,
+   407→        cell: ({ row }) => {
+   408→          const n = row.original
+   409→          const short = n.steadyHours < n.steadyTarget
+   410→          return (
+   411→            <span className={cn('k-value text-[11px]', short ? 'text-[#fbbf24]' : 'text-[#34d399]')}>
+   412→              {n.steadyHours.toFixed(1)}h / {n.steadyTarget.toFixed(1)}h
+   413→            </span>
+   414→          )
+   415→        },
+   416→      },
+   417→      {
+   418→        id: 'consent',
+   419→        header: COLUMN_LABEL.consent,
+   420→        enableSorting: false,
+   421→        cell: ({ row }) => {
+   422→          const n = row.original
+   423→          const basis = optimisticConsent[n.code] ?? n.consentBasis
+   424→          return (
+   425→            <ConsentCell
+   426→              basis={basis}
+   427→              editable={canConsent}
+   428→              editing={editingCode === n.code}
+   429→              onStart={() => setEditingCode(n.code)}
+   430→              onCommit={(b) => {
+   431→                setOptimisticConsent((m) => ({ ...m, [n.code]: b }))
+   432→                setEditingCode(null)
+   433→                void Promise.resolve(onConsentChange(n.code, b)).catch(() => undefined)
+   434→              }}
+   435→              onCancel={() => setEditingCode((c) => (c === n.code ? null : c))}
+   436→            />
+   437→          )
+   438→        },
+   439→      },
+   440→    ]
+   441→    if (isFounder) {
+   442→      cols.push({
+   443→        id: 'mrr',
+   444→        header: COLUMN_LABEL.mrr,
+   445→        enableSorting: true,
+   446→        accessorFn: (n) => n.mrr,
+   447→        cell: ({ row }) => (
+   448→          <span className="k-value text-[11px] text-[var(--k-text)]">{`R ${row.original.mrr.toLocaleString('en-ZA')}`}</span>
+   449→        ),
+   450→      })
+   451→    }
+   452→    cols.push({
+   453→      id: 'actions',
+   454→      header: COLUMN_LABEL.actions,
+   455→      enableSorting: false,
+   456→      cell: ({ row }) => {
+   457→        const n = row.original
+   458→        const injectable = canInject && !n.retired
+   459→        const restorable = canRestore && n.status === 'DEGRADED'
+   460→        if (!injectable && !restorable) return <span className="font-mono text-[10px] text-[var(--k-faint)]">—</span>
+   461→        return (
+   462→          <div className="flex items-center gap-1">
+   463→            {injectable && (
+   464→              <Tooltip>
+   465→                <TooltipTrigger asChild>
+   466→                  <Button
+   467→                    variant="ghost"
+   468→                    size="sm"
+   469→                    aria-label={`inject thermal drill on ${n.code}`}
+   470→                    onClick={() => { void Promise.resolve(onInjectAnomaly(n.code)).catch(() => undefined) }}
+   471→                    className={cn(
+   472→                      'h-6 w-6 rounded-[6px] p-0',
+   473→                      securityPreset
+   474→                        ? 'border border-[#f59e0b]/40 bg-[var(--k-amber-t)] text-[#fbbf24] hover:bg-[#f59e0b]/25 hover:text-[#fbbf24]'
+   475→                        : 'text-[var(--k-muted)] hover:bg-[var(--k-amber-t)] hover:text-[#fbbf24]',
+   476→                    )}
+   477→                  >
+   478→                    <ThermometerSun className="h-3.5 w-3.5" aria-hidden />
+   479→                  </Button>
+   480→                </TooltipTrigger>
+   481→                <TooltipContent side="top" className="border border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] font-mono text-[9px] tracking-[0.08em] text-[var(--k-text)]">
+   482→                  INJECT THERMAL DRILL (SIM)
+   483→                </TooltipContent>
+   484→              </Tooltip>
+   485→            )}
+   486→            {restorable && (
+   487→              <Tooltip>
+   488→                <TooltipTrigger asChild>
+   489→                  <Button
+   490→                    variant="ghost"
+   491→                    size="sm"
+   492→                    aria-label={`restore node ${n.code}`}
+   493→                    onClick={() => { void Promise.resolve(onRestore([n.code])).catch(() => undefined) }}
+   494→                    className="h-6 w-6 rounded-[6px] p-0 text-[var(--k-muted)] hover:bg-[var(--k-green-t)] hover:text-[#34d399]"
+   495→                  >
+   496→                    <ArchiveRestore className="h-3.5 w-3.5" aria-hidden />
+   497→                  </Button>
+   498→                </TooltipTrigger>
+   499→                <TooltipContent side="top" className="border border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] font-mono text-[9px] tracking-[0.08em] text-[var(--k-text)]">
+   500→                  RESTORE
+   501→                </TooltipContent>
+   502→              </Tooltip>
+   503→            )}
+   504→          </div>
+   505→        )
+   506→      },
+   507→    })
+   508→    return cols
+   509→  }, [canConsent, canInject, canRestore, editingCode, isFounder, onConsentChange, onInjectAnomaly, onRestore, optimisticConsent, preset])
+   510→
+   511→  const table = useReactTable<BusinessNode>({
+   512→    data,
+   513→    columns,
+   514→    state: { columnOrder, columnVisibility, rowSelection, sorting },
+   515→    onRowSelectionChange: setRowSelection,
+   516→    onSortingChange: setSorting,
+   517→    onColumnOrderChange: setColumnOrder,
+   518→    getRowId: (row) => row.code,
+   519→    getCoreRowModel: getCoreRowModel(),
+   520→    getSortedRowModel: getSortedRowModel(),
+   521→    enableRowSelection: true,
+   522→  })
+   523→
+   524→  const sensors = useSensors(
+   525→    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+   526→    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+   527→  )
+   528→
+   529→  const movableIds = useMemo(
+   530→    () => columnOrder.filter((id) => !FIXED_COLUMNS.includes(id as ColumnId) && (columnVisibility[id] ?? true)),
+   531→    [columnOrder, columnVisibility],
+   532→  )
+   533→
+   534→  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+   535→    if (!over || active.id === over.id) return
+   536→    const fromId = String(active.id)
+   537→    const toId = String(over.id)
+   538→    if (FIXED_COLUMNS.includes(fromId as ColumnId) || FIXED_COLUMNS.includes(toId as ColumnId)) return
+   539→    setColumnOrder((order) => {
+   540→      const from = order.indexOf(fromId)
+   541→      const to = order.indexOf(toId)
+   542→      if (from < 0 || to < 0) return order
+   543→      return arrayMove(order, from, to)
+   544→    })
+   545→  }
+   546→
+   547→  const keyboardReorder = (colId: string, dir: -1 | 1) => {
+   548→    setColumnOrder((order) => {
+   549→      const movable = order.filter((id) => !FIXED_COLUMNS.includes(id as ColumnId))
+   550→      const i = movable.indexOf(colId)
+   551→      const j = i + dir
+   552→      if (i < 0 || j < 0 || j >= movable.length) return order
+   553→      const next = [...movable]
+   554→      ;[next[i], next[j]] = [next[j], next[i]]
+   555→      return [...FIXED_COLUMNS, ...next]
+   556→    })
+   557→  }
+   558→
+   559→  const selectedCodes = table.getSelectedRowModel().flatRows.map((r) => r.original.code)
+   560→  const selectedCount = selectedCodes.length
+   561→
+   562→  const runBulk = async (key: string, codes: string[], fn: (c: string[]) => Promise<void> | void) => {
+   563→    if (codes.length === 0) return
+   564→    setBulkBusy(key)
+   565→    try {
+   566→      await fn(codes)
+   567→      setRowSelection({})
+   568→    } finally {
+   569→      setBulkBusy(null)
+   570→    }
+   571→  }
+   572→
+   573→  const handleProvision = async () => {
+   574→    setProvisioning(true)
+   575→    try { await onProvision() } finally { setProvisioning(false) }
+   576→  }
+   577→
+   578→  // ── Day 0: no edge nodes provisioned yet ─────────────────────────────────
+   579→  if (nodes.length === 0) {
+   580→    return (
+   581→      <div className="k-panel k-fade-in flex h-full min-h-[420px] flex-col overflow-hidden">
+   582→        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--k-border)] px-4 py-2.5">
+   583→          <span className="k-label !text-[11px] !tracking-[0.12em]">OPERATIONAL GRID</span>
+   584→          <div className="flex items-center gap-2.5">
+   585→            <span className="inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.12em] text-[#34d399]">
+   586→              <span className="k-dot k-dot-live" aria-hidden />
+   587→              0 ROWS · WORM SYNCED
+   588→            </span>
+   589→            <SimBadge />
+   590→          </div>
+   591→        </div>
+   592→        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+   593→          <Database className="h-8 w-8 text-[var(--k-amber)]" aria-hidden />
+   594→          <p className="font-mono text-[13px] font-bold uppercase tracking-[0.14em] text-[var(--k-text)]">DAY 0 — NO EDGE NODES PROVISIONED</p>
+   595→          <p className="max-w-md text-[11px] leading-relaxed text-[var(--k-muted)]">
+   596→            Provision a Gqeberha edge node to populate the operational grid. Every row will carry its WORM provisioning receipt.
+   597→          </p>
+   598→          <Button
+   599→            variant="outline"
+   600→            size="sm"
+   601→            disabled={!canProvision || provisioning}
+   602→            onClick={() => { void handleProvision() }}
+   603→            title={canProvision ? undefined : 'Class A founder action'}
+   604→            className="h-9 gap-1.5 rounded-[6px] border-[#f59e0b]/40 bg-[var(--k-amber-t)] font-mono text-[10px] tracking-[0.1em] text-[#fbbf24] hover:bg-[#f59e0b]/25 hover:text-[#fbbf24] disabled:opacity-40"
+   605→          >
+   606→            <Plus className="h-3.5 w-3.5" aria-hidden />
+   607→            PROVISION EDGE NODE (SIM)
+   608→          </Button>
+   609→          <span className="font-mono text-[8.5px] tracking-[0.1em] text-[var(--k-faint)]">WORM HEAD {shortHash(chainHead, 12)}</span>
+   610→        </div>
+   611→        <div className="sr-only" aria-live="polite">
+   612→          {`Trust gates: ${gates.map((g) => `${g.id} ${g.state}`).join(', ') || 'none'}. Day 0, no edge nodes provisioned.`}
+   613→        </div>
+   614→      </div>
+   615→    )
+   616→  }
+   617→
+   618→  // ── The grid ──────────────────────────────────────────────────────────────
+   619→  const headerGroup = table.getHeaderGroups()[0]
+   620→  const rows = table.getRowModel().rows
+   621→  const allSelected = table.getIsAllRowsSelected()
+   622→  const someSelected = table.getIsSomeRowsSelected()
+   623→
+   624→  return (
+   625→    <div className="k-panel k-fade-in flex h-full min-h-[420px] flex-col overflow-hidden">
+   626→      {/* Toolbar */}
+   627→      <div className="border-b border-[var(--k-border)] px-4 pt-2.5">
+   628→        <div className="flex flex-wrap items-center gap-2.5 pb-2.5">
+   629→          <div className="relative w-full sm:w-64">
+   630→            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--k-faint)]" aria-hidden />
+   631→            <Input
+   632→              value={query}
+   633→              onChange={(e) => setQuery(e.target.value)}
+   634→              placeholder="Filter nodes…"
+   635→              aria-label="Filter nodes by code, name, site or status"
+   636→              className="h-8 rounded-[6px] border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] pl-8 font-mono text-[11px] text-[var(--k-text)] placeholder:font-mono placeholder:text-[var(--k-faint)] focus-visible:border-[#f59e0b]/60 focus-visible:ring-0"
+   637→            />
+   638→          </div>
+   639→
+   640→          <div className="ml-auto flex flex-wrap items-center gap-2.5">
+   641→            <span className="inline-flex items-center gap-1.5 font-mono text-[9px] tracking-[0.12em] text-[#34d399] whitespace-nowrap">
+   642→              <span className="k-dot k-dot-live" aria-hidden />
+   643→              {data.length} ROWS · WORM SYNCED
+   644→            </span>
+   645→            <SimBadge />
+   646→            <DropdownMenu>
+   647→              <DropdownMenuTrigger asChild>
+   648→                <Button
+   649→                  variant="outline"
+   650→                  size="sm"
+   651→                  aria-label="change view preset"
+   652→                  className="h-8 gap-1.5 rounded-[6px] border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] font-mono text-[9px] tracking-[0.1em] text-[var(--k-muted)] hover:bg-[var(--k-panel-hi2)] hover:text-[var(--k-text)]"
+   653→                >
+   654→                  <Columns3 className="h-3.5 w-3.5" aria-hidden />
+   655→                  {PRESET_LABEL[preset]}
+   656→                  <ChevronDown className="h-3 w-3" aria-hidden />
+   657→                </Button>
+   658→              </DropdownMenuTrigger>
+   659→              <DropdownMenuContent align="end" className="min-w-[220px] border-[var(--k-border-hi)] bg-[var(--k-panel-hi)]">
+   660→                <DropdownMenuLabel className="font-mono text-[9px] tracking-[0.1em] text-[var(--k-faint)]">VIEW PRESET</DropdownMenuLabel>
+   661→                {(Object.keys(PRESET_LABEL) as GridPreset[]).map((p) => {
+   662→                  const founderOnly = p === 'financial' && role !== 'FOUNDER_CLASS_A'
+   663→                  return (
+   664→                    <DropdownMenuItem
+   665→                      key={p}
+   666→                      disabled={founderOnly}
+   667→                      onSelect={() => setPreset(p)}
+   668→                      className={cn('gap-2 font-mono text-[10px] tracking-wide focus:bg-[var(--k-panel-hi2)] focus:text-[var(--k-text)]', p === preset && 'text-[#fbbf24]')}
+   669→                    >
+   670→                      {p === preset ? <Check className="h-3 w-3" aria-hidden /> : <span className="h-3 w-3" aria-hidden />}
+   671→                      {PRESET_LABEL[p]}
+   672→                      {founderOnly && <span className="ml-auto text-[8px] text-[var(--k-faint)]">CLASS A ONLY</span>}
+   673→                    </DropdownMenuItem>
+   674→                  )
+   675→                })}
+   676→              </DropdownMenuContent>
+   677→            </DropdownMenu>
+   678→          </div>
+   679→        </div>
+   680→        <p className="select-none pb-1.5 font-mono text-[8.5px] tracking-[0.06em] text-[var(--k-faint)]">
+   681→          TAB navigate · ENTER edit consent · ALT+←/→ reorder column
+   682→        </p>
+   683→      </div>
+   684→
+   685→      {/* Scroll surface */}
+   686→      <div className="flex-1 overflow-auto">
+   687→        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+   688→          <table role="grid" aria-label="Operational grid — Gqeberha edge nodes" className="w-full min-w-[920px] border-separate border-spacing-0">
+   689→            <thead>
+   690→              <tr role="row">
+   691→                <SortableContext items={movableIds} strategy={horizontalListSortingStrategy}>
+   692→                  {headerGroup.headers.map((header) => {
+   693→                    if (header.column.id === 'select') {
+   694→                      return (
+   695→                        <th
+   696→                          key={header.id}
+   697→                          role="columnheader"
+   698→                          className="sticky top-0 z-20 w-[34px] min-w-[34px] border-b border-[var(--k-border)] bg-[var(--k-panel)] px-2 py-2 text-center"
+   699→                        >
+   700→                          <Checkbox
+   701→                            checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+   702→                            onCheckedChange={(v) => table.toggleAllRowsSelected(v === true)}
+   703→                            aria-label="select all rows"
+   704→                            className="size-3.5 border-[var(--k-border-hi)] data-[state=checked]:border-[#f59e0b] data-[state=checked]:bg-[#f59e0b] data-[state=checked]:text-[#0a0b0f]"
+   705→                          />
+   706→                        </th>
+   707→                      )
+   708→                    }
+   709→                    if (header.column.id === 'record') {
+   710→                      return (
+   711→                        <th
+   712→                          key={header.id}
+   713→                          role="columnheader"
+   714→                          title={`WORM head ${shortHash(chainHead, 12)}`}
+   715→                          className="sticky left-0 top-0 z-30 w-[150px] min-w-[150px] border-b border-r border-[var(--k-border)] bg-[var(--k-panel)] px-3 py-2 text-left font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--k-muted)]"
+   716→                        >
+   717→                          RECORD / WORM
+   718→                        </th>
+   719→                      )
+   720→                    }
+   721→                    return (
+   722→                      <SortableHeaderCell
+   723→                        key={header.id}
+   724→                        column={header.column}
+   725→                        onKeyboardReorder={keyboardReorder}
+   726→                      />
+   727→                    )
+   728→                  })}
+   729→                </SortableContext>
+   730→              </tr>
+   731→            </thead>
+   732→            <tbody>
+   733→              {rows.length === 0 && (
+   734→                <tr role="row">
+   735→                  <td role="gridcell" colSpan={table.getVisibleFlatColumns().length} className="border-b border-[var(--k-border)]/60 px-3 py-10 text-center font-mono text-[10px] tracking-[0.1em] text-[var(--k-faint)]">
+   736→                    NO NODES MATCH THE ACTIVE FILTER
+   737→                  </td>
+   738→                </tr>
+   739→              )}
+   740→              {rows.map((row) => {
+   741→                const selected = row.getIsSelected()
+   742→                const n = row.original
+   743→                return (
+   744→                  <tr
+   745→                    key={row.id}
+   746→                    role="row"
+   747→                    className={cn('group/row border-b border-[var(--k-border)]/60 transition-colors', selected ? 'bg-[var(--k-cyan-t)]' : 'hover:bg-[var(--k-panel-hi)]/60')}
+   748→                  >
+   749→                    {row.getVisibleCells().map((cell) => {
+   750→                      if (cell.column.id === 'record') {
+   751→                        return (
+   752→                          <td
+   753→                            key={cell.id}
+   754→                            role="gridcell"
+   755→                            aria-label={`record ${n.code} WORM receipt ${n.receiptSeq ?? 'none'}`}
+   756→                            className={cn(
+   757→                              'sticky left-0 z-10 w-[150px] min-w-[150px] border-r border-b border-[var(--k-border)]/60 px-3 py-1.5 align-middle',
+   758→                              selected
+   759→                                ? 'bg-[var(--k-panel-hi)] shadow-[inset_2px_0_0_0_var(--k-cyan)]'
+   760→                                : 'bg-[var(--k-panel)] group-hover/row:bg-[var(--k-panel-hi)]',
+   761→                            )}
+   762→                          >
+   763→                            <span className="flex items-center gap-2">
+   764→                              <span className="k-value text-[11px] font-semibold text-[var(--k-text)]">{n.code}</span>
+   765→                              {n.receiptSeq != null ? (
+   766→                                <span
+   767→                                  className="inline-flex items-center rounded border border-[#22d3ee]/30 bg-[var(--k-cyan-t)] px-1 py-px font-mono text-[8.5px] font-semibold tracking-wide text-[var(--k-cyan)]"
+   768→                                  title={`WORM receipt #${n.receiptSeq} · head ${shortHash(chainHead, 12)}`}
+   769→                                >
+   770→                                  #{n.receiptSeq}
+   771→                                </span>
+   772→                              ) : (
+   773→                                <span className="inline-flex items-center rounded border border-[var(--k-border)] bg-[var(--k-panel-hi)] px-1 py-px font-mono text-[8.5px] tracking-wide text-[var(--k-faint)]">
+   774→                                  NO RCPT
+   775→                                </span>
+   776→                              )}
+   777→                            </span>
+   778→                          </td>
+   779→                        )
+   780→                      }
+   781→                      if (cell.column.id === 'select') {
+   782→                        return (
+   783→                          <td key={cell.id} className="w-[34px] min-w-[34px] px-2 py-1.5 text-center align-middle">
+   784→                            <Checkbox
+   785→                              checked={selected}
+   786→                              onCheckedChange={(v) => row.toggleSelected(v === true)}
+   787→                              aria-label={`select row ${n.code}`}
+   788→                              className="size-3.5 border-[var(--k-border-hi)] data-[state=checked]:border-[#f59e0b] data-[state=checked]:bg-[#f59e0b] data-[state=checked]:text-[#0a0b0f]"
+   789→                            />
+   790→                          </td>
+   791→                        )
+   792→                      }
+   793→                      const aria =
+   794→                        cell.column.id === 'consent' ? `consent basis ${optimisticConsent[n.code] ?? n.consentBasis}`
+   795→                          : cell.column.id === 'temp' ? `APU temperature ${n.tempC == null ? 'absent' : `${n.tempC.toFixed(1)} degrees Celsius`}`
+   796→                            : cell.column.id === 'mrr' ? `MRR R ${n.mrr.toLocaleString('en-ZA')}`
+   797→                              : cell.column.id === 'soak' ? `steady soak ${n.steadyHours.toFixed(1)}h of ${n.steadyTarget.toFixed(1)}h`
+   798→                                : undefined
+   799→                      return (
+   800→                        <td key={cell.id} role="gridcell" aria-label={aria} className="px-3 py-1.5 align-middle">
+   801→                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+   802→                        </td>
+   803→                      )
+   804→                    })}
+   805→                  </tr>
+   806→                )
+   807→              })}
+   808→            </tbody>
+   809→          </table>
+   810→
+   811→          {/* Bulk action bar (floating at the bottom of the grid container) */}
+   812→          {selectedCount > 0 && (
+   813→            <div className="k-slide-in sticky bottom-0 left-0 z-30 flex w-full flex-wrap items-center gap-2 border-t border-[var(--k-border)] bg-[var(--k-panel)] px-3 py-2">
+   814→              <span className="k-label !text-[var(--k-cyan)] whitespace-nowrap">{selectedCount} SELECTED</span>
+   815→              <div className="h-5 w-px bg-[var(--k-border)]" aria-hidden />
+   816→              <Button
+   817→                variant="outline"
+   818→                size="sm"
+   819→                disabled={!canPilotEmail || bulkBusy !== null}
+   820→                title={canPilotEmail ? undefined : 'Requires Class A / Class B'}
+   821→                onClick={() => { void runBulk('pilot', selectedCodes, onPilotEmail) }}
+   822→                className="h-7 gap-1.5 rounded-[6px] border-[#22d3ee]/40 bg-[var(--k-cyan-t)] font-mono text-[9px] tracking-[0.08em] text-[var(--k-cyan)] hover:bg-[#22d3ee]/20 hover:text-[var(--k-cyan)] disabled:opacity-40"
+   823→              >
+   824→                <Mail className="h-3.5 w-3.5" aria-hidden />
+   825→                SEND PILOT EMAIL
+   826→              </Button>
+   827→              <Button
+   828→                variant="outline"
+   829→                size="sm"
+   830→                disabled={!canRetire || bulkBusy !== null}
+   831→                title={canRetire ? undefined : 'Requires Class A / Class B'}
+   832→                onClick={() => { void runBulk('retire', selectedCodes, onRetire) }}
+   833→                className="h-7 gap-1.5 rounded-[6px] border-[#ef4444]/40 bg-[var(--k-red-t)] font-mono text-[9px] tracking-[0.08em] text-[#f87171] hover:bg-[#ef4444]/20 hover:text-[#f87171] disabled:opacity-40"
+   834→              >
+   835→                <Archive className="h-3.5 w-3.5" aria-hidden />
+   836→                RETIRE (ARCHIVE)
+   837→              </Button>
+   838→              <Button
+   839→                variant="outline"
+   840→                size="sm"
+   841→                disabled={!canRestore || bulkBusy !== null}
+   842→                title={canRestore ? undefined : 'Requires Class A / Operator'}
+   843→                onClick={() => { void runBulk('restore', selectedCodes, onRestore) }}
+   844→                className="h-7 gap-1.5 rounded-[6px] border-[#10b981]/40 bg-[var(--k-green-t)] font-mono text-[9px] tracking-[0.08em] text-[#34d399] hover:bg-[#10b981]/20 hover:text-[#34d399] disabled:opacity-40"
+   845→              >
+   846→                <ArchiveRestore className="h-3.5 w-3.5" aria-hidden />
+   847→                RESTORE
+   848→              </Button>
+   849→              <Button
+   850→                variant="outline"
+   851→                size="sm"
+   852→                disabled={!canExport || bulkBusy !== null}
+   853→                onClick={() => { void runBulk('export', selectedCodes, onExportCsv) }}
+   854→                className="h-7 gap-1.5 rounded-[6px] border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] font-mono text-[9px] tracking-[0.08em] text-[var(--k-muted)] hover:bg-[var(--k-panel-hi2)] hover:text-[var(--k-text)] disabled:opacity-40"
+   855→              >
+   856→                <FileDown className="h-3.5 w-3.5" aria-hidden />
+   857→                EXPORT CSV TO WORM
+   858→              </Button>
+   859→              <Button
+   860→                variant="ghost"
+   861→                size="sm"
+   862→                aria-label="clear selection"
+   863→                onClick={() => setRowSelection({})}
+   864→                className="ml-auto h-7 w-7 rounded-[6px] p-0 text-[var(--k-muted)] hover:bg-[var(--k-panel-hi2)] hover:text-[var(--k-text)]"
+   865→              >
+   866→                <X className="h-3.5 w-3.5" aria-hidden />
+   867→              </Button>
+   868→            </div>
+   869→          )}
+   870→        </DndContext>
+   871→      </div>
+   872→
+   873→      <div className="sr-only" aria-live="polite">
+   874→        {`Trust gates: ${gates.map((g) => `${g.id} ${g.state}`).join(', ') || 'none'}. ${data.length} of ${nodes.length} edge nodes shown, ${selectedCount} selected.`}
+   875→      </div>
+   876→    </div>
+   877→  )
+   878→}
+   879→
