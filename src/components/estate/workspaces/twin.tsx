@@ -29,6 +29,15 @@ const GqeberhaTwin = dynamic(() => import("@/components/estate/twin/gqeberha-twi
   ),
 });
 
+const StruandaleHall = dynamic(() => import("@/components/estate/twin/struandale-hall"), {
+  ssr: false,
+  loading: () => (
+    <div className="vvu-panel flex h-[560px] items-center justify-center">
+      <span className="vvu-label">initializing struandale hall engine…</span>
+    </div>
+  ),
+});
+
 const PRECINCT_CHIPS: { id: TwinPrecinctId; label: string }[] = [
   { id: "gqeberha", label: "GQEBERHA" },
   { id: "struandale", label: "STRUANDALE" },
@@ -95,11 +104,14 @@ export default function TwinWorkspace() {
         })}
       </nav>
 
-      {/* canvas + detail card */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <GqeberhaTwin precinctId={precinctId} heightM={560} onSelect={onSelect} />
+      {/* canvas + detail card (Struandale renders its own full panel) OR (Struandale hall) */}
+      {precinctId === "struandale" ? (
+        <StruandaleHall />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <GqeberhaTwin precinctId={precinctId} heightM={560} onSelect={onSelect} />
 
-        <aside className="vvu-panel p-4" aria-live="polite">
+          <aside className="vvu-panel p-4" aria-live="polite">
           <div className="vvu-label mb-3">RAYCAST DETAIL</div>
           {pick ? (
             <div className="space-y-3">
@@ -157,8 +169,10 @@ export default function TwinWorkspace() {
           )}
         </aside>
       </div>
+      )}
 
-      {/* ground truth binding strip */}
+      {/* ground truth binding strip — hidden for Struandale (its hall renders its own disclaimer) */}
+      {precinctId !== "struandale" && (
       <section className="vvu-panel flex flex-col gap-4 p-6 md:flex-row md:items-center md:justify-between">
         <div className="max-w-[720px]">
           <div className="vvu-label mb-2">GROUND TRUTH BINDING</div>
@@ -177,8 +191,25 @@ export default function TwinWorkspace() {
           <ArrowUpRight className="h-3.5 w-3.5" />
         </button>
       </section>
+      )}
 
-      {/* hydrology facts */}
+      {/* hydrology facts — Struandale references the hall as PARAMETRIC_FIXTURE */}
+      {precinctId === "struandale" ? (
+      <section className="vvu-panel p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="vvu-label">STRUANDALE HALL · PARAMETRIC FIXTURE</span>
+          <span className="vvu-chip vvu-chip-amber">PARAMETRIC_FIXTURE</span>
+        </div>
+        <p className="mono mt-3 text-[11px] leading-relaxed text-[var(--ground-text2)]">
+          The Struandale Industrial Hall is a parametric warehouse model:
+          24 m × 16 m × 8 m envelope, four racking rows, four dock bays, six
+          PTZ cameras and a perimeter fence. All geometry, breach rings and
+          coverage cones are PARAMETRIC_FIXTURE — outside the WORM ledger.
+          Sealing EdgeEvents whose payloads reference these fixture ids is the
+          next epistemic step.
+        </p>
+      </section>
+      ) : (
       <section className="vvu-panel p-6">
         <div className="flex flex-wrap items-center gap-2">
           <span className="vvu-label">HYDROLOGY FACTS</span>
@@ -209,6 +240,7 @@ export default function TwinWorkspace() {
           coverages · figures are desk-audit references, not live telemetry.
         </p>
       </section>
+      )}
     </div>
   );
 }
