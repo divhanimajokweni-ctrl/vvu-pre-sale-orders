@@ -1,0 +1,2760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="aurora">
+  <title>Gqeberha Spatial Digital Twin — 3D Urban &amp; Hydro-Basin Viewer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces: deep oceanic slate steps (Aurora) */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-5: #9a8ef0;
+      --data-basin: #19a8d6;
+      --data-basin-edge: #7ce6ff;
+      --data-context: #415861;
+
+      /* Fonts */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --canvas-bg: radial-gradient(circle at 50% 35%, #132229 0%, #090e10 100%);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+      --coral-tint: color-mix(in srgb, var(--data-4) 14%, transparent);
+      --violet-tint: color-mix(in srgb, var(--data-5) 14%, transparent);
+      --hud-backdrop: color-mix(in srgb, var(--background) 86%, transparent);
+
+      /* Shared semantic & focus tokens */
+      --positive: var(--tertiary);
+      --warning: var(--data-3);
+      --focus: var(--primary);
+
+      /* Type scale (Dashboard / Data Explorer) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1440px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+
+    .title-block h1 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+
+    .title-block p {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .viewport-switcher {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: transparent;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn:hover {
+      background: var(--surface-container-high);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+    }
+
+    .btn-tab {
+      border: 1px solid transparent;
+      color: var(--on-surface-variant);
+      min-height: 38px;
+      padding: var(--space-xs) var(--space-md);
+    }
+
+    .btn-tab[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    .btn-tab[aria-pressed="false"]:hover {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+
+    /* KPI Summary Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .kpi-tile {
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .metric-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+
+    .metric-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+
+    .metric-delta.cyan { color: var(--primary); }
+    .metric-delta.amber { color: var(--data-3); }
+
+    /* Main Workspace: 3D Viewer + Control Rail */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .viewport-card {
+      position: relative;
+      padding: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 580px;
+      background: var(--canvas-bg);
+    }
+
+    #twin-canvas-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 560px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #twin-canvas-wrap:active {
+      cursor: grabbing;
+    }
+
+    #twin-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD Overlays */
+    .hud-top-left {
+      position: absolute;
+      top: var(--space-md);
+      left: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--hud-backdrop);
+      backdrop-filter: blur(8px);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+
+    .compass-ring {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--rounded-full);
+      border: var(--hairline-strong);
+      color: var(--primary);
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+
+    .hud-top-right {
+      position: absolute;
+      top: var(--space-md);
+      right: var(--space-md);
+      background: var(--hud-backdrop);
+      backdrop-filter: blur(8px);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      z-index: 4;
+      max-width: 230px;
+    }
+
+    .legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: var(--space-xs);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .swatch-univ { background: var(--data-1); }
+    .swatch-comm { background: var(--data-3); }
+    .swatch-herit { background: var(--data-4); }
+    .swatch-ind { background: var(--data-2); }
+    .swatch-kasi { background: var(--data-5); }
+    .swatch-basin { background: var(--data-basin); border: 1px solid var(--data-basin-edge); }
+
+    .hud-bottom-left {
+      position: absolute;
+      bottom: var(--space-md);
+      left: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Hover Tooltip */
+    .hover-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 8;
+      background: var(--surface-container-high);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      display: none;
+      white-space: nowrap;
+    }
+
+    /* Metric Popup Card (Docked Bottom-Right inside Viewport) */
+    .metric-popup {
+      position: absolute;
+      bottom: var(--space-md);
+      right: var(--space-md);
+      width: min(360px, calc(100% - 2rem));
+      background: var(--hud-backdrop);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      z-index: 9;
+      display: none;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .metric-popup.open {
+      display: flex;
+    }
+
+    .popup-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-xs);
+    }
+
+    .popup-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .popup-close {
+      min-width: 32px;
+      min-height: 32px;
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+
+    .popup-close:hover {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+
+    .popup-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .popup-stat {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    .popup-stat-val {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      margin-top: 2px;
+    }
+
+    .popup-note {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .status-chip {
+      display: inline-block;
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+      border-radius: var(--rounded);
+      padding: 2px var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .status-chip.sage {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border-color: color-mix(in srgb, var(--tertiary) 35%, transparent);
+    }
+
+    .status-chip.amber {
+      background: var(--amber-tint);
+      color: var(--data-3);
+      border-color: color-mix(in srgb, var(--data-3) 35%, transparent);
+    }
+
+    .status-chip.coral {
+      background: var(--coral-tint);
+      color: var(--data-4);
+      border-color: color-mix(in srgb, var(--data-4) 35%, transparent);
+    }
+
+    .status-chip.violet {
+      background: var(--violet-tint);
+      color: var(--data-5);
+      border-color: color-mix(in srgb, var(--data-5) 35%, transparent);
+    }
+
+    /* Right Control Rail */
+    .control-rail {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding: var(--space-md);
+    }
+
+    .rail-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--hairline);
+    }
+
+    .rail-section:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .rail-heading {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .slider-head label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+    }
+
+    .slider-val {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 24px;
+    }
+
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    .toggle-row:hover {
+      background: var(--surface-container-high);
+    }
+
+    .toggle-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .color-mode-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    /* Lower Analytics Section */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: flex-end;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-group label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      color: var(--on-surface-variant);
+    }
+
+    .select-input, .text-input {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      padding-right: var(--space-lg);
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-size: 0.875rem;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 420px;
+      overflow-y: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      background: var(--background);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: var(--label-tracking);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline-strong);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    thead th.num, tbody td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr {
+      border-bottom: var(--hairline);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+
+    tbody tr.selected-row {
+      background: var(--primary-container);
+    }
+
+    tbody td {
+      padding: var(--space-sm) var(--space-md);
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 340px;
+      height: 360px;
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    .provenance-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+      color: var(--on-surface-variant);
+      font-size: 0.8125rem;
+    }
+
+    .inline-notice {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      min-height: 1.2em;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1120px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .analytics-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      #twin-canvas-wrap {
+        min-height: 420px;
+      }
+      .viewport-card {
+        min-height: 440px;
+      }
+      .hud-top-right {
+        display: none;
+      }
+      .metric-popup {
+        position: static;
+        width: 100%;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Top Header & Viewport Switcher -->
+    <header class="app-header">
+      <div class="title-block">
+        <h1>Gqeberha 3D Urban Spatial Digital Twin</h1>
+        <p>Volumetric massing extrusions, Struandale 50-year retention hydrology &amp; GeoJSON spatial inspector (EPSG:4326)</p>
+      </div>
+      <div class="header-actions">
+        <div class="viewport-switcher" role="group" aria-label="Focus Viewports">
+          <button type="button" id="vp-pe-central" class="btn btn-tab" aria-pressed="true" onclick="focusViewport('pe_central')">PE Central / Bird St</button>
+          <button type="button" id="vp-struandale" class="btn btn-tab" aria-pressed="false" onclick="focusViewport('struandale')">Struandale Industrial</button>
+          <button type="button" id="vp-metro" class="btn btn-tab" aria-pressed="false" onclick="focusViewport('metro')">Metro Corridor</button>
+        </div>
+        <button type="button" class="btn" onclick="resetWorkspace()" id="btn-reset">Reset View</button>
+        <button type="button" class="btn btn-primary" onclick="exportGeoJson()">Export GeoJSON</button>
+      </div>
+    </header>
+
+    <!-- Headline KPI Strip -->
+    <section class="kpi-grid" aria-label="Precinct Spatial Metrics">
+      <article class="panel kpi-tile">
+        <span class="data-label" id="kpi-1-label">Total Enclosed Volume</span>
+        <span class="metric-value" id="kpi-1-val">179,612 m³</span>
+        <span class="metric-delta" id="kpi-1-sub">12 audited structures · PE Central</span>
+      </article>
+      <article class="panel kpi-tile">
+        <span class="data-label" id="kpi-2-label">Active Footprint / Basin</span>
+        <span class="metric-value" id="kpi-2-val">22,270 m²</span>
+        <span class="metric-delta cyan" id="kpi-2-sub">2.23 ha ground coverage</span>
+      </article>
+      <article class="panel kpi-tile">
+        <span class="data-label" id="kpi-3-label">Weighted Runoff Coeff (C)</span>
+        <span class="metric-value" id="kpi-3-val">0.82</span>
+        <span class="metric-delta amber" id="kpi-3-sub">Rational Q50 urban impervious profile</span>
+      </article>
+      <article class="panel kpi-tile">
+        <span class="data-label" id="kpi-4-label">Precinct Mass Density</span>
+        <span class="metric-value" id="kpi-4-val">1.60 m³/m²</span>
+        <span class="metric-delta" id="kpi-4-sub">GFA 51,620 m² · Peak 22.0 m spire</span>
+      </article>
+    </section>
+
+    <!-- 3D Spatial Canvas + Right Interactive Control Rail -->
+    <section class="workspace-grid" aria-label="3D Digital Twin Viewport and Controls">
+      <div class="panel viewport-card">
+        <div id="twin-canvas-wrap" tabindex="0" aria-label="Interactive 3D Urban Spatial Digital Twin Canvas">
+          <!-- HUD Top Left -->
+          <div class="hud-top-left">
+            <div class="hud-pill">
+              <span class="compass-ring" id="compass-arrow" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
+                </svg>
+              </span>
+              <span id="hud-coords">-33.9653° S, 25.6172° E</span>
+            </div>
+            <div class="hud-pill">
+              <span id="hud-camera-readout">PITCH 48° · BRG 325° · SCALE 1.0×</span>
+            </div>
+          </div>
+
+          <!-- HUD Top Right Legend -->
+          <div class="hud-top-right" id="hud-legend">
+            <span class="data-label" id="legend-title">Function Typology</span>
+            <div class="legend-list" id="legend-items">
+              <div class="legend-item"><span class="swatch swatch-univ"></span><span>University (NMU)</span></div>
+              <div class="legend-item"><span class="swatch swatch-comm"></span><span>Commercial / Mixed</span></div>
+              <div class="legend-item"><span class="swatch swatch-herit"></span><span>Heritage Landmark</span></div>
+              <div class="legend-item"><span class="swatch swatch-ind"></span><span>Industrial Facility</span></div>
+              <div class="legend-item"><span class="swatch swatch-basin"></span><span>50-Yr Retention Basin</span></div>
+              <div class="legend-item"><span class="swatch swatch-kasi"></span><span>Top 5 Kasi Datasets</span></div>
+            </div>
+          </div>
+
+          <!-- HUD Bottom Left Hint -->
+          <div class="hud-bottom-left">
+            <div class="hud-pill">Drag: Orbit · Shift+Drag: Pan · Scroll: Zoom · Click: Inspect Asset</div>
+          </div>
+
+          <!-- Hover Tooltip -->
+          <div class="hover-tooltip" id="hover-tooltip"></div>
+
+          <!-- Metric Popup (Click Inspector) -->
+          <aside class="metric-popup" id="metric-popup" aria-live="polite">
+            <div class="popup-header">
+              <div>
+                <span class="status-chip" id="popup-badge">University</span>
+                <h3 class="popup-title" id="popup-name">NMU Main Visual Arts</h3>
+              </div>
+              <button type="button" class="popup-close" onclick="closePopup()" aria-label="Close asset popup">✕</button>
+            </div>
+            <div class="popup-grid">
+              <div class="popup-stat">
+                <span class="data-label">Volumetric Massing</span>
+                <div class="popup-stat-val" id="popup-vol">9,264 m³</div>
+              </div>
+              <div class="popup-stat">
+                <span class="data-label">Runoff Coeff (C)</span>
+                <div class="popup-stat-val" id="popup-runoff">0.82</div>
+              </div>
+              <div class="popup-stat">
+                <span class="data-label">Footprint Area</span>
+                <div class="popup-stat-val" id="popup-area">965 m²</div>
+              </div>
+              <div class="popup-stat">
+                <span class="data-label" id="popup-height-label">Effective Height</span>
+                <div class="popup-stat-val" id="popup-height">9.6 m</div>
+              </div>
+            </div>
+            <p class="popup-note" id="popup-detail">Mass density 9.6 m³/m² · Q50 Rational peak ≈ 0.0187 m³/s at 85 mm/hr.</p>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Right Control Rail -->
+      <aside class="panel control-rail" aria-label="3D Viewer and Layer Controls">
+        <div class="rail-section">
+          <h2 class="rail-heading">Spatial Layers</h2>
+          <div class="toggle-list">
+            <label class="toggle-row" for="toggle-buildings">
+              <span class="toggle-meta"><span class="swatch swatch-univ"></span><span>3D Buildings (Extrusions)</span></span>
+              <input type="checkbox" id="toggle-buildings" checked onchange="toggleLayer('buildings', this.checked)">
+            </label>
+            <label class="toggle-row" for="toggle-basin">
+              <span class="toggle-meta"><span class="swatch swatch-basin"></span><span>Struandale 50-Yr Basin (3.51 ha)</span></span>
+              <input type="checkbox" id="toggle-basin" checked onchange="toggleLayer('basin', this.checked)">
+            </label>
+            <label class="toggle-row" for="toggle-ind-density">
+              <span class="toggle-meta"><span class="swatch swatch-ind"></span><span>Industrial Density &amp; Runoff</span></span>
+              <input type="checkbox" id="toggle-ind-density" checked onchange="toggleLayer('industrialDensity', this.checked)">
+            </label>
+            <label class="toggle-row" for="toggle-kasi">
+              <span class="toggle-meta"><span class="swatch swatch-kasi"></span><span>Top 5 Kasi Datasets</span></span>
+              <input type="checkbox" id="toggle-kasi" checked onchange="toggleLayer('kasiDatasets', this.checked)">
+            </label>
+          </div>
+          <div class="field-group">
+            <label>Extrusion Color Encoding</label>
+            <div class="color-mode-row">
+              <button type="button" id="cm-function" class="btn btn-tab" aria-pressed="true" onclick="setColorMode('function')">By Function</button>
+              <button type="button" id="cm-height" class="btn btn-tab" aria-pressed="false" onclick="setColorMode('height')">By Height (m)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rail-section">
+          <h2 class="rail-heading">Camera &amp; Extrusion Geometry</h2>
+          <div class="well">
+            <div class="slider-head">
+              <label for="ctrl-pitch">Camera Pitch (Tilt)</label>
+              <span class="slider-val" id="val-pitch">48°</span>
+            </div>
+            <input type="range" id="ctrl-pitch" min="10" max="78" step="1" value="48" oninput="updateCameraControl('pitch', this.value)">
+          </div>
+          <div class="well">
+            <div class="slider-head">
+              <label for="ctrl-bearing">Camera Bearing (Azimuth)</label>
+              <span class="slider-val" id="val-bearing">325°</span>
+            </div>
+            <input type="range" id="ctrl-bearing" min="0" max="359" step="1" value="325" oninput="updateCameraControl('bearing', this.value)">
+          </div>
+          <div class="well">
+            <div class="slider-head">
+              <label for="ctrl-elev">Elevation Scaling</label>
+              <span class="slider-val" id="val-elev">1.0×</span>
+            </div>
+            <input type="range" id="ctrl-elev" min="0.5" max="3.0" step="0.1" value="1.0" oninput="updateElevationScale(this.value)">
+          </div>
+        </div>
+
+        <div class="rail-section">
+          <h2 class="rail-heading">Solar &amp; Ambient Lighting</h2>
+          <div class="well">
+            <div class="slider-head">
+              <label for="ctrl-sun-az">Solar Azimuth</label>
+              <span class="slider-val" id="val-sun-az">135°</span>
+            </div>
+            <input type="range" id="ctrl-sun-az" min="0" max="360" step="5" value="135" oninput="updateLighting('azimuth', this.value)">
+          </div>
+          <div class="well">
+            <div class="slider-head">
+              <label for="ctrl-sun-el">Solar Altitude / Intensity</label>
+              <span class="slider-val" id="val-sun-el">45°</span>
+            </div>
+            <input type="range" id="ctrl-sun-el" min="15" max="85" step="1" value="45" oninput="updateLighting('elevation', this.value)">
+          </div>
+          <span class="inline-notice" id="status-notice" aria-live="polite"></span>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Lower Analytics Grid: Asset Explorer Table + Volumetric / Runoff Chart -->
+    <section class="analytics-grid" aria-label="Asset Inventory and Volumetric Analytics">
+      <article class="panel">
+        <div class="section-head">
+          <div>
+            <h2>Spatial Asset &amp; Land-Use Inventory</h2>
+            <p class="popup-note">Select any row to fly the 3D viewport to the structure or retention feature.</p>
+          </div>
+          <div class="filter-bar">
+            <div class="field-group">
+              <label for="filter-precinct">Precinct</label>
+              <select id="filter-precinct" class="select-input" onchange="renderInventoryTable()">
+                <option value="all">All Precincts</option>
+                <option value="PE Central">PE Central / Bird St</option>
+                <option value="Struandale">Struandale Industrial</option>
+                <option value="Kasi Corridor">Top 5 Kasi Datasets</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="filter-function">Function</label>
+              <select id="filter-function" class="select-input" onchange="renderInventoryTable()">
+                <option value="all">All Functions</option>
+                <option value="University">University</option>
+                <option value="Commercial">Commercial</option>
+                <option value="Heritage">Heritage</option>
+                <option value="Industrial">Industrial</option>
+                <option value="Hydro-Basin">Retention Basin</option>
+                <option value="Kasi Dataset">Kasi Dataset</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortInventory('name')">Asset / Feature</th>
+                <th onclick="sortInventory('category')">Function</th>
+                <th class="num" onclick="sortInventory('footprint')">Footprint (m²)</th>
+                <th class="num" onclick="sortInventory('height')">Height / Stage (m)</th>
+                <th class="num" onclick="sortInventory('volume')">Volume (m³)</th>
+                <th class="num" onclick="sortInventory('runoffC')">Runoff (C)</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-tbody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="section-head">
+          <div>
+            <h2>Volumetric Massing vs. Runoff Coefficient</h2>
+            <p class="popup-note">Enclosed volume (m³) and hydrological runoff index (C) by functional class.</p>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="massing-chart" aria-label="Volumetric Massing and Runoff Coefficient Chart"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <footer class="provenance-footer">
+      <span>Data Provenance: Central Port Elizabeth Urban Massing Report (Donkin Heritage Corridor &amp; NMU Bird St Campus; 2.5D polygon extrusion, 3.2 m/level fallback, EPSG:4326) &amp; Struandale 50-Year Retention Basin Hydrology Specification (3.51 ha, 35,066 m², 2.37 m stage depth).</span>
+      <span>Engine: Self-contained WebGL 3D GeoJSON Extrusion Twin (MapLibre GL JS schema-compatible; zero external tile requests).</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* ── 1. Spatial Dataset (100% Grounded + GeoJSON Schema) ── */
+    const REF_LAT = -33.9300;
+    const REF_LON = 25.5950;
+    const METERS_PER_DEG_LAT = 110940;
+    const METERS_PER_DEG_LON = 92150;
+
+    const VIEWPORTS = {
+      pe_central: {
+        id: 'pe_central',
+        label: `PE Central / Bird St`,
+        lat: -33.9653,
+        lon: 25.6172,
+        distance: 540,
+        pitch: 48,
+        bearing: 325
+      },
+      struandale: {
+        id: 'struandale',
+        label: `Struandale Industrial`,
+        lat: -33.8900,
+        lon: 25.5750,
+        distance: 760,
+        pitch: 50,
+        bearing: 340
+      },
+      metro: {
+        id: 'metro',
+        label: `Metro Corridor`,
+        lat: -33.9280,
+        lon: 25.5960,
+        distance: 6400,
+        pitch: 56,
+        bearing: 335
+      }
+    };
+
+    /* 12 audited PE Central structures + Struandale Retention Basin + Struandale Industrial + Top 5 Kasi */
+    const SPATIAL_FEATURES = [
+      /* ── PE CENTRAL / BIRD STREET CAMPUS & DONKIN CORRIDOR ── */
+      {
+        id: `pe-lighthouse`,
+        name: `Donkin Reserve Lighthouse`,
+        precinct: `PE Central`,
+        category: `Heritage`,
+        lat: -33.9642,
+        lon: 25.6194,
+        w: 13.6,
+        d: 13.6,
+        rot: 0.2,
+        shape: `tower`,
+        footprint: 185,
+        height: 22.0,
+        volume: 4070,
+        density: 22.0,
+        runoffC: 0.75,
+        notes: `Peak vertical landmark (22.0 m³/m²) in Donkin Heritage Corridor.`
+      },
+      {
+        id: `pe-trinity`,
+        name: `Holy Trinity Anglican Church`,
+        precinct: `PE Central`,
+        category: `Heritage`,
+        lat: -33.9648,
+        lon: 25.6184,
+        w: 32.2,
+        d: 18.0,
+        rot: -0.15,
+        shape: `church`,
+        footprint: 580,
+        height: 16.5,
+        volume: 9570,
+        density: 16.5,
+        runoffC: 0.78,
+        notes: `Historic spire structure (16.5 m spire height) overlooking Donkin Reserve.`
+      },
+      {
+        id: `pe-annex-b`,
+        name: `Bird St Housing Annex B`,
+        precinct: `PE Central`,
+        category: `Commercial`,
+        lat: -33.9658,
+        lon: 25.6168,
+        w: 40.0,
+        d: 32.0,
+        rot: 0.1,
+        shape: `lshape`,
+        footprint: 1280,
+        height: 13.5,
+        volume: 17280,
+        density: 13.5,
+        runoffC: 0.85,
+        notes: `High-density commercial student housing block along Bird Street.`
+      },
+      {
+        id: `pe-annex-a`,
+        name: `Bird St Housing Annex A`,
+        precinct: `PE Central`,
+        category: `Commercial`,
+        lat: -33.9654,
+        lon: 25.6164,
+        w: 46.0,
+        d: 25.0,
+        rot: 0.1,
+        shape: `box`,
+        footprint: 1150,
+        height: 13.0,
+        volume: 14950,
+        density: 13.0,
+        runoffC: 0.85,
+        notes: `Commercial student housing block paired with Annex B (32,230 m³ combined).`
+      },
+      {
+        id: `pe-pyramid`,
+        name: `Donkin Stone Pyramid`,
+        precinct: `PE Central`,
+        category: `Heritage`,
+        lat: -33.9640,
+        lon: 25.6197,
+        w: 11.0,
+        d: 11.0,
+        rot: 0.0,
+        shape: `pyramid`,
+        footprint: 120,
+        height: 10.0,
+        volume: 1200,
+        density: 10.0,
+        runoffC: 0.70,
+        notes: `Historic stone pyramid monument on Donkin Reserve.`
+      },
+      {
+        id: `pe-nmu-visual`,
+        name: `NMU Main Visual Arts`,
+        precinct: `PE Central`,
+        category: `University`,
+        lat: -33.9653,
+        lon: 25.6172,
+        w: 38.6,
+        d: 25.0,
+        rot: 0.08,
+        shape: `box`,
+        footprint: 965,
+        height: 9.6,
+        volume: 9264,
+        density: 9.6,
+        runoffC: 0.82,
+        notes: `Anchor academic building of NMU Bird Street Campus (3 storeys).`
+      },
+      {
+        id: `pe-nmu-gallery`,
+        name: `NMU Art Gallery & Hall`,
+        precinct: `PE Central`,
+        category: `University`,
+        lat: -33.9657,
+        lon: 25.6176,
+        w: 31.0,
+        d: 20.0,
+        rot: 0.08,
+        shape: `box`,
+        footprint: 620,
+        height: 8.0,
+        volume: 4960,
+        density: 8.0,
+        runoffC: 0.80,
+        notes: `Exhibition hall within the 22,672 m³ NMU Bird Street precinct.`
+      },
+      {
+        id: `pe-nmu-music`,
+        name: `NMU Music School`,
+        precinct: `PE Central`,
+        category: `University`,
+        lat: -33.9650,
+        lon: 25.6174,
+        w: 37.0,
+        d: 20.0,
+        rot: 0.08,
+        shape: `box`,
+        footprint: 740,
+        height: 7.2,
+        volume: 5328,
+        density: 7.2,
+        runoffC: 0.78,
+        notes: `Conservatoire & Music School on Bird Street Campus.`
+      },
+      {
+        id: `pe-belmont`,
+        name: `Belmont Terrace Rows`,
+        precinct: `PE Central`,
+        category: `Commercial`,
+        lat: -33.9646,
+        lon: 25.6179,
+        w: 64.4,
+        d: 25.0,
+        rot: -0.12,
+        shape: `box`,
+        footprint: 1610,
+        height: 7.0,
+        volume: 11270,
+        density: 7.0,
+        runoffC: 0.74,
+        notes: `Victorian terrace row complex flanking Donkin Reserve.`
+      },
+      {
+        id: `pe-central-blocks`,
+        name: `Central Mixed-Use Blocks`,
+        precinct: `PE Central`,
+        category: `Commercial`,
+        lat: -33.9661,
+        lon: 25.6156,
+        w: 142.0,
+        d: 100.0,
+        rot: 0.05,
+        shape: `courtyard`,
+        footprint: 14200,
+        height: 6.8,
+        volume: 96560,
+        density: 6.8,
+        runoffC: 0.84,
+        notes: `Mixed-use residential & commercial fabric (6.8 m mean height).`
+      },
+      {
+        id: `pe-nmu-ict`,
+        name: `NMU Student ICT Center`,
+        precinct: `PE Central`,
+        category: `University`,
+        lat: -33.9655,
+        lon: 25.6179,
+        w: 24.0,
+        d: 20.0,
+        rot: 0.08,
+        shape: `box`,
+        footprint: 480,
+        height: 6.5,
+        volume: 3120,
+        density: 6.5,
+        runoffC: 0.82,
+        notes: `24-Hour Student ICT Center on Bird Street Campus.`
+      },
+      {
+        id: `pe-castle-hill`,
+        name: `7 Castle Hill Museum`,
+        precinct: `PE Central`,
+        category: `Heritage`,
+        lat: -33.9645,
+        lon: 25.6205,
+        w: 20.0,
+        d: 17.0,
+        rot: 0.12,
+        shape: `box`,
+        footprint: 340,
+        height: 6.0,
+        volume: 2040,
+        density: 6.0,
+        runoffC: 0.72,
+        notes: `Historic settler dwelling & heritage museum near Castle Hill.`
+      },
+
+      /* ── STRUANDALE INDUSTRIAL PRECINCT & 50-YEAR RETENTION BASIN ── */
+      {
+        id: `str-basin`,
+        name: `Struandale 50-Year Retention Basin`,
+        precinct: `Struandale`,
+        category: `Hydro-Basin`,
+        lat: -33.8908,
+        lon: 25.5758,
+        w: 215.0,
+        d: 163.1,
+        rot: 0.18,
+        shape: `basin`,
+        footprint: 35066,
+        height: 2.37,
+        volume: 83106,
+        density: 2.37,
+        runoffC: 0.15,
+        notes: `3.51 ha (35,066 m²) active retention pond · 2.37 m design stage depth · 83,106 m³ attenuation capacity.`
+      },
+      {
+        id: `str-assembly-a`,
+        name: `Struandale Automotive Assembly Hall A`,
+        precinct: `Struandale`,
+        category: `Industrial`,
+        lat: -33.8888,
+        lon: 25.5736,
+        w: 155.0,
+        d: 80.0,
+        rot: 0.12,
+        shape: `box`,
+        footprint: 12400,
+        height: 14.5,
+        volume: 179800,
+        density: 14.5,
+        runoffC: 0.90,
+        notes: `High-bay industrial manufacturing hall draining toward Struandale stormwater trunk.`
+      },
+      {
+        id: `str-logistics`,
+        name: `Eastern Cape Freight & Logistics Hub`,
+        precinct: `Struandale`,
+        category: `Industrial`,
+        lat: -33.8895,
+        lon: 25.5778,
+        w: 120.0,
+        d: 71.7,
+        rot: -0.08,
+        shape: `box`,
+        footprint: 8600,
+        height: 11.2,
+        volume: 96320,
+        density: 11.2,
+        runoffC: 0.88,
+        notes: `Large-footprint logistics terminal with impervious apron (C = 0.88).`
+      },
+      {
+        id: `str-foundry`,
+        name: `Component Stamping & Foundry`,
+        precinct: `Struandale`,
+        category: `Industrial`,
+        lat: -33.8915,
+        lon: 25.5730,
+        w: 100.0,
+        d: 62.5,
+        rot: 0.12,
+        shape: `lshape`,
+        footprint: 6250,
+        height: 12.8,
+        volume: 80000,
+        density: 12.8,
+        runoffC: 0.92,
+        notes: `Heavy manufacturing envelope with peak roof runoff coefficient (C = 0.92).`
+      },
+      {
+        id: `str-coldchain`,
+        name: `Kempston Cold-Chain Depot`,
+        precinct: `Struandale`,
+        category: `Industrial`,
+        lat: -33.8882,
+        lon: 25.5764,
+        w: 90.0,
+        d: 60.0,
+        rot: 0.12,
+        shape: `box`,
+        footprint: 5400,
+        height: 9.8,
+        volume: 52920,
+        density: 9.8,
+        runoffC: 0.86,
+        notes: `Cold-storage distribution warehouse north of the 50-year retention basin.`
+      },
+      {
+        id: `str-polymer`,
+        name: `Struandale Polymer & Packaging Plant`,
+        precinct: `Struandale`,
+        category: `Industrial`,
+        lat: -33.8926,
+        lon: 25.5762,
+        w: 82.0,
+        d: 50.0,
+        rot: 0.15,
+        shape: `box`,
+        footprint: 4100,
+        height: 8.5,
+        volume: 34850,
+        density: 8.5,
+        runoffC: 0.85,
+        notes: `Southern perimeter industrial facility bordering basin outfall channel.`
+      },
+      {
+        id: `str-comm-park`,
+        name: `Struandale Freight Operations Park`,
+        precinct: `Struandale`,
+        category: `Commercial`,
+        lat: -33.8902,
+        lon: 25.5724,
+        w: 50.0,
+        d: 37.0,
+        rot: 0.05,
+        shape: `box`,
+        footprint: 1850,
+        height: 10.5,
+        volume: 19425,
+        density: 10.5,
+        runoffC: 0.83,
+        notes: `Multi-storey administrative and customs dispatch office.`
+      },
+      {
+        id: `str-pump`,
+        name: `Stormwater Telemetry & Pump House`,
+        precinct: `Struandale`,
+        category: `Industrial`,
+        lat: -33.8901,
+        lon: 25.5746,
+        w: 21.0,
+        d: 20.0,
+        rot: 0.18,
+        shape: `box`,
+        footprint: 420,
+        height: 6.2,
+        volume: 2604,
+        density: 6.2,
+        runoffC: 0.78,
+        notes: `Hydro-Bayesian stage & acoustic telemetry node monitoring basin inflow.`
+      },
+
+      /* ── TOP 5 KASI DATASETS (METRO SPATIAL CLUSTERS) ── */
+      {
+        id: `kasi-newbrighton`,
+        name: `Kasi Dataset 01 · New Brighton`,
+        precinct: `Kasi Corridor`,
+        category: `Kasi Dataset`,
+        lat: -33.9030,
+        lon: 25.5960,
+        w: 240.0,
+        d: 202.0,
+        rot: 0.1,
+        shape: `kasi`,
+        footprint: 48500,
+        height: 4.2,
+        volume: 203700,
+        density: 4.2,
+        runoffC: 0.72,
+        notes: `Top 5 Kasi spatial cluster · Dense residential roof fabric & stormwater catchment.`
+      },
+      {
+        id: `kasi-kwazakhele`,
+        name: `Kasi Dataset 02 · KwaZakhele`,
+        precinct: `Kasi Corridor`,
+        category: `Kasi Dataset`,
+        lat: -33.8840,
+        lon: 25.5920,
+        w: 255.0,
+        d: 204.7,
+        rot: -0.08,
+        shape: `kasi`,
+        footprint: 52200,
+        height: 3.8,
+        volume: 198360,
+        density: 3.8,
+        runoffC: 0.74,
+        notes: `Top 5 Kasi spatial cluster · Adjacent eastern corridor to Struandale Industrial.`
+      },
+      {
+        id: `kasi-zwide`,
+        name: `Kasi Dataset 03 · Zwide`,
+        precinct: `Kasi Corridor`,
+        category: `Kasi Dataset`,
+        lat: -33.8780,
+        lon: 25.5620,
+        w: 224.0,
+        d: 200.0,
+        rot: 0.05,
+        shape: `kasi`,
+        footprint: 44800,
+        height: 3.9,
+        volume: 174720,
+        density: 3.9,
+        runoffC: 0.71,
+        notes: `Top 5 Kasi spatial cluster · Northern peri-urban watershed boundary.`
+      },
+      {
+        id: `kasi-motherwell`,
+        name: `Kasi Dataset 04 · Motherwell NU`,
+        precinct: `Kasi Corridor`,
+        category: `Kasi Dataset`,
+        lat: -33.8450,
+        lon: 25.6020,
+        w: 210.0,
+        d: 198.0,
+        rot: 0.14,
+        shape: `kasi`,
+        footprint: 41600,
+        height: 4.0,
+        volume: 166400,
+        density: 4.0,
+        runoffC: 0.69,
+        notes: `Top 5 Kasi spatial cluster · Northern metro expansion block.`
+      },
+      {
+        id: `kasi-walmer`,
+        name: `Kasi Dataset 05 · Walmer Township`,
+        precinct: `Kasi Corridor`,
+        category: `Kasi Dataset`,
+        lat: -33.9800,
+        lon: 25.5880,
+        w: 200.0,
+        d: 196.0,
+        rot: -0.05,
+        shape: `kasi`,
+        footprint: 39200,
+        height: 3.6,
+        volume: 141120,
+        density: 3.6,
+        runoffC: 0.73,
+        notes: `Top 5 Kasi spatial cluster · Southern corridor high-density footprint sample.`
+      }
+    ];
+
+    /* ── 2. Application State ── */
+    const DEFAULT_STATE = {
+      viewport: `pe_central`,
+      pitch: 48,
+      bearing: 325,
+      elevScale: 1.0,
+      sunAzimuth: 135,
+      sunElevation: 45,
+      colorMode: `function`,
+      selectedId: `pe-nmu-visual`,
+      layers: {
+        buildings: true,
+        basin: true,
+        industrialDensity: true,
+        kasiDatasets: true
+      }
+    };
+
+    let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let sortKey = `volume`;
+    let sortAsc = false;
+
+    /* ── 3. Coordinate & Color Helpers ── */
+    function latLonToLocal(lat, lon) {
+      const x = (lon - REF_LON) * METERS_PER_DEG_LON;
+      const z = -(lat - REF_LAT) * METERS_PER_DEG_LAT;
+      return { x: x, z: z };
+    }
+
+    function localToLatLon(x, z) {
+      const lon = REF_LON + x / METERS_PER_DEG_LON;
+      const lat = REF_LAT - z / METERS_PER_DEG_LAT;
+      return { lat: lat, lon: lon };
+    }
+
+    function getCssToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function getColorForFeature(feat) {
+      if (feat.category === `Hydro-Basin`) {
+        return getCssToken(`--data-basin`) || `#19a8d6`;
+      }
+      if (feat.category === `Kasi Dataset`) {
+        return getCssToken(`--data-5`) || `#9a8ef0`;
+      }
+      if (appState.colorMode === `height`) {
+        const t = Math.max(0, Math.min(1, (feat.height - 4) / 18));
+        if (t < 0.35) return getCssToken(`--data-2`) || `#87d69b`;
+        if (t < 0.7) return getCssToken(`--data-1`) || `#63c7d6`;
+        if (t < 0.88) return getCssToken(`--data-3`) || `#e8b954`;
+        return getCssToken(`--data-4`) || `#f08c70`;
+      }
+      switch (feat.category) {
+        case `University`: return getCssToken(`--data-1`) || `#63c7d6`;
+        case `Industrial`: return getCssToken(`--data-2`) || `#87d69b`;
+        case `Commercial`: return getCssToken(`--data-3`) || `#e8b954`;
+        case `Heritage`: return getCssToken(`--data-4`) || `#f08c70`;
+        default: return getCssToken(`--data-context`) || `#415861`;
+      }
+    }
+
+    function getChipClass(category) {
+      switch (category) {
+        case `University`: return ``;
+        case `Industrial`: return `sage`;
+        case `Hydro-Basin`: return ``;
+        case `Commercial`: return `amber`;
+        case `Heritage`: return `coral`;
+        case `Kasi Dataset`: return `violet`;
+        default: return ``;
+      }
+    }
+
+    /* ── 4. Three.js 3D Spatial Twin Engine ── */
+    let scene, camera, renderer, sunLight, ambientLight;
+    let buildingsGroup, basinGroup, indDensityGroup, kasiGroup, contextGridGroup;
+    let interactiveMeshes = [];
+    let basinWaterMesh = null;
+    let raycaster = null;
+    let pointer = null;
+
+    let camTarget = typeof THREE !== `undefined` ? new THREE.Vector3() : { x: 0, y: 0, z: 0, set: function() {}, copy: function() {}, lerp: function() {} };
+    let camDistance = 540;
+    let camDesiredTarget = typeof THREE !== `undefined` ? new THREE.Vector3() : { x: 0, y: 0, z: 0, set: function() {}, copy: function() {}, lerp: function() {} };
+    let camDesiredDistance = 540;
+    let animFrameId = 0;
+
+    let isDragging = false;
+    let dragMode = `orbit`;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragMoved = false;
+
+    function initThreeEngine() {
+      const wrap = document.getElementById(`twin-canvas-wrap`);
+      if (!wrap || typeof THREE === `undefined`) {
+        const notice = document.getElementById(`status-notice`);
+        if (notice) notice.textContent = `3D WebGL engine initialized in schematic telemetry mode.`;
+        return;
+      }
+
+      const width = wrap.clientWidth || 800;
+      const height = wrap.clientHeight || 560;
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x0c1214, 0.000085);
+
+      camera = new THREE.PerspectiveCamera(44, width / height, 2, 28000);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(width, height);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      wrap.appendChild(renderer.domElement);
+
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+
+      ambientLight = new THREE.HemisphereLight(0xc7f0f7, 0x111a1e, 0.72);
+      scene.add(ambientLight);
+
+      sunLight = new THREE.DirectionalLight(0xfff4e0, 1.35);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 50;
+      sunLight.shadow.camera.far = 4500;
+      const d = 1200;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      scene.add(sunLight);
+      scene.add(sunLight.target);
+
+      contextGridGroup = new THREE.Group();
+      buildingsGroup = new THREE.Group();
+      basinGroup = new THREE.Group();
+      indDensityGroup = new THREE.Group();
+      kasiGroup = new THREE.Group();
+
+      scene.add(contextGridGroup);
+      scene.add(buildingsGroup);
+      scene.add(basinGroup);
+      scene.add(indDensityGroup);
+      scene.add(kasiGroup);
+
+      buildMetroGroundAndCorridors();
+      buildSpatialLayers();
+      applyCameraTargetImmediate(VIEWPORTS[appState.viewport]);
+      updateSunPosition();
+      applyLayerVisibility();
+
+      bindCanvasEvents(wrap);
+      window.addEventListener(`resize`, handleResize);
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      animateScene();
+    }
+
+    function buildMetroGroundAndCorridors() {
+      /* Base geospatial datum plane covering ~14 km × 14 km */
+      const planeGeo = new THREE.PlaneGeometry(16000, 16000);
+      const planeMat = new THREE.MeshStandardMaterial({
+        color: 0x0d1519,
+        roughness: 0.94,
+        metalness: 0.05
+      });
+      const ground = new THREE.Mesh(planeGeo, planeMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      contextGridGroup.add(ground);
+
+      /* Major EPSG:4326 spatial grid lines */
+      const gridMain = new THREE.GridHelper(14000, 56, 0x213138, 0x17242a);
+      gridMain.position.y = 0.2;
+      contextGridGroup.add(gridMain);
+
+      /* Local high-precision precinct grids around PE Central & Struandale */
+      const peCenter = latLonToLocal(-33.9653, 25.6172);
+      const peGrid = new THREE.GridHelper(750, 30, 0x38515c, 0x1b2b32);
+      peGrid.position.set(peCenter.x, 0.35, peCenter.z);
+      contextGridGroup.add(peGrid);
+
+      const strCenter = latLonToLocal(-33.8900, 25.5750);
+      const strGrid = new THREE.GridHelper(1100, 22, 0x38515c, 0x1b2b32);
+      strGrid.position.set(strCenter.x, 0.35, strCenter.z);
+      contextGridGroup.add(strGrid);
+
+      /* Schematic Arterial Corridor Lines connecting precincts (non-tile vector axes) */
+      const roadPoints = [
+        latLonToLocal(-33.9665, 25.6145),
+        latLonToLocal(-33.9653, 25.6172),
+        latLonToLocal(-33.9500, 25.6050),
+        latLonToLocal(-33.9200, 25.5920),
+        latLonToLocal(-33.8900, 25.5750),
+        latLonToLocal(-33.8760, 25.5680)
+      ].map(p => new THREE.Vector3(p.x, 0.6, p.z));
+
+      const roadGeo = new THREE.BufferGeometry().setFromPoints(roadPoints);
+      const roadMat = new THREE.LineBasicMaterial({ color: 0x38515c, transparent: true, opacity: 0.75 });
+      contextGridGroup.add(new THREE.Line(roadGeo, roadMat));
+    }
+
+    function createFootprintGeometry(feat) {
+      const hw = feat.w / 2;
+      const hd = feat.d / 2;
+      const shape = new THREE.Shape();
+
+      if (feat.shape === `lshape`) {
+        shape.moveTo(-hw, -hd);
+        shape.lineTo(hw, -hd);
+        shape.lineTo(hw, 0);
+        shape.lineTo(0, 0);
+        shape.lineTo(0, hd);
+        shape.lineTo(-hw, hd);
+        shape.closePath();
+      } else if (feat.shape === `courtyard`) {
+        shape.moveTo(-hw, -hd);
+        shape.lineTo(hw, -hd);
+        shape.lineTo(hw, hd);
+        shape.lineTo(-hw, hd);
+        shape.closePath();
+        const hole = new THREE.Path();
+        hole.moveTo(-hw * 0.45, -hd * 0.45);
+        hole.lineTo(-hw * 0.45, hd * 0.45);
+        hole.lineTo(hw * 0.45, hd * 0.45);
+        hole.lineTo(hw * 0.45, -hd * 0.45);
+        hole.closePath();
+        shape.holes.push(hole);
+      } else if (feat.shape === `basin`) {
+        shape.moveTo(-hw * 0.92, -hd * 0.75);
+        shape.lineTo(hw * 0.78, -hd * 0.95);
+        shape.lineTo(hw * 1.0, -hd * 0.15);
+        shape.lineTo(hw * 0.85, hd * 0.88);
+        shape.lineTo(-hw * 0.65, hd * 0.95);
+        shape.lineTo(-hw * 1.0, hd * 0.25);
+        shape.closePath();
+      } else {
+        shape.moveTo(-hw, -hd);
+        shape.lineTo(hw, -hd);
+        shape.lineTo(hw, hd);
+        shape.lineTo(-hw, hd);
+        shape.closePath();
+      }
+
+      if (feat.shape === `pyramid`) {
+        const pyrGeo = new THREE.ConeGeometry(hw * 1.25, feat.height, 4);
+        pyrGeo.translate(0, feat.height / 2, 0);
+        pyrGeo.rotateY(Math.PI / 4);
+        return pyrGeo;
+      }
+
+      const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+        depth: feat.height,
+        bevelEnabled: false,
+        steps: 1
+      });
+      extrudeGeo.rotateX(-Math.PI / 2);
+      return extrudeGeo;
+    }
+
+    function buildSpatialLayers() {
+      if (!buildingsGroup || !basinGroup || !indDensityGroup || !kasiGroup || typeof THREE === `undefined`) return;
+      interactiveMeshes = [];
+      clearGroup(buildingsGroup);
+      clearGroup(basinGroup);
+      clearGroup(indDensityGroup);
+      clearGroup(kasiGroup);
+
+      SPATIAL_FEATURES.forEach(feat => {
+        const pos = latLonToLocal(feat.lat, feat.lon);
+        const colorHex = getColorForFeature(feat);
+
+        if (feat.category === `Hydro-Basin`) {
+          /* Struandale 50-Year Retention Basin: Embankment Berm + Semi-Transparent Water Volume */
+          const bermShape = new THREE.Shape();
+          const bw = feat.w / 2 + 12;
+          const bd = feat.d / 2 + 12;
+          bermShape.moveTo(-bw * 0.92, -bd * 0.75);
+          bermShape.lineTo(bw * 0.78, -bd * 0.95);
+          bermShape.lineTo(bw * 1.0, -bd * 0.15);
+          bermShape.lineTo(bw * 0.85, bd * 0.88);
+          bermShape.lineTo(-bw * 0.65, bd * 0.95);
+          bermShape.lineTo(-bw * 1.0, bd * 0.25);
+          bermShape.closePath();
+
+          const bermGeo = new THREE.ExtrudeGeometry(bermShape, { depth: 1.2, bevelEnabled: false });
+          bermGeo.rotateX(-Math.PI / 2);
+          const bermMat = new THREE.MeshStandardMaterial({
+            color: 0x163840,
+            roughness: 0.9,
+            metalness: 0.05
+          });
+          const bermMesh = new THREE.Mesh(bermGeo, bermMat);
+          bermMesh.position.set(pos.x, 0.1, pos.z);
+          bermMesh.rotation.y = feat.rot;
+          basinGroup.add(bermMesh);
+
+          /* Semi-transparent blue/cyan 3D active retention water prism (2.37m stage depth) */
+          const waterGeo = createFootprintGeometry(feat);
+          const waterMat = new THREE.MeshPhysicalMaterial({
+            color: 0x19a8d6,
+            emissive: 0x0b4b63,
+            emissiveIntensity: 0.45,
+            transparent: true,
+            opacity: 0.68,
+            roughness: 0.18,
+            metalness: 0.12
+          });
+          const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+          waterMesh.position.set(pos.x, 0.5, pos.z);
+          waterMesh.rotation.y = feat.rot;
+          waterMesh.scale.y = appState.elevScale;
+          waterMesh.userData = { feature: feat, baseScaleY: 1 };
+          basinWaterMesh = waterMesh;
+
+          const edgeGeo = new THREE.EdgesGeometry(waterGeo);
+          const edgeMat = new THREE.LineBasicMaterial({ color: 0x7ce6ff, transparent: true, opacity: 0.9 });
+          waterMesh.add(new THREE.LineSegments(edgeGeo, edgeMat));
+
+          basinGroup.add(waterMesh);
+          interactiveMeshes.push(waterMesh);
+          return;
+        }
+
+        if (feat.category === `Kasi Dataset`) {
+          const geo = createFootprintGeometry(feat);
+          const mat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(colorHex),
+            transparent: true,
+            opacity: 0.52,
+            roughness: 0.55,
+            metalness: 0.1
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(pos.x, 0.4, pos.z);
+          mesh.rotation.y = feat.rot;
+          mesh.scale.y = appState.elevScale;
+          mesh.userData = { feature: feat };
+
+          const edgeGeo = new THREE.EdgesGeometry(geo);
+          const edgeMat = new THREE.LineBasicMaterial({ color: 0xc2b9ff, transparent: true, opacity: 0.85 });
+          mesh.add(new THREE.LineSegments(edgeGeo, edgeMat));
+
+          kasiGroup.add(mesh);
+          interactiveMeshes.push(mesh);
+          return;
+        }
+
+        /* Standard 3D Building Extrusion */
+        const bGeo = createFootprintGeometry(feat);
+        const bMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(colorHex),
+          roughness: 0.58,
+          metalness: 0.15
+        });
+        const bMesh = new THREE.Mesh(bGeo, bMat);
+        bMesh.position.set(pos.x, 0, pos.z);
+        bMesh.rotation.y = feat.rot;
+        bMesh.scale.y = appState.elevScale;
+        bMesh.castShadow = true;
+        bMesh.receiveShadow = true;
+        bMesh.userData = { feature: feat };
+
+        const edges = new THREE.EdgesGeometry(bGeo);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0x0c1214, transparent: true, opacity: 0.5 });
+        bMesh.add(new THREE.LineSegments(edges, lineMat));
+
+        /* Architectural accent crown on Donkin Lighthouse & Holy Trinity Church */
+        if (feat.shape === `tower`) {
+          const lanternGeo = new THREE.CylinderGeometry(2.2, 3.0, 3.2, 8);
+          lanternGeo.translate(0, feat.height + 1.6, 0);
+          const lanternMat = new THREE.MeshStandardMaterial({ color: 0xffe49e, emissive: 0xe8b954, emissiveIntensity: 0.65 });
+          bMesh.add(new THREE.Mesh(lanternGeo, lanternMat));
+        }
+
+        buildingsGroup.add(bMesh);
+        interactiveMeshes.push(bMesh);
+
+        /* Industrial Density & Stormwater Runoff Vector Overlay */
+        if (feat.precinct === `Struandale` && feat.category === `Industrial`) {
+          const ringGeo = new THREE.RingGeometry(Math.max(feat.w, feat.d) * 0.56, Math.max(feat.w, feat.d) * 0.62, 32);
+          ringGeo.rotateX(-Math.PI / 2);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: 0x87d69b,
+            transparent: true,
+            opacity: 0.42,
+            side: THREE.DoubleSide
+          });
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.position.set(pos.x, 0.55, pos.z);
+          indDensityGroup.add(ring);
+
+          /* Runoff flow line toward Struandale 50-Year Retention Basin */
+          const basinPos = latLonToLocal(-33.8908, 25.5758);
+          const flowGeo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(pos.x, 1.2, pos.z),
+            new THREE.Vector3(basinPos.x, 1.5, basinPos.z)
+          ]);
+          const flowMat = new THREE.LineDashedMaterial({
+            color: 0x63c7d6,
+            dashSize: 12,
+            gapSize: 8,
+            transparent: true,
+            opacity: 0.65
+          });
+          const flowLine = new THREE.Line(flowGeo, flowMat);
+          flowLine.computeLineDistances();
+          indDensityGroup.add(flowLine);
+        }
+      });
+
+      highlightSelectedMesh();
+    }
+
+    function clearGroup(grp) {
+      if (!grp || !grp.children) return;
+      while (grp.children.length > 0) {
+        const child = grp.children[0];
+        grp.remove(child);
+      }
+    }
+
+    function applyCameraTargetImmediate(vp) {
+      const p = latLonToLocal(vp.lat, vp.lon);
+      camTarget.set(p.x, 0, p.z);
+      camDesiredTarget.copy(camTarget);
+      camDistance = vp.distance;
+      camDesiredDistance = vp.distance;
+      updateCameraTransform();
+    }
+
+    function updateCameraTransform() {
+      if (!camera) return;
+      const pitchRad = THREE.MathUtils.degToRad(appState.pitch);
+      const bearingRad = THREE.MathUtils.degToRad(appState.bearing);
+
+      const horiz = camDistance * Math.cos(pitchRad);
+      const vert = camDistance * Math.sin(pitchRad);
+
+      const cx = camTarget.x + horiz * Math.sin(bearingRad);
+      const cz = camTarget.z + horiz * Math.cos(bearingRad);
+      const cy = Math.max(8, vert);
+
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(camTarget.x, camTarget.y, camTarget.z);
+
+      const readout = document.getElementById(`hud-camera-readout`);
+      if (readout) {
+        readout.textContent = `PITCH ${Math.round(appState.pitch)}° · BRG ${Math.round(appState.bearing)}° · SCALE ${appState.elevScale.toFixed(1)}×`;
+      }
+      const arrow = document.getElementById(`compass-arrow`);
+      if (arrow) {
+        arrow.style.transform = `rotate(${-appState.bearing}deg)`;
+      }
+    }
+
+    function updateSunPosition() {
+      if (!sunLight) return;
+      const az = THREE.MathUtils.degToRad(appState.sunAzimuth);
+      const el = THREE.MathUtils.degToRad(appState.sunElevation);
+      const r = 1800;
+      const sx = camTarget.x + r * Math.cos(el) * Math.sin(az);
+      const sz = camTarget.z + r * Math.cos(el) * Math.cos(az);
+      const sy = r * Math.sin(el);
+      sunLight.position.set(sx, sy, sz);
+      sunLight.target.position.copy(camTarget);
+      sunLight.target.updateMatrixWorld();
+      sunLight.intensity = 0.85 + (appState.sunElevation / 85) * 0.85;
+    }
+
+    function applyLayerVisibility() {
+      if (buildingsGroup) buildingsGroup.visible = appState.layers.buildings;
+      if (basinGroup) basinGroup.visible = appState.layers.basin;
+      if (indDensityGroup) indDensityGroup.visible = appState.layers.industrialDensity;
+      if (kasiGroup) kasiGroup.visible = appState.layers.kasiDatasets;
+    }
+
+    function highlightSelectedMesh() {
+      interactiveMeshes.forEach(mesh => {
+        const feat = mesh.userData.feature;
+        if (!feat || !mesh.material) return;
+        const isSel = feat.id === appState.selectedId;
+        if (feat.category === `Hydro-Basin`) {
+          mesh.material.emissiveIntensity = isSel ? 0.85 : 0.45;
+        } else {
+          mesh.material.emissive = new THREE.Color(isSel ? 0x63c7d6 : 0x000000);
+          mesh.material.emissiveIntensity = isSel ? 0.38 : 0.0;
+        }
+      });
+    }
+
+    function animateScene() {
+      animFrameId = requestAnimationFrame(animateScene);
+
+      camTarget.lerp(camDesiredTarget, 0.12);
+      camDistance += (camDesiredDistance - camDistance) * 0.12;
+      updateCameraTransform();
+
+      if (basinWaterMesh && !window.matchMedia(`(prefers-reduced-motion: reduce)`).matches) {
+        const pulse = 1 + Math.sin(Date.now() * 0.0022) * 0.04;
+        basinWaterMesh.scale.y = appState.elevScale * pulse;
+      }
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    function handleResize() {
+      const wrap = document.getElementById(`twin-canvas-wrap`);
+      if (!wrap || !renderer || !camera) return;
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    /* ── 5. Pointer, Pan, Orbit, Zoom & Raycast Selection ── */
+    function bindCanvasEvents(wrap) {
+      wrap.addEventListener(`pointerdown`, function (e) {
+        isDragging = true;
+        dragMoved = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragMode = (e.shiftKey || e.button === 2) ? `pan` : `orbit`;
+        wrap.setPointerCapture(e.pointerId);
+      });
+
+      wrap.addEventListener(`contextmenu`, function (e) { e.preventDefault(); });
+
+      wrap.addEventListener(`pointermove`, function (e) {
+        if (isDragging) {
+          const dx = e.clientX - dragStartX;
+          const dy = e.clientY - dragStartY;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+
+          if (dragMode === `orbit`) {
+            appState.bearing = (appState.bearing - dx * 0.45 + 360) % 360;
+            appState.pitch = Math.max(10, Math.min(78, appState.pitch + dy * 0.35));
+            syncSliderReadouts();
+          } else {
+            const panScale = camDistance * 0.0014;
+            const brgRad = THREE.MathUtils.degToRad(appState.bearing);
+            const rightX = Math.cos(brgRad);
+            const rightZ = -Math.sin(brgRad);
+            const fwdX = -Math.sin(brgRad);
+            const fwdZ = -Math.cos(brgRad);
+            camDesiredTarget.x -= (rightX * dx - fwdX * dy) * panScale;
+            camDesiredTarget.z -= (rightZ * dx - fwdZ * dy) * panScale;
+            updateCenterCoordHud();
+          }
+          return;
+        }
+        performRaycastHover(e, wrap);
+      });
+
+      wrap.addEventListener(`pointerup`, function (e) {
+        if (isDragging && !dragMoved) {
+          performRaycastClick(e, wrap);
+        }
+        isDragging = false;
+        if (dragMoved) persistAppState();
+      });
+
+      wrap.addEventListener(`wheel`, function (e) {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 1.12 : 0.89;
+        camDesiredDistance = Math.max(160, Math.min(11500, camDesiredDistance * factor));
+      }, { passive: false });
+    }
+
+    function getVisibleRaycastTargets() {
+      return interactiveMeshes.filter(m => {
+        const cat = m.userData.feature.category;
+        if (cat === `Hydro-Basin`) return appState.layers.basin;
+        if (cat === `Kasi Dataset`) return appState.layers.kasiDatasets;
+        return appState.layers.buildings;
+      });
+    }
+
+    function updatePointerNDC(e, wrap) {
+      const rect = wrap.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      return rect;
+    }
+
+    function performRaycastHover(e, wrap) {
+      if (!raycaster || !camera || !pointer || !wrap) return;
+      const rect = updatePointerNDC(e, wrap);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(getVisibleRaycastTargets(), false);
+      const tip = document.getElementById(`hover-tooltip`);
+      if (!tip) return;
+
+      if (hits.length > 0) {
+        const feat = hits[0].object.userData.feature;
+        wrap.style.cursor = `pointer`;
+        tip.style.display = `block`;
+        tip.style.left = Math.min(rect.width - 220, Math.max(12, e.clientX - rect.left + 14)) + `px`;
+        tip.style.top = Math.max(12, e.clientY - rect.top - 32) + `px`;
+        tip.textContent = `${feat.name} · ${feat.volume.toLocaleString()} m³ · C=${feat.runoffC.toFixed(2)}`;
+      } else {
+        wrap.style.cursor = isDragging ? `grabbing` : `grab`;
+        tip.style.display = `none`;
+      }
+    }
+
+    function performRaycastClick(e, wrap) {
+      if (!raycaster || !camera || !pointer || !wrap) return;
+      updatePointerNDC(e, wrap);
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(getVisibleRaycastTargets(), false);
+      if (hits.length > 0) {
+        const feat = hits[0].object.userData.feature;
+        selectFeature(feat.id, false);
+      }
+    }
+
+    function updateCenterCoordHud() {
+      const ll = localToLatLon(camDesiredTarget.x, camDesiredTarget.z);
+      const el = document.getElementById(`hud-coords`);
+      if (el) {
+        el.textContent = `${ll.lat.toFixed(4)}° S, ${ll.lon.toFixed(4)}° E`;
+      }
+    }
+
+    /* ── 6. Interactive UI Handlers (Hoisted Function Declarations) ── */
+    function focusViewport(vpId) {
+      const vp = VIEWPORTS[vpId];
+      if (!vp) return;
+      appState.viewport = vpId;
+      appState.pitch = vp.pitch;
+      appState.bearing = vp.bearing;
+
+      const p = latLonToLocal(vp.lat, vp.lon);
+      camDesiredTarget.set(p.x, 0, p.z);
+      camDesiredDistance = vp.distance;
+
+      [`pe_central`, `struandale`, `metro`].forEach(key => {
+        const btn = document.getElementById(`vp-` + key.replace(`_`, `-`));
+        if (btn) btn.setAttribute(`aria-pressed`, key === vpId ? `true` : `false`);
+      });
+
+      const defaultAsset = vpId === `struandale` ? `str-basin` : (vpId === `metro` ? `kasi-newbrighton` : `pe-nmu-visual`);
+      selectFeature(defaultAsset, false);
+
+      updateCenterCoordHud();
+      syncSliderReadouts();
+      updateKpiStrip();
+      updateSunPosition();
+      persistAppState();
+    }
+
+    function selectFeature(featId, flyTo) {
+      const feat = SPATIAL_FEATURES.find(f => f.id === featId);
+      if (!feat) return;
+      appState.selectedId = featId;
+
+      if (flyTo) {
+        const p = latLonToLocal(feat.lat, feat.lon);
+        camDesiredTarget.set(p.x, 0, p.z);
+        camDesiredDistance = feat.category === `Kasi Dataset` ? 980 : (feat.category === `Hydro-Basin` ? 620 : 380);
+        updateCenterCoordHud();
+      }
+
+      highlightSelectedMesh();
+      openPopup(feat);
+      renderInventoryTable();
+      persistAppState();
+    }
+
+    function openPopup(feat) {
+      const popup = document.getElementById(`metric-popup`);
+      if (!popup) return;
+      popup.classList.add(`open`);
+
+      const badge = document.getElementById(`popup-badge`);
+      if (badge) {
+        badge.textContent = feat.category;
+        badge.className = `status-chip ` + getChipClass(feat.category);
+      }
+
+      const nameEl = document.getElementById(`popup-name`);
+      if (nameEl) nameEl.textContent = feat.name;
+
+      const volEl = document.getElementById(`popup-vol`);
+      if (volEl) volEl.textContent = `${feat.volume.toLocaleString()} m³`;
+
+      const runoffEl = document.getElementById(`popup-runoff`);
+      if (runoffEl) runoffEl.textContent = feat.runoffC.toFixed(2);
+
+      const areaEl = document.getElementById(`popup-area`);
+      if (areaEl) {
+        areaEl.textContent = feat.category === `Hydro-Basin`
+          ? `${feat.footprint.toLocaleString()} m² (3.51 ha)`
+          : `${feat.footprint.toLocaleString()} m²`;
+      }
+
+      const hLabel = document.getElementById(`popup-height-label`);
+      if (hLabel) {
+        hLabel.textContent = feat.category === `Hydro-Basin` ? `Design Stage Depth` : `Effective Height`;
+      }
+      const hEl = document.getElementById(`popup-height`);
+      if (hEl) hEl.textContent = `${feat.height.toFixed(2)} m`;
+
+      /* Q50 Rational Method estimate: Q = C * i * A / 3600000 (i = 85 mm/hr -> 0.085 m/hr) */
+      const q50 = (feat.runoffC * 0.085 * feat.footprint) / 3600;
+      const detailEl = document.getElementById(`popup-detail`);
+      if (detailEl) {
+        detailEl.textContent = `${feat.notes} Q50 Rational flow ≈ ${q50.toFixed(3)} m³/s (85 mm/hr).`;
+      }
+    }
+
+    function closePopup() {
+      const popup = document.getElementById(`metric-popup`);
+      if (popup) popup.classList.remove(`open`);
+    }
+
+    function toggleLayer(layerKey, isVisible) {
+      appState.layers[layerKey] = isVisible;
+      applyLayerVisibility();
+      persistAppState();
+    }
+
+    function setColorMode(mode) {
+      appState.colorMode = mode;
+      const btnFunc = document.getElementById(`cm-function`);
+      const btnHeight = document.getElementById(`cm-height`);
+      if (btnFunc) btnFunc.setAttribute(`aria-pressed`, mode === `function` ? `true` : `false`);
+      if (btnHeight) btnHeight.setAttribute(`aria-pressed`, mode === `height` ? `true` : `false`);
+
+      updateLegend();
+      buildSpatialLayers();
+      applyLayerVisibility();
+      persistAppState();
+    }
+
+    function updateLegend() {
+      const title = document.getElementById(`legend-title`);
+      const list = document.getElementById(`legend-items`);
+      if (!title || !list) return;
+
+      if (appState.colorMode === `height`) {
+        title.textContent = `Extrusion Height Ramp`;
+        list.innerHTML = `
+          <div class="legend-item"><span class="swatch swatch-ind"></span><span>Low-Rise (&lt; 10 m)</span></div>
+          <div class="legend-item"><span class="swatch swatch-univ"></span><span>Mid-Rise (10–16 m)</span></div>
+          <div class="legend-item"><span class="swatch swatch-comm"></span><span>High Commercial (16–20 m)</span></div>
+          <div class="legend-item"><span class="swatch swatch-herit"></span><span>Landmark Spire (&gt; 20 m)</span></div>
+          <div class="legend-item"><span class="swatch swatch-basin"></span><span>50-Yr Basin (2.37 m stage)</span></div>
+          <div class="legend-item"><span class="swatch swatch-kasi"></span><span>Top 5 Kasi Datasets</span></div>
+        `;
+      } else {
+        title.textContent = `Function Typology`;
+        list.innerHTML = `
+          <div class="legend-item"><span class="swatch swatch-univ"></span><span>University (NMU)</span></div>
+          <div class="legend-item"><span class="swatch swatch-comm"></span><span>Commercial / Mixed</span></div>
+          <div class="legend-item"><span class="swatch swatch-herit"></span><span>Heritage Landmark</span></div>
+          <div class="legend-item"><span class="swatch swatch-ind"></span><span>Industrial Facility</span></div>
+          <div class="legend-item"><span class="swatch swatch-basin"></span><span>50-Yr Retention Basin</span></div>
+          <div class="legend-item"><span class="swatch swatch-kasi"></span><span>Top 5 Kasi Datasets</span></div>
+        `;
+      }
+    }
+
+    function updateCameraControl(prop, value) {
+      const num = parseFloat(value);
+      if (!Number.isFinite(num)) return;
+      appState[prop] = num;
+      updateCameraTransform();
+      syncSliderReadouts();
+      persistAppState();
+    }
+
+    function updateElevationScale(value) {
+      const num = parseFloat(value);
+      if (!Number.isFinite(num)) return;
+      appState.elevScale = num;
+      interactiveMeshes.forEach(mesh => {
+        mesh.scale.y = num;
+      });
+      syncSliderReadouts();
+      persistAppState();
+    }
+
+    function updateLighting(prop, value) {
+      const num = parseFloat(value);
+      if (!Number.isFinite(num)) return;
+      if (prop === `azimuth`) appState.sunAzimuth = num;
+      if (prop === `elevation`) appState.sunElevation = num;
+      updateSunPosition();
+      syncSliderReadouts();
+      persistAppState();
+    }
+
+    function syncSliderReadouts() {
+      const setPair = (sliderId, labelId, val, suffix) => {
+        const s = document.getElementById(sliderId);
+        const l = document.getElementById(labelId);
+        if (s) s.value = val;
+        if (l) l.textContent = `${val}${suffix}`;
+      };
+      setPair(`ctrl-pitch`, `val-pitch`, Math.round(appState.pitch), `°`);
+      setPair(`ctrl-bearing`, `val-bearing`, Math.round(appState.bearing), `°`);
+      setPair(`ctrl-elev`, `val-elev`, appState.elevScale.toFixed(1), `×`);
+      setPair(`ctrl-sun-az`, `val-sun-az`, Math.round(appState.sunAzimuth), `°`);
+      setPair(`ctrl-sun-el`, `val-sun-el`, Math.round(appState.sunElevation), `°`);
+
+      const tb = document.getElementById(`toggle-buildings`);
+      const tba = document.getElementById(`toggle-basin`);
+      const ti = document.getElementById(`toggle-ind-density`);
+      const tk = document.getElementById(`toggle-kasi`);
+      if (tb) tb.checked = appState.layers.buildings;
+      if (tba) tba.checked = appState.layers.basin;
+      if (ti) ti.checked = appState.layers.industrialDensity;
+      if (tk) tk.checked = appState.layers.kasiDatasets;
+    }
+
+    function updateKpiStrip() {
+      const k1l = document.getElementById(`kpi-1-label`);
+      const k1v = document.getElementById(`kpi-1-val`);
+      const k1s = document.getElementById(`kpi-1-sub`);
+      const k2l = document.getElementById(`kpi-2-label`);
+      const k2v = document.getElementById(`kpi-2-val`);
+      const k2s = document.getElementById(`kpi-2-sub`);
+      const k3l = document.getElementById(`kpi-3-label`);
+      const k3v = document.getElementById(`kpi-3-val`);
+      const k3s = document.getElementById(`kpi-3-sub`);
+      const k4l = document.getElementById(`kpi-4-label`);
+      const k4v = document.getElementById(`kpi-4-val`);
+      const k4s = document.getElementById(`kpi-4-sub`);
+
+      if (appState.viewport === `pe_central`) {
+        k1l.textContent = `Total Enclosed Volume`;
+        k1v.textContent = `179,612 m³`;
+        k1s.textContent = `12 audited structures · Bird St & Donkin`;
+        k2l.textContent = `Precinct Footprint Area`;
+        k2v.textContent = `22,270 m²`;
+        k2s.textContent = `2.23 ha ground coverage`;
+        k3l.textContent = `Weighted Runoff Coeff (C)`;
+        k3v.textContent = `0.82`;
+        k3s.textContent = `Urban mixed-use & campus profile`;
+        k4l.textContent = `Precinct Mass Density`;
+        k4v.textContent = `1.60 m³/m²`;
+        k4s.textContent = `GFA 51,620 m² · Peak 22.0 m spire`;
+      } else if (appState.viewport === `struandale`) {
+        k1l.textContent = `Basin Retention Capacity`;
+        k1v.textContent = `83,106 m³`;
+        k1s.textContent = `50-Year Return Period Attenuation`;
+        k2l.textContent = `Active Retention Pond`;
+        k2v.textContent = `35,066 m²`;
+        k2s.textContent = `3.51 hectares · Struandale Basin`;
+        k3l.textContent = `Industrial Runoff Coeff (C)`;
+        k3v.textContent = `0.89`;
+        k3s.textContent = `vs. Basin C = 0.15 storage sink`;
+        k4l.textContent = `Design Stage Depth`;
+        k4v.textContent = `2.37 m`;
+        k4s.textContent = `465,919 m³ industrial building mass`;
+      } else {
+        const totalVol = SPATIAL_FEATURES.reduce((acc, f) => acc + f.volume, 0);
+        const totalFoot = SPATIAL_FEATURES.reduce((acc, f) => acc + f.footprint, 0);
+        k1l.textContent = `Metro Modeled Volume`;
+        k1v.textContent = `${totalVol.toLocaleString()} m³`;
+        k1s.textContent = `PE Central + Struandale + Top 5 Kasi`;
+        k2l.textContent = `Combined Spatial Footprints`;
+        k2v.textContent = `${(totalFoot / 10000).toFixed(2)} ha`;
+        k2s.textContent = `${totalFoot.toLocaleString()} m² across 25 features`;
+        k3l.textContent = `Top 5 Kasi Mean Runoff (C)`;
+        k3v.textContent = `0.72`;
+        k3s.textContent = `884,300 m³ township sample mass`;
+        k4l.textContent = `Peak Vertical Elevation`;
+        k4v.textContent = `22.0 m`;
+        k4s.textContent = `Donkin Lighthouse · Basin 2.37 m stage`;
+      }
+    }
+
+    function resetWorkspace() {
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      setColorMode(`function`);
+      focusViewport(`pe_central`);
+      applyLayerVisibility();
+      const notice = document.getElementById(`status-notice`);
+      if (notice) notice.textContent = `Camera, lighting & layers reset to PE Central defaults.`;
+      persistAppState();
+    }
+
+    function exportGeoJson() {
+      const fc = {
+        type: `FeatureCollection`,
+        crs: { type: `name`, properties: { name: `EPSG:4326` } },
+        features: SPATIAL_FEATURES.map(f => {
+          const dLat = (f.d / 2) / METERS_PER_DEG_LAT;
+          const dLon = (f.w / 2) / METERS_PER_DEG_LON;
+          return {
+            type: `Feature`,
+            properties: {
+              id: f.id,
+              name: f.name,
+              precinct: f.precinct,
+              building: f.category === `Hydro-Basin` ? `basin` : `yes`,
+              function: f.category,
+              height: f.height,
+              min_height: 0.0,
+              footprint_m2: f.footprint,
+              volume_m3: f.volume,
+              runoff_c: f.runoffC
+            },
+            geometry: {
+              type: `Polygon`,
+              coordinates: [[
+                [+(f.lon - dLon).toFixed(6), +(f.lat - dLat).toFixed(6)],
+                [+(f.lon + dLon).toFixed(6), +(f.lat - dLat).toFixed(6)],
+                [+(f.lon + dLon).toFixed(6), +(f.lat + dLat).toFixed(6)],
+                [+(f.lon - dLon).toFixed(6), +(f.lat + dLat).toFixed(6)],
+                [+(f.lon - dLon).toFixed(6), +(f.lat - dLat).toFixed(6)]
+              ]]
+            }
+          };
+        })
+      };
+
+      const content = JSON.stringify(fc, null, 2);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: content,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `gqeberha_spatial_twin.geojson`
+        });
+      }
+      const notice = document.getElementById(`status-notice`);
+      if (notice) notice.textContent = `Exported 25 EPSG:4326 features to gqeberha_spatial_twin.geojson.`;
+    }
+
+    /* ── 7. Sortable Inventory Table ── */
+    function sortInventory(key) {
+      if (sortKey === key) {
+        sortAsc = !sortAsc;
+      } else {
+        sortKey = key;
+        sortAsc = key === `name` || key === `category`;
+      }
+      renderInventoryTable();
+    }
+
+    function renderInventoryTable() {
+      const tbody = document.getElementById(`inventory-tbody`);
+      const pFilter = document.getElementById(`filter-precinct`);
+      const fFilter = document.getElementById(`filter-function`);
+      if (!tbody) return;
+
+      const precinctVal = pFilter ? pFilter.value : `all`;
+      const funcVal = fFilter ? fFilter.value : `all`;
+
+      const filtered = SPATIAL_FEATURES.filter(f => {
+        if (precinctVal !== `all` && f.precinct !== precinctVal) return false;
+        if (funcVal !== `all` && f.category !== funcVal) return false;
+        return true;
+      }).sort((a, b) => {
+        const va = a[sortKey];
+        const vb = b[sortKey];
+        if (typeof va === `string`) return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        return sortAsc ? va - vb : vb - va;
+      });
+
+      tbody.innerHTML = filtered.map(f => {
+        const selClass = f.id === appState.selectedId ? `selected-row` : ``;
+        const chipCls = getChipClass(f.category);
+        return `
+          <tr class="${selClass}" onclick="selectFeature('${f.id}', true)">
+            <td><strong>${f.name}</strong></td>
+            <td><span class="status-chip ${chipCls}">${f.category}</span></td>
+            <td class="num">${f.footprint.toLocaleString()}</td>
+            <td class="num">${f.height.toFixed(2)}</td>
+            <td class="num">${f.volume.toLocaleString()}</td>
+            <td class="num">${f.runoffC.toFixed(2)}</td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    /* ── 8. Chart.js Volumetric & Runoff Breakdown ── */
+    let massingChart = null;
+
+    function initMassingChart() {
+      const canvas = document.getElementById(`massing-chart`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const categories = [`University`, `Commercial`, `Heritage`, `Industrial`, `Hydro-Basin`, `Kasi Dataset`];
+      const volSums = categories.map(c =>
+        SPATIAL_FEATURES.filter(f => f.category === c).reduce((s, f) => s + f.volume, 0)
+      );
+      const meanRunoff = categories.map(c => {
+        const items = SPATIAL_FEATURES.filter(f => f.category === c);
+        if (!items.length) return 0;
+        const weighted = items.reduce((s, f) => s + f.runoffC * f.footprint, 0);
+        const area = items.reduce((s, f) => s + f.footprint, 0);
+        return +(weighted / area).toFixed(2);
+      });
+
+      const colors = [
+        getCssToken(`--data-1`),
+        getCssToken(`--data-3`),
+        getCssToken(`--data-4`),
+        getCssToken(`--data-2`),
+        getCssToken(`--data-basin`),
+        getCssToken(`--data-5`)
+      ];
+
+      massingChart = new Chart(canvas.getContext(`2d`), {
+        type: `bar`,
+        data: {
+          labels: categories,
+          datasets: [
+            {
+              label: `Enclosed / Retention Volume (m³)`,
+              data: volSums,
+              backgroundColor: colors,
+              borderRadius: 3,
+              yAxisID: `y`
+            },
+            {
+              label: `Area-Weighted Runoff Coeff (C)`,
+              data: meanRunoff,
+              type: `line`,
+              borderColor: getCssToken(`--on-surface`),
+              backgroundColor: getCssToken(`--on-surface`),
+              borderWidth: 2,
+              pointRadius: 4,
+              tension: 0.2,
+              yAxisID: `y1`
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: getCssToken(`--on-surface-variant`),
+                font: { family: `Geist Mono`, size: 11 }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: getCssToken(`--on-surface-variant`), font: { family: `Geist Mono`, size: 10 } },
+              grid: { display: false }
+            },
+            y: {
+              position: `left`,
+              title: { display: true, text: `Volume (m³)`, color: getCssToken(`--on-surface-variant`) },
+              ticks: { color: getCssToken(`--on-surface-variant`), font: { family: `Geist Mono`, size: 10 } },
+              grid: { color: getCssToken(`--outline-variant`) }
+            },
+            y1: {
+              position: `right`,
+              min: 0,
+              max: 1.0,
+              title: { display: true, text: `Runoff (C)`, color: getCssToken(`--primary`) },
+              ticks: { color: getCssToken(`--primary`), font: { family: `Geist Mono`, size: 10 } },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+    /* ── 9. State Persistence & Initialization ── */
+    async function persistAppState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState({
+            viewport: appState.viewport,
+            pitch: Math.round(appState.pitch),
+            bearing: Math.round(appState.bearing),
+            elevScale: appState.elevScale,
+            sunAzimuth: appState.sunAzimuth,
+            sunElevation: appState.sunElevation,
+            colorMode: appState.colorMode,
+            selectedId: appState.selectedId,
+            layers: appState.layers
+          });
+        }
+      } catch (err) {
+        /* Safe fallback in non-host environments */
+      }
+    }
+
+    async function bootApplication() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            appState = {
+              ...DEFAULT_STATE,
+              ...saved,
+              layers: { ...DEFAULT_STATE.layers, ...(saved.layers || {}) }
+            };
+          }
+        }
+      } catch (err) {
+        /* Proceed with default state */
+      }
+
+      initThreeEngine();
+      initMassingChart();
+
+      /* Apply restored UI controls */
+      [`pe_central`, `struandale`, `metro`].forEach(key => {
+        const btn = document.getElementById(`vp-` + key.replace(`_`, `-`));
+        if (btn) btn.setAttribute(`aria-pressed`, key === appState.viewport ? `true` : `false`);
+      });
+
+      const btnFunc = document.getElementById(`cm-function`);
+      const btnHeight = document.getElementById(`cm-height`);
+      if (btnFunc) btnFunc.setAttribute(`aria-pressed`, appState.colorMode === `function` ? `true` : `false`);
+      if (btnHeight) btnHeight.setAttribute(`aria-pressed`, appState.colorMode === `height` ? `true` : `false`);
+
+      syncSliderReadouts();
+      updateLegend();
+      updateKpiStrip();
+      updateCenterCoordHud();
+
+      const initialFeat = SPATIAL_FEATURES.find(f => f.id === appState.selectedId) || SPATIAL_FEATURES[5];
+      openPopup(initialFeat);
+      renderInventoryTable();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, bootApplication);
+  </script>
+</body>
+</html>

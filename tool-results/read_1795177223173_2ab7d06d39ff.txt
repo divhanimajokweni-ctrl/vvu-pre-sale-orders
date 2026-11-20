@@ -1,0 +1,653 @@
+     1→'use client'
+     2→
+     3→// ============================================================================
+     4→// KARIEGA · The Console — the operational shell above the estate.
+     5→//
+     6→// <AppLayout> per the Constitution's component hierarchy:
+     7→//   <GlobalHeader>     FSM state · WORM ticker (aria-live, mutable) · role · ⌘K · a11y
+     8→//   <SidebarNavigation>  RBAC-conditional: hidden views are absent from the DOM
+     9→//   <MainGrid>         command | onboarding | grid | integrations | ledger | ops…
+    10→//   <FailClosedOverlay>  Rule 3 — the full-screen lock, Class A TOTP exit only
+    11→//   <CommandPalette>   Cmd+K — the whole surface, keyboard-first
+    12→// The data-dense widget view and the brutalist spreadsheet view toggle in
+    13→// the header. The footer is pinned (sticky bottom) with the WORM head in a
+    14→// polite aria-live region that screen-reader users may mute.
+    15→// ============================================================================
+    16→
+    17→import { useEffect, useState } from 'react'
+    18→import {
+    19→  Accessibility,
+    20→  Bot,
+    21→  Boxes,
+    22→  Command as CommandIcon,
+    23→  Cpu,
+    24→  Droplets,
+    25→  Eye,
+    26→  Factory,
+    27→  FlaskConical,
+    28→  Gauge,
+    29→  Link2,
+    30→  MessageSquare,
+    31→  Power,
+    32→  Rows3,
+    33→  Sparkles,
+    34→  Table2,
+    35→  Target,
+    36→  Thermometer,
+    37→  Volume2,
+    38→  VolumeX,
+    39→  Wifi,
+    40→  WifiOff,
+    41→} from 'lucide-react'
+    42→import type { LucideIcon } from 'lucide-react'
+    43→import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+    44→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    45→import { useToast } from '@/hooks/use-toast'
+    46→import { EstateView } from '@/components/kariega/estate-view'
+    47→import { PipelineView } from '@/components/kariega/pipeline-view'
+    48→import { ModelsView } from '@/components/kariega/models-view'
+    49→import { EventsView } from '@/components/kariega/events-view'
+    50→import { ChainView } from '@/components/kariega/chain-view'
+    51→import { AgentsView } from '@/components/kariega/agents-view'
+    52→import { HydroView } from '@/components/kariega/hydro-view'
+    53→import { OutreachView } from '@/components/kariega/outreach-view'
+    54→import { SimBadge, shortHash } from '@/components/kariega/shared'
+    55→import { CommandCenterView } from '@/components/command-center/command-center-view'
+    56→import { OnboardingFunnel } from '@/components/command-center/onboarding-funnel'
+    57→import { CommandPalette } from '@/components/command-center/command-palette'
+    58→import { FailClosedOverlay } from '@/components/command-center/fail-closed-overlay'
+    59→import { OperationalGrid } from '@/components/command-center/operational-grid'
+    60→import { IntegrationHub } from '@/components/command-center/integration-hub'
+    61→import { useBusinessAction, useBusinessState } from '@/lib/business/client'
+    62→import { estateCounts, useKariega } from '@/store/kariega'
+    63→import { ROLE_VIEWS, useCommandCenter } from '@/store/command-center'
+    64→import type { BusinessNode, CommandCenterView, ConsentBasis, SystemMode, TrustGateInfo, UserRole } from '@/lib/business/types'
+    65→import { ROLE_LABELS } from '@/lib/business/types'
+    66→import { cn } from '@/lib/utils'
+    67→
+    68→// ── Navigation model (RBAC-conditional per the Constitution) ────────────────
+    69→
+    70→interface NavItem { id: CommandCenterView; label: string; icon: LucideIcon; hint: string }
+    71→
+    72→const NAV_COMMAND: NavItem[] = [
+    73→  { id: 'command', label: 'Command', icon: Gauge, hint: 'Command Center · widgets · Day-0 CTA blocks' },
+    74→  { id: 'onboarding', label: 'Protocol', icon: Sparkles, hint: 'The Kariega Protocol · Trust Gate funnel' },
+    75→  { id: 'grid', label: 'Grid', icon: Table2, hint: 'Operational Grid · spreadsheet view' },
+    76→  { id: 'integrations', label: 'Rails', icon: MessageSquare, hint: 'Integration Hub · payments/messaging/OAuth' },
+    77→  { id: 'ledger', label: 'Ledger', icon: Link2, hint: 'WORM evidence chain + offline verifier' },
+    78→  { id: 'outreach', label: 'Outreach', icon: Target, hint: 'Business development pipeline · AI-drafted first touches · WORM-logged' },
+    79→]
+    80→const NAV_OPS: NavItem[] = [
+    81→  { id: 'estate', label: 'Estate', icon: Factory, hint: 'Industry asset monitoring · fail-closed telemetry' },
+    82→  { id: 'pipeline', label: 'Pipeline', icon: Cpu, hint: 'Six-phase YOLO deployment pipeline' },
+    83→  { id: 'models', label: 'Models', icon: Boxes, hint: 'Multi-tenant model registry + drift monitor' },
+    84→  { id: 'events', label: 'Events', icon: Eye, hint: 'SENTINEL CV stream · ALARM SENT / SNIPPED @ 35%' },
+    85→  { id: 'agents', label: 'Agents', icon: Bot, hint: 'Six-agent orchestrator mesh' },
+    86→  { id: 'hydro', label: 'Hydro', icon: Droplets, hint: 'Hydro-Gateway · Bayesian leak detection · ESP32-S3-CAM snapshot-on-trigger' },
+    87→]
+    88→
+    89→const ROLE_ITEMS: { id: UserRole; short: string }[] = [
+    90→  { id: 'FOUNDER_CLASS_A', short: 'CLASS A' },
+    91→  { id: 'TRUST_CLASS_B', short: 'CLASS B' },
+    92→  { id: 'OPERATOR', short: 'OPERATOR' },
+    93→]
+    94→
+    95→export function Console() {
+    96→  // ── state ──────────────────────────────────────────────────────────────────
+    97→  const cc = useCommandCenter()
+    98→  const { view, setView, role, setRole, visualMode, setVisualMode, motionOff, toggleMotion, liveFeedMuted, toggleLiveFeedMute, bootPhase } = cc
+    99→  const engine = useKariega()
+   100→  const { data: business } = useBusinessState()
+   101→  const action = useBusinessAction()
+   102→  const { toast } = useToast()
+   103→  const [clock, setClock] = useState(() => new Date())
+   104→
+   105→  // engine wire: snapshot + realtime socket (telemetry, chain, events, agents)
+   106→  useEffect(() => {
+   107→    void engine.init()
+   108→    const detach = engine.attachSocket()
+   109→    return detach
+   110→  }, [])
+   111→
+   112→  useEffect(() => {
+   113→    const t = setInterval(() => setClock(new Date()), 1000)
+   114→    return () => clearInterval(t)
+   115→  }, [])
+   116→
+   117→  // RBAC guard: a role change can orphan the active view — fall back to command
+   118→  useEffect(() => {
+   119→    if (!ROLE_VIEWS[role].includes(view)) setView('command')
+   120→  }, [role, view, setView])
+   121→
+   122→  // fail-closed discipline made visible (estate-level transitions toast)
+   123→  useEffect(() => {
+   124→    const last = engine.lastEventNotice
+   125→    if (!last) return
+   126→    if (Date.now() - last.ts > 4000) return
+   127→    const detail = last.state === 'LEAK_ACTIVE'
+   128→      ? 'flow deficit > 5 L/s sustained 5s — LEAK_RECEIPT committed to the WORM chain.'
+   129→      : last.state === 'BREAKER_TRIPPED'
+   130→        ? 'Overcurrent — BREAKER_RECEIPT committed. Physical reset by operator required.'
+   131→        : 'Evidence lost — authorization revoked. Operator acknowledgement + chain reverification required.'
+   132→    toast({ title: `${last.assetId} · ${last.state.replaceAll('_', ' ')}`, description: detail, variant: 'destructive' })
+   133→  }, [engine.lastEventNotice])
+   134→
+   135→  const accessible = ROLE_VIEWS[role]
+   136→  const navCommand = NAV_COMMAND.filter((v) => accessible.includes(v.id))
+   137→  const navOps = NAV_OPS.filter((v) => accessible.includes(v.id))
+   138→  const allNav = [...navCommand, ...navOps]
+   139→
+   140→  const counts = estateCounts(engine.sites)
+   141→  const systemStatus = business?.systemStatus ?? (bootPhase === 'DEGRADED' ? 'DEGRADED' : 'PROVISIONING')
+   142→
+   143→  // ── the active view ────────────────────────────────────────────────────────
+   144→  const body = (() => {
+   145→    if (view === 'command') return <CommandCenterView />
+   146→    if (view === 'onboarding') return <OnboardingFunnel />
+   147→    if (view === 'grid') return <GridSection role={role} nodes={business?.nodes ?? []} chainHead={business?.chain.head ?? ''} gates={business?.gates ?? []} />
+   148→    if (view === 'integrations') return <IntegrationsSection role={role} />
+   149→    if (view === 'ledger') return <ChainView />
+   150→    if (view === 'estate') return <EstateView />
+   151→    if (view === 'pipeline') return <PipelineView />
+   152→    if (view === 'models') return <ModelsView />
+   153→    if (view === 'events') return <EventsView />
+   154→    if (view === 'hydro') return <HydroView />
+   155→    if (view === 'outreach') return <OutreachView />
+   156→    return <AgentsView />
+   157→  })()
+   158→
+   159→  return (
+   160→    <div
+   161→      className="kariega h-[100dvh] flex flex-col overflow-hidden"
+   162→      data-visual={visualMode}
+   163→      data-motion={motionOff ? 'off' : 'on'}
+   164→      style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+   165→    >
+   166→      <a href="#kariega-main" className="sr-only focus:not-sr-only focus:absolute focus:z-[200] focus:top-2 focus:left-2 focus:bg-[var(--k-panel-hi)] focus:px-3 focus:py-2 focus:rounded focus:border focus:border-[var(--k-amber)] focus:text-[var(--k-text)] focus:font-mono focus:text-[10px]">
+   167→        SKIP TO MAIN CONSOLE
+   168→      </a>
+   169→
+   170→      {/* ── GlobalHeader ──────────────────────────────────────────────────────── */}
+   171→      <header className="flex items-center gap-2 sm:gap-3 px-2.5 sm:px-4 h-12 border-b border-[var(--k-border)] bg-[var(--k-panel)]/90 backdrop-blur-sm z-20 shrink-0" role="banner">
+   172→        <div
+   173→          className="grid place-items-center h-7 w-7 rounded-md font-mono text-[12px] font-black text-black k-brand-glow shrink-0"
+   174→          style={{ background: 'linear-gradient(135deg, #f59e0b, #b45309)' }}
+   175→          aria-hidden
+   176→        >
+   177→          K3
+   178→        </div>
+   179→        <div className="min-w-0 hidden xs:block">
+   180→          <div className="text-[13px] font-bold leading-none tracking-tight">KARIEGA</div>
+   181→          <div className="k-label !text-[8.5px] mt-0.5 truncate">MLOps C&amp;C · Enterprise Asset Monitoring</div>
+   182→        </div>
+   183→        <div className="h-5 w-px bg-[var(--k-border)] shrink-0 hidden sm:block" aria-hidden />
+   184→
+   185→        {/* FSM + engine + WORM pills */}
+   186→        <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end sm:justify-start">
+   187→          <Pill dot={systemStatus === 'STEADY_STATE_LOCKED' ? 'good' : systemStatus === 'FAIL_CLOSED' ? 'bad' : systemStatus === 'DEGRADED' ? 'warn' : 'warn'} label={systemStatus === 'STEADY_STATE_LOCKED' ? 'STEADY·LOCKED' : systemStatus} title={`system status: ${systemStatus}`} className="hidden sm:inline-flex" />
+   188→          <Pill dot={engine.connected ? 'good' : 'bad'} label={engine.connected ? 'ENGINE' : 'OFFLINE'} pulse={engine.connected} />
+   189→          <span
+   190→            className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] px-2 py-0.5 font-mono text-[8.5px] font-bold tracking-widest whitespace-nowrap text-[var(--k-cyan)]"
+   191→            title="WORM chain sequence (live)"
+   192→            aria-live={liveFeedMuted ? 'off' : 'polite'}
+   193→            aria-atomic="true"
+   194→          >
+   195→            WORM {engine.chainMeta?.seq ?? business?.chain.seq ?? 0}
+   196→          </span>
+   197→          <SimBadge className="hidden xs:inline-flex" />
+   198→          <OperationalModePill role={role} />
+   199→        </div>
+   200→
+   201→        {/* WIDGET | GRID toggle (the two natures of the dashboard) */}
+   202→        <div className="hidden sm:flex items-center rounded-md border border-[var(--k-border-hi)] overflow-hidden shrink-0" role="group" aria-label="dashboard view mode">
+   203→          {(['command', 'grid'] as const).map((v) => (
+   204→            <button
+   205→              key={v}
+   206→              onClick={() => setView(v)}
+   207→              aria-pressed={view === v}
+   208→              title={v === 'command' ? 'Widget View — passive monitoring' : 'Spreadsheet View — active management'}
+   209→              className={cn(
+   210→                'flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[9px] font-bold tracking-widest transition-colors',
+   211→                view === v ? 'bg-[var(--k-amber-t)] text-[#fbbf24]' : 'text-[var(--k-faint)] hover:text-[var(--k-muted)] hover:bg-[var(--k-panel-hi)]',
+   212→              )}
+   213→            >
+   214→              {v === 'command' ? <Gauge className="h-3 w-3" aria-hidden /> : <Table2 className="h-3 w-3" aria-hidden />}
+   215→              {v === 'command' ? 'WIDGETS' : 'GRID'}
+   216→            </button>
+   217→          ))}
+   218→        </div>
+   219→
+   220→        {/* role switcher */}
+   221→        <Select value={role} onValueChange={(v) => setRole(v as UserRole)}>
+   222→          <SelectTrigger
+   223→            aria-label="switch user role (RBAC)"
+   224→            className="h-7 w-[92px] sm:w-[104px] rounded-md border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] font-mono text-[9px] font-bold tracking-widest text-[#fbbf24] hover:bg-[var(--k-panel-hi2)] focus-visible:ring-0"
+   225→          >
+   226→            <SelectValue />
+   227→          </SelectTrigger>
+   228→          <SelectContent className="border-[var(--k-border-hi)] bg-[var(--k-panel-hi)]">
+   229→            {ROLE_ITEMS.map((r) => (
+   230→              <SelectItem key={r.id} value={r.id} className="font-mono text-[10px] tracking-wide focus:bg-[var(--k-panel-hi2)] focus:text-[var(--k-text)]">
+   231→                {r.short} {r.id === role ? '· ACTIVE' : ''}
+   232→              </SelectItem>
+   233→            ))}
+   234→          </SelectContent>
+   235→        </Select>
+   236→
+   237→        {/* a11y menu */}
+   238→        <DropdownMenu>
+   239→          <DropdownMenuTrigger
+   240→            className="grid place-items-center h-7 w-7 rounded-md border border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] text-[var(--k-muted)] hover:text-[var(--k-text)] hover:bg-[var(--k-panel-hi2)] shrink-0"
+   241→            aria-label="accessibility and visual modes"
+   242→          >
+   243→            <Accessibility className="h-3.5 w-3.5" aria-hidden />
+   244→          </DropdownMenuTrigger>
+   245→          <DropdownMenuContent align="end" className="w-[230px] border-[var(--k-border-hi)] bg-[var(--k-panel-hi)]">
+   246→            <DropdownMenuLabel className="font-mono text-[9px] tracking-[0.12em] text-[var(--k-faint)]">VISUAL MODE</DropdownMenuLabel>
+   247→            {(['cyberpunk', 'contrast', 'focus'] as const).map((m) => (
+   248→              <DropdownMenuItem key={m} onSelect={() => setVisualMode(m)} className={cn('gap-2 font-mono text-[10px] tracking-wide focus:bg-[var(--k-panel-hi2)] focus:text-[var(--k-text)]', visualMode === m && 'text-[#fbbf24]')}>
+   249→                {visualMode === m ? '●' : '○'} {m === 'cyberpunk' ? 'Cyberpunk (default)' : m === 'contrast' ? 'High contrast' : 'Focus mode'}
+   250→              </DropdownMenuItem>
+   251→            ))}
+   252→            <DropdownMenuSeparator className="bg-[var(--k-border)]" />
+   253→            <DropdownMenuItem onSelect={() => toggleMotion()} className="gap-2 font-mono text-[10px] tracking-wide focus:bg-[var(--k-panel-hi2)] focus:text-[var(--k-text)]">
+   254→              {motionOff ? '●' : '○'} Motion reduction {motionOff ? 'ON' : 'OFF'}
+   255→            </DropdownMenuItem>
+   256→            <DropdownMenuItem onSelect={() => toggleLiveFeedMute()} className="gap-2 font-mono text-[10px] tracking-wide focus:bg-[var(--k-panel-hi2)] focus:text-[var(--k-text)]">
+   257→              {liveFeedMuted ? '●' : '○'} {liveFeedMuted ? 'Live feed muted' : 'Mute live feed (SR)'}
+   258→            </DropdownMenuItem>
+   259→          </DropdownMenuContent>
+   260→        </DropdownMenu>
+   261→
+   262→        {/* ⌘K + re-boot */}
+   263→        <button
+   264→          onClick={() => cc.setPaletteOpen(true)}
+   265→          aria-label="open command palette (Cmd K)"
+   266→          title="Command palette — Cmd+K / Ctrl+K"
+   267→          className="hidden sm:grid place-items-center h-7 w-7 rounded-md border border-[#f59e0b]/40 bg-[var(--k-amber-t)] text-[#fbbf24] hover:bg-[#f59e0b]/25 shrink-0"
+   268→        >
+   269→          <CommandIcon className="h-3.5 w-3.5" aria-hidden />
+   270→        </button>
+   271→        <button
+   272→          onClick={() => cc.reBoot()}
+   273→          aria-label="re-run boot handshake"
+   274→          title="Re-run the boot handshake — trust is re-earned"
+   275→          className="grid place-items-center h-7 w-7 rounded-md border border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] text-[var(--k-faint)] hover:text-[#fbbf24] hover:bg-[var(--k-panel-hi2)] shrink-0"
+   276→        >
+   277→          <Power className="h-3.5 w-3.5" aria-hidden />
+   278→        </button>
+   279→      </header>
+   280→
+   281→      {/* ── Body: rail + main ─────────────────────────────────────────────────── */}
+   282→      <div className="flex flex-1 min-h-0">
+   283→        <nav className="hidden md:flex flex-col gap-0.5 p-2 border-r border-[var(--k-border)] bg-[var(--k-panel)]/50 w-[76px] shrink-0 overflow-y-auto custom-scrollbar" aria-label="console views">
+   284→          <RailGroup items={navCommand} view={view} setView={setView} label="COMMAND" />
+   285→          <div className="h-px mx-2 my-1 bg-[var(--k-border)]" aria-hidden />
+   286→          <RailGroup items={navOps} view={view} setView={setView} label="OPS" />
+   287→          <div className="flex-1" />
+   288→          <div className="flex flex-col items-center gap-1 py-2 text-center shrink-0">
+   289→            <span className="k-value text-[8px] text-[var(--k-faint)] leading-tight">
+   290→              {counts.failClosed > 0 ? <Thermometer className="h-3 w-3 text-[#f87171] mx-auto mb-1" aria-label="fail-closed assets present" /> : null}
+   291→              <span className="text-[#34d399]">{counts.live}</span>/<span>{counts.total}</span>
+   292→              <br />assets live
+   293→            </span>
+   294→          </div>
+   295→        </nav>
+   296→
+   297→        <main id="kariega-main" className="flex-1 min-w-0 overflow-y-auto p-3 sm:p-4" role="main" aria-label={`${view} view`}>
+   298→          {engine.engineDown && !engine.sites.length && view !== 'ledger' ? (
+   299→            <div className="k-panel p-6 text-center space-y-3">
+   300→              <WifiOff className="h-6 w-6 text-[#f87171] mx-auto" aria-hidden />
+   301→              <div className="text-sm font-semibold">Estate engine unreachable</div>
+   302→              <p className="text-[11px] text-[var(--k-muted)] max-w-md mx-auto leading-relaxed">
+   303→                The engine mini-service (port 3011/3012) is not responding. The WORM chain on disk remains independently
+   304→                verifiable — open the Ledger view and run the verifier, or restart the engine with{' '}
+   305→                <span className="k-value text-[var(--k-cyan)]">bun run dev</span> in{' '}
+   306→                <span className="k-value text-[var(--k-cyan)]">mini-services/kariega-engine</span>.
+   307→              </p>
+   308→              <div className="flex justify-center gap-2 pt-1">
+   309→                <button onClick={() => setView('ledger')} className="font-mono text-[10px] tracking-widest text-[#34d399] border border-[#10b981]/40 bg-[var(--k-green-t)] rounded px-3 py-1.5">OPEN LEDGER</button>
+   310→                <button onClick={() => void engine.init()} className="font-mono text-[10px] tracking-widest text-[var(--k-muted)] border border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] rounded px-3 py-1.5">RETRY ENGINE</button>
+   311→              </div>
+   312→            </div>
+   313→          ) : (
+   314→            <div className="k-fade-in max-w-[1600px] mx-auto">{body}</div>
+   315→          )}
+   316→        </main>
+   317→      </div>
+   318→
+   319→      {/* ── Fail-closed banner (override window · read-only preservation) ── */}
+   320→      {business?.locked.active !== undefined && (
+   321→        <FailClosedOverlay business={business} role={role} now={clock.getTime()} />
+   322→      )}
+   323→
+   324→      {/* ── Statusbar (sticky footer) ────────────────────────────────────────────────────────────── */}
+   325→      <footer className="flex items-center gap-2 px-2.5 sm:px-3 h-7 border-t border-[var(--k-border)] bg-[var(--k-panel)] text-[var(--k-faint)] shrink-0 overflow-hidden" role="contentinfo">
+   326→        <span className="k-value text-[8.5px] tracking-wide whitespace-nowrap hidden sm:inline" title="Founding doctrine">ZERO-PRIMITIVES LAW · FAIL-CLOSED</span>
+   327→        <span className="hidden sm:inline text-[var(--k-border-hi)]" aria-hidden>|</span>
+   328→        <span
+   329→          className="k-value text-[8.5px] whitespace-nowrap"
+   330→          title={engine.chainMeta?.head ?? business?.chain.head ?? undefined}
+   331→          aria-live={liveFeedMuted ? 'off' : 'polite'}
+   332→          aria-atomic="true"
+   333→        >
+   334→          WORM HEAD <span className="text-[var(--k-cyan)]">{shortHash(engine.chainMeta?.head ?? business?.chain.head, 8)}</span>
+   335→          <span className="text-[var(--k-faint)]"> · {engine.chainMeta?.entriesCount ?? business?.chain.entriesCount ?? 0} entries</span>
+   336→        </span>
+   337→        <span className="text-[var(--k-border-hi)] hidden sm:inline" aria-hidden>|</span>
+   338→        <span className="k-value text-[8.5px] whitespace-nowrap hidden sm:inline">15s / 60s windows</span>
+   339→        <span className="flex-1" />
+   340→        <button
+   341→          onClick={toggleLiveFeedMute}
+   342→          aria-label={liveFeedMuted ? 'unmute live feed for screen readers' : 'mute live feed for screen readers'}
+   343→          title={liveFeedMuted ? 'WORM ticker aria-live: OFF (muted)' : 'WORM ticker aria-live: polite — mute for screen-reader relief'}
+   344→          className={cn('grid place-items-center h-5 w-5 rounded shrink-0 transition-colors', liveFeedMuted ? 'text-[#f87171] bg-[var(--k-red-t)]' : 'text-[var(--k-faint)] hover:text-[var(--k-muted)]')}
+   345→        >
+   346→          {liveFeedMuted ? <VolumeX className="h-3 w-3" aria-hidden /> : <Volume2 className="h-3 w-3" aria-hidden />}
+   347→        </button>
+   348→        <span className="k-value text-[8.5px] text-[#fbbf24] whitespace-nowrap">SIM ESTATE</span>
+   349→        <span className="text-[var(--k-border-hi)] hidden sm:inline" aria-hidden>|</span>
+   350→        <span className="k-value text-[8.5px] whitespace-nowrap hidden sm:inline" title="Edge agents: kilo edge-trainer mesh">EDGE-OFFLINE-FIRST</span>
+   351→        <span className="text-[var(--k-border-hi)] hidden xs:inline" aria-hidden>|</span>
+   352→        <span className="k-value text-[8.5px] text-[var(--k-muted)] tabular-nums" suppressHydrationWarning>{clock.toLocaleTimeString('en-ZA', { hour12: false })}</span>
+   353→      </footer>
+   354→
+   355→      {/* ── Mobile nav strip (all accessible views, scrollable) ───────────────── */}
+   356→      <nav
+   357→        className="md:hidden flex gap-1 overflow-x-auto border-t border-[var(--k-border)] bg-[var(--k-panel)] shrink-0 custom-scrollbar"
+   358→        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+   359→        aria-label="console views"
+   360→      >
+   361→        {allNav.map((v) => {
+   362→          const Icon = v.icon
+   363→          const active = view === v.id
+   364→          return (
+   365→            <button
+   366→              key={v.id}
+   367→              onClick={() => setView(v.id)}
+   368→              aria-current={active ? 'page' : undefined}
+   369→              aria-label={v.label}
+   370→              className={cn('flex flex-col items-center justify-center gap-0.5 min-h-[50px] min-w-[64px] px-2 shrink-0 relative', active ? 'text-[#fbbf24]' : 'text-[var(--k-faint)]')}
+   371→            >
+   372→              {active && <span className="absolute top-0 left-2 right-2 h-0.5 bg-[#f59e0b] rounded-full" aria-hidden />}
+   373→              <Icon className="h-[18px] w-[18px]" aria-hidden />
+   374→              <span className="font-mono text-[7.5px] font-semibold tracking-widest uppercase">{v.label}</span>
+   375→            </button>
+   376→          )
+   377→        })}
+   378→      </nav>
+   379→
+   380→      {/* ── Overlays ──────────────────────────────────────────────────────────── */}
+   381→      {business?.locked.active !== undefined && (
+   382→        <FailClosedOverlay business={business} role={role} now={clock.getTime()} />
+   383→      )}
+   384→      <CommandPalette />
+   385→    </div>
+   386→  )
+   387→}
+   388→
+   389→// ── Rail group ───────────────────────────────────────────────────────────────
+   390→
+   391→function RailGroup({ items, view, setView, label }: { items: NavItem[]; view: CommandCenterView; setView: (v: CommandCenterView) => void; label: string }) {
+   392→  return (
+   393→    <>
+   394→      <span className="k-label !text-[7.5px] px-1 pt-1 pb-0.5 text-center tracking-[0.18em]">{label}</span>
+   395→      {items.map((v) => {
+   396→        const Icon = v.icon
+   397→        const active = view === v.id
+   398→        return (
+   399→          <button
+   400→            key={v.id}
+   401→            onClick={() => setView(v.id)}
+   402→            title={v.hint}
+   403→            aria-current={active ? 'page' : undefined}
+   404→            className={cn(
+   405→              'flex flex-col items-center gap-1 py-2.5 rounded-lg border transition-colors min-h-[56px] justify-center',
+   406→              active
+   407→                ? 'border-[#f59e0b]/50 bg-[var(--k-amber-t)] text-[#fbbf24]'
+   408→                : 'border-transparent text-[var(--k-faint)] hover:bg-[var(--k-panel-hi)] hover:text-[var(--k-muted)]',
+   409→            )}
+   410→          >
+   411→            <Icon className="h-4 w-4" aria-hidden />
+   412→            <span className="font-mono text-[8.5px] font-semibold tracking-widest uppercase">{v.label}</span>
+   413→          </button>
+   414→        )
+   415→      })}
+   416→    </>
+   417→  )
+   418→}
+   419→
+   420→// ── Operational mode pill (SIM/LIVE toggle, Class A only) ───────────────────
+   421→
+   422→function OperationalModePill({ role }: { role: UserRole }) {
+   423→  const operationalMode = useCommandCenter((s) => s.operationalMode)
+   424→  const setOperationalMode = useCommandCenter((s) => s.setOperationalMode)
+   425→  const { toast } = useToast()
+   426→  const isLive = operationalMode === 'LIVE'
+   427→  const canToggle = role === 'FOUNDER_CLASS_A'
+   428→
+   429→  const toggle = async () => {
+   430→    if (!canToggle) return
+   431→    const next: SystemMode = isLive ? 'SIM' : 'LIVE'
+   432→    // Persist to the server so every route/module instance flips with us.
+   433→    try {
+   434→      const res = await fetch('/api/hydro/mode', {
+   435→        method: 'POST',
+   436→        headers: { 'content-type': 'application/json' },
+   437→        body: JSON.stringify({ mode: next }),
+   438→      })
+   439→      if (!res.ok) throw new Error(`mode route ${res.status}`)
+   440→    } catch {
+   441→      toast({
+   442→        title: 'Mode switch failed',
+   443→        description: 'The server did not acknowledge the SIM/LIVE switch. Reverting.',
+   444→        variant: 'destructive',
+   445→      })
+   446→      return
+   447→    }
+   448→    setOperationalMode(next)
+   449→    toast({
+   450→      title: next === 'LIVE' ? 'SIM → LIVE' : 'LIVE → SIM',
+   451→      description:
+   452→        next === 'LIVE'
+   453→          ? 'Simulated telemetry disabled; sensors read SENSOR_ABSENT until a real ingest arrives.'
+   454→          : 'Simulated telemetry re-enabled; random walk + leak injection resume.',
+   455→      variant: next === 'LIVE' ? 'default' : 'default',
+   456→    })
+   457→  }
+   458→
+   459→  const title = canToggle
+   460→    ? 'Operational mode — SIM uses simulated telemetry; LIVE ingests real sensor data (Class A toggles)'
+   461→    : `Operational mode — Class A only may switch mode (currently ${operationalMode})`
+   462→  const ariaLabel = canToggle
+   463→    ? `operational mode ${operationalMode} — click to toggle to ${isLive ? 'SIM' : 'LIVE'}`
+   464→    : `operational mode ${operationalMode} — Class A only may switch`
+   465→
+   466→  const className = cn(
+   467→    'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[8.5px] font-bold tracking-widest whitespace-nowrap',
+   468→    isLive
+   469→      ? 'border-[#10b981]/50 bg-[var(--k-green-t)] text-[#34d399]'
+   470→      : 'border-[#f59e0b]/50 bg-[var(--k-amber-t)] text-[#fbbf24]',
+   471→    canToggle && 'hover:opacity-80 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#f59e0b]',
+   472→  )
+   473→
+   474→  if (!canToggle) {
+   475→    return (
+   476→      <span className={className} title={title} aria-live="polite" aria-label={ariaLabel}>
+   477→        <span className={cn('k-dot', isLive ? 'k-dot-live' : 'k-dot-warn', isLive && 'animate-pulse')} aria-hidden />
+   478→        {operationalMode}
+   479→      </span>
+   480→    )
+   481→  }
+   482→
+   483→  return (
+   484→    <button
+   485→      type="button"
+   486→      onClick={toggle}
+   487→      className={className}
+   488→      title={title}
+   489→      aria-live="polite"
+   490→      aria-label={ariaLabel}
+   491→      aria-pressed={isLive}
+   492→    >
+   493→      <FlaskConical className="h-3 w-3" aria-hidden />
+   494→      <span className={cn('k-dot', isLive ? 'k-dot-live' : 'k-dot-warn', isLive && 'animate-pulse')} aria-hidden />
+   495→      {operationalMode}
+   496→    </button>
+   497→  )
+   498→}
+   499→
+   500→// ── Status pill ──────────────────────────────────────────────────────────────
+   501→
+   502→function Pill({ dot, label, pulse, className, title }: { dot: 'good' | 'warn' | 'bad'; label: string; pulse?: boolean; className?: string; title?: string }) {
+   503→  const dotClass = dot === 'good' ? 'k-dot-live' : dot === 'warn' ? 'k-dot-warn' : 'k-dot-bad'
+   504→  const textClass = dot === 'good' ? 'text-[#34d399]' : dot === 'warn' ? 'text-[#fbbf24]' : 'text-[#f87171]'
+   505→  return (
+   506→    <span
+   507→      className={cn('inline-flex items-center gap-1.5 rounded-full border border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] px-2 py-0.5 font-mono text-[8.5px] font-bold tracking-widest whitespace-nowrap', textClass, className)}
+   508→      title={title}
+   509→    >
+   510→      <span className={cn('k-dot', dotClass, pulse && 'animate-pulse')} aria-hidden />
+   511→      {label}
+   512→    </span>
+   513→  )
+   514→}
+   515→
+   516→// ── The Operational Grid section (wired to the WORM-receipted API) ───────────
+   517→
+   518→function GridSection({ role, nodes, chainHead, gates }: { role: UserRole; nodes: BusinessNode[]; chainHead: string; gates: TrustGateInfo[] }) {
+   519→  const action = useBusinessAction()
+   520→  const { toast } = useToast()
+   521→
+   522→  const consent = async (code: string, basis: ConsentBasis) => {
+   523→    const res = await action.run<{ ok?: boolean; error?: string }>(`/api/v1/business/nodes/${code}/consent`, { consentBasis: basis })
+   524→    if (!res.ok) toast({ title: 'Consent update failed closed', description: res.error, variant: 'destructive' })
+   525→    else toast({ title: `PROFILE_UPDATED · ${code}`, description: `POPIA lawful basis → ${basis}. The previous value remains in chain history.` })
+   526→  }
+   527→
+   528→  const retire = async (codes: string[]) => {
+   529→    for (const code of codes) {
+   530→      const res = await action.run<{ ok?: boolean; error?: string }>(`/api/v1/business/nodes/${code}/retire`)
+   531→      if (!res.ok) toast({ title: `Retirement failed · ${code}`, description: res.error, variant: 'destructive' })
+   532→    }
+   533→    if (codes.length) toast({ title: 'NODE_RETIRED', description: `${codes.length} node(s) archived in place — the WORM record is never deleted.` })
+   534→  }
+   535→
+   536→  const restore = async (codes: string[]) => {
+   537→    for (const code of codes) {
+   538→      const res = await action.run<{ ok?: boolean; error?: string }>(`/api/v1/business/nodes/${code}/status`, { status: 'STEADY_STATE' })
+   539→      if (!res.ok) toast({ title: `Restore failed · ${code}`, description: res.error, variant: 'destructive' })
+   540→    }
+   541→    if (codes.length) toast({ title: 'NODE_STATUS', description: `${codes.length} node(s) restored to STEADY_STATE — soak clock RESET (dropout rule).` })
+   542→  }
+   543→
+   544→  const pilotEmail = async (codes: string[]) => {
+   545→    const res = await action.run<{ ok?: boolean; sent?: number; error?: string }>('/api/v1/business/pilot-email', { codes })
+   546→    if (res.ok) toast({ title: 'PILOT_EMAIL_SENT', description: `${res.sent ?? codes.length} recipient(s) — outreach recorded against each node's consent basis.` })
+   547→    else toast({ title: 'Outreach failed closed', description: res.error, variant: 'destructive' })
+   548→  }
+   549→
+   550→  const exportCsv = async (codes: string[]) => {
+   551→    const res = await action.run<{ ok?: boolean; csv?: string; sha256?: string; rows?: number; error?: string }>('/api/v1/business/export', { codes })
+   552→    if (res.ok && res.csv) {
+   553→      const blob = new Blob([res.csv], { type: 'text/csv' })
+   554→      const url = URL.createObjectURL(blob)
+   555→      const a = document.createElement('a')
+   556→      a.href = url
+   557→      a.download = `kariega-grid-${new Date().toISOString().slice(0, 10)}.csv`
+   558→      a.click()
+   559→      URL.revokeObjectURL(url)
+   560→      toast({ title: 'EXPORT_RECEIPT', description: `${res.rows} rows exported · content sha256 ${res.sha256?.slice(0, 12)}… — the export itself is evidence.` })
+   561→    } else {
+   562→      toast({ title: 'Export failed closed', description: res.error, variant: 'destructive' })
+   563→    }
+   564→  }
+   565→
+   566→  const injectAnomaly = async (code: string) => {
+   567→    const res = await action.run<{ ok?: boolean; message?: string; error?: string }>(`/api/v1/business/nodes/${code}/anomaly`)
+   568→    if (res.ok) toast({ title: 'SIM THERMAL DRILL', description: `${code} APU temp will cross 85°C — THERMAL_BREACH will commit and the console will lock FAIL_CLOSED (Class A TOTP exit).` })
+   569→    else toast({ title: 'Drill failed closed', description: res.error, variant: 'destructive' })
+   570→  }
+   571→
+   572→  const provision = async () => {
+   573→    const res = await action.run<{ ok?: boolean; node?: { code: string; site: string }; error?: string }>('/api/v1/business/nodes', { simulated: true })
+   574→    if (res.ok && res.node) toast({ title: `NODE_PROVISIONED · ${res.node.code}`, description: `${res.node.site} — telemetry registered on the engine wire (SIM).` })
+   575→    else toast({ title: 'Provisioning failed closed', description: res.error, variant: 'destructive' })
+   576→  }
+   577→
+   578→  return (
+   579→    <OperationalGrid
+   580→      nodes={nodes}
+   581→      chainHead={chainHead}
+   582→      role={role}
+   583→      gates={gates}
+   584→      onConsentChange={consent}
+   585→      onRetire={retire}
+   586→      onPilotEmail={pilotEmail}
+   587→      onExportCsv={exportCsv}
+   588→      onInjectAnomaly={injectAnomaly}
+   589→      onRestore={restore}
+   590→      onProvision={provision}
+   591→    />
+   592→  )
+   593→}
+   594→
+   595→// ── The Integration Hub section (wired) ─────────────────────────────────────
+   596→
+   597→function IntegrationsSection({ role }: { role: UserRole }) {
+   598→  const { data: business } = useBusinessState()
+   599→  const action = useBusinessAction()
+   600→  const { toast } = useToast()
+   601→  if (!business) {
+   602→    return <div className="k-panel p-6 text-center font-mono text-[10px] text-[var(--k-faint)]" aria-busy="true">LOADING INTEGRATION RAILS…</div>
+   603→  }
+   604→
+   605→  const toggle = async (id: string) => {
+   606→    const res = await action.run<{ ok?: boolean; status?: string; error?: string }>('/api/v1/business/integrations/toggle', { id })
+   607→    if (res.ok) toast({ title: 'INTEGRATION_CONFIGURED', description: `${id} → ${res.status}. Configuration is a receipt.` })
+   608→    else toast({ title: 'Toggle failed closed', description: res.error, variant: 'destructive' })
+   609→  }
+   610→
+   611→  const simulatePayment: Parameters<typeof IntegrationHub>[0]['onSimulatePayment'] = async (provider, amountZar) => {
+   612→    return action.run<{ ok?: boolean; duplicate?: boolean; error?: string }>('/api/v1/business/integrations/simulate-payment', { provider, amountZar, trustGate: '3A', nodeId: 'GQE-N01' })
+   613→  }
+   614→
+   615→  const saveDiscordUrl = async (url: string) => {
+   616→    const res = await action.run<{ ok?: boolean; error?: string }>('/api/v1/business/integrations/discord', { url })
+   617→    if (res.ok) toast({ title: 'INTEGRATION_CONFIGURED', description: 'Discord webhook URL saved (masked on chain) — run TEST MESSAGE.' })
+   618→    else toast({ title: 'URL rejected', description: res.error, variant: 'destructive' })
+   619→  }
+   620→
+   621→  const testDiscord = async () => {
+   622→    return action.run<{ ok?: boolean; error?: string }>('/api/v1/business/integrations/test-discord')
+   623→  }
+   624→
+   625→  const configureWhatsApp = async (templateId: string) => {
+   626→    const res = await action.run<{ ok?: boolean; error?: string }>('/api/v1/business/integrations/whatsapp', { templateId })
+   627→    if (res.ok) toast({ title: 'Template submitted', description: `${templateId} — status honestly remains PENDING_TEMPLATE_APPROVAL (approval is Meta's, not ours).` })
+   628→    else toast({ title: 'Submission failed closed', description: res.error, variant: 'destructive' })
+   629→  }
+   630→
+   631→  const sync = async (id: string) => {
+   632→    const res = await action.run<{ ok?: boolean; error?: string }>('/api/v1/business/integrations/sync', { id })
+   633→    if (res.ok) toast({ title: 'INTEGRATION_SYNCED', description: `${id} sync cycle completed — receipt on chain.` })
+   634→    else toast({ title: 'Sync failed closed', description: res.error, variant: 'destructive' })
+   635→  }
+   636→
+   637→  return (
+   638→    <IntegrationHub
+   639→      integrations={business.integrations}
+   640→      chainHead={business.chain.head}
+   641→      role={role}
+   642→      mrrTotal={business.profile.mrrTotal}
+   643→      gates={business.gates}
+   644→      onToggle={toggle}
+   645→      onSimulatePayment={simulatePayment}
+   646→      onSaveDiscordUrl={saveDiscordUrl}
+   647→      onTestDiscord={testDiscord}
+   648→      onConfigureWhatsApp={configureWhatsApp}
+   649→      onSync={sync}
+   650→    />
+   651→  )
+   652→}
+   653→

@@ -95,11 +95,11 @@ export const useCommandCenter = create<CommandCenterState>()(
 // ── RBAC helpers (the Constitution's access matrix, one source of truth) ────
 
 export const ROLE_VIEWS: Record<UserRole, CommandCenterView[]> = {
-  FOUNDER_CLASS_A: ['command', 'onboarding', 'grid', 'integrations', 'ledger', 'estate', 'pipeline', 'models', 'events', 'agents', 'hydro', 'outreach'],
+  FOUNDER_CLASS_A: ['command', 'onboarding', 'grid', 'integrations', 'ledger', 'estate', 'pipeline', 'models', 'events', 'agents', 'hydro', 'outreach', 'twin'],
   // Class B (Trust/ESD): financials + trust gates read-only; NO live security feeds (events hidden)
-  TRUST_CLASS_B: ['command', 'onboarding', 'grid', 'integrations', 'ledger', 'estate', 'pipeline', 'models', 'agents', 'hydro', 'outreach'],
+  TRUST_CLASS_B: ['command', 'onboarding', 'grid', 'integrations', 'ledger', 'estate', 'pipeline', 'models', 'agents', 'hydro', 'outreach', 'twin'],
   // Operator (Security/MLOps): camera feeds + MLOps pipeline; financial + MOI data hidden from DOM
-  OPERATOR: ['command', 'grid', 'ledger', 'estate', 'pipeline', 'models', 'events', 'agents', 'hydro'],
+  OPERATOR: ['command', 'grid', 'ledger', 'estate', 'pipeline', 'models', 'events', 'agents', 'hydro', 'twin'],
 }
 
 export function canAccessView(role: UserRole, view: CommandCenterView): boolean {

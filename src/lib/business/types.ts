@@ -142,6 +142,7 @@ export type CommandCenterView =
   | 'integrations' // Integration Hub
   | 'ledger' // WORM ledger (existing ChainView)
   | 'estate' | 'pipeline' | 'models' | 'events' | 'chain' | 'agents' | 'hydro' | 'outreach' // operations modules
+  | 'twin' // Planetary Digital Twin (Gqeberha massing · hydro-basin · neural observatory)
 
 export type VisualMode = 'cyberpunk' | 'contrast' | 'focus'
 export type BootPhase = 'IDLE' | 'BOOTING' | 'CONNECTING' | 'SYNCING' | 'READY' | 'DEGRADED'

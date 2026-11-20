@@ -28,6 +28,7 @@ import {
   Gauge,
   Link2,
   MessageSquare,
+  Orbit,
   Power,
   Rows3,
   Sparkles,
@@ -44,6 +45,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 import { EstateView } from '@/components/kariega/estate-view'
+import { PlanetaryTwinView } from '@/components/kariega/planetary-twin-view'
 import { PipelineView } from '@/components/kariega/pipeline-view'
 import { ModelsView } from '@/components/kariega/models-view'
 import { EventsView } from '@/components/kariega/events-view'
@@ -76,6 +78,7 @@ const NAV_COMMAND: NavItem[] = [
   { id: 'integrations', label: 'Rails', icon: MessageSquare, hint: 'Integration Hub · payments/messaging/OAuth' },
   { id: 'ledger', label: 'Ledger', icon: Link2, hint: 'WORM evidence chain + offline verifier' },
   { id: 'outreach', label: 'Outreach', icon: Target, hint: 'Business development pipeline · AI-drafted first touches · WORM-logged' },
+  { id: 'twin', label: 'Twin', icon: Orbit, hint: 'Planetary Digital Twin · Gqeberha massing · hydro-basin · neural observatory' },
 ]
 const NAV_OPS: NavItem[] = [
   { id: 'estate', label: 'Estate', icon: Factory, hint: 'Industry asset monitoring · fail-closed telemetry' },
@@ -153,6 +156,7 @@ export function Console() {
     if (view === 'events') return <EventsView />
     if (view === 'hydro') return <HydroView />
     if (view === 'outreach') return <OutreachView />
+    if (view === 'twin') return <PlanetaryTwinView />
     return <AgentsView />
   })()
 

@@ -1,0 +1,2002 @@
+     1→<!DOCTYPE html>
+     2→<html lang="en">
+     3→<head>
+     4→  <meta charset="UTF-8">
+     5→  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     6→  <meta name="artifact-type" content="dashboard">
+     7→  <meta name="design-style" content="nocturne">
+     8→  <title>Central Gqeberha Planetary Digital Twin &amp; Neural Sequence Observatory</title>
+     9→  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    10→  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    11→  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+    12→  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+    13→  <style>
+    14→    :root {
+    15→      color-scheme: dark;
+    16→
+    17→      /* Nocturne palette: Prussian midnight steps */
+    18→      --background: #0a101d;
+    19→      --surface-container-low: #0e1626;
+    20→      --surface-container: #111b2e;
+    21→      --surface-container-high: #17243c;
+    22→
+    23→      /* Text */
+    24→      --on-surface: #f2ece1;
+    25→      --on-surface-variant: #9ba8bf;
+    26→
+    27→      /* Borders */
+    28→      --outline: #384d73;
+    29→      --outline-variant: #21304d;
+    30→
+    31→      /* Accents */
+    32→      --primary: #dfaa5b;
+    33→      --on-primary: #0a101d;
+    34→      --primary-container: #2b261c;
+    35→      --on-primary-container: #f5dcb0;
+    36→      --secondary: #687a99;
+    37→      --tertiary: #7cc4e8;
+    38→      --error: #f27474;
+    39→      --on-error: #1a0606;
+    40→
+    41→      /* Data series */
+    42→      --data-1: #dfaa5b;
+    43→      --data-2: #7cc4e8;
+    44→      --data-3: #52d19c;
+    45→      --data-4: #e07a5f;
+    46→      --data-context: #4a5d80;
+    47→
+    48→      /* Fonts */
+    49→      --font-headline: 'EB Garamond', serif;
+    50→      --font-body: 'Plus Jakarta Sans', sans-serif;
+    51→      --font-label: 'JetBrains Mono', monospace;
+    52→
+    53→      /* Shape */
+    54→      --rounded: 0.25rem;
+    55→      --rounded-lg: 0.375rem;
+    56→      --rounded-full: 9999px;
+    57→
+    58→      /* Style effects */
+    59→      --hairline: 1px solid var(--outline-variant);
+    60→      --hairline-strong: 1px solid var(--outline);
+    61→      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.05);
+    62→      --brass-glow: radial-gradient(circle at 88% 12%, rgba(223, 170, 91, 0.08), transparent 45%);
+    63→      --heading-tracking: -0.015em;
+    64→      --label-tracking: 0.06em;
+    65→      --sky-tint: color-mix(in srgb, var(--tertiary) 12%, transparent);
+    66→      --brass-tint: color-mix(in srgb, var(--primary) 14%, transparent);
+    67→      --mint-tint: color-mix(in srgb, var(--data-3) 14%, transparent);
+    68→      --coral-tint: color-mix(in srgb, var(--data-4) 14%, transparent);
+    69→      --error-tint: color-mix(in srgb, var(--error) 14%, transparent);
+    70→
+    71→      /* Shared tokens */
+    72→      --positive: #52d19c;
+    73→      --warning: #e07a5f;
+    74→      --focus: #dfaa5b;
+    75→
+    76→      /* Dashboard / Explorer type scale */
+    77→      --display-size: clamp(1.85rem, 1.4rem + 1.35vw, 2.55rem);
+    78→      --headline-size: clamp(1.3rem, 1.1rem + 0.6vw, 1.65rem);
+    79→      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+    80→      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+    81→      --label-size: 0.75rem;
+    82→
+    83→      /* Spacing scale (4pt base) */
+    84→      --space-xs: 0.25rem;
+    85→      --space-sm: 0.5rem;
+    86→      --space-md: 1rem;
+    87→      --space-lg: 1.5rem;
+    88→      --space-xl: 2.5rem;
+    89→      --space-2xl: 4rem;
+    90→      --space-3xl: 6rem;
+    91→
+    92→      /* Motion */
+    93→      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    94→      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    95→      --dur-micro: 120ms;
+    96→      --dur-short: 220ms;
+    97→      --dur-medium: 320ms;
+    98→      --dur-long: 420ms;
+    99→    }
+   100→
+   101→    /* Base reset */
+   102→    *, *::before, *::after { box-sizing: border-box; }
+   103→    html, body {
+   104→      overflow-x: clip;
+   105→      margin: 0;
+   106→      padding: 0;
+   107→      background-color: var(--background);
+   108→      color: var(--on-surface);
+   109→      font-family: var(--font-body);
+   110→      font-size: var(--body-size);
+   111→      line-height: 1.5;
+   112→      -webkit-font-smoothing: antialiased;
+   113→    }
+   114→    header { position: static !important; }
+   115→
+   116→    .page-grid {
+   117→      display: grid;
+   118→      gap: var(--space-xl);
+   119→      padding: var(--space-lg);
+   120→      max-width: 1320px;
+   121→      margin: 0 auto;
+   122→      overflow: hidden;
+   123→    }
+   124→    .page-grid * { min-width: 0; }
+   125→
+   126→    /* Focus rings */
+   127→    :focus-visible {
+   128→      outline: 2px solid var(--focus);
+   129→      outline-offset: 2px;
+   130→    }
+   131→
+   132→    /* Typography helpers */
+   133→    .title {
+   134→      font-family: var(--font-headline);
+   135→      font-weight: 500;
+   136→      letter-spacing: var(--heading-tracking);
+   137→      line-height: 1.08;
+   138→      color: var(--on-surface);
+   139→      margin: 0;
+   140→    }
+   141→    .title em {
+   142→      font-style: italic;
+   143→      font-weight: 400;
+   144→      color: var(--primary);
+   145→    }
+   146→    .deck-brass {
+   147→      font-family: var(--font-label);
+   148→      font-size: var(--label-size);
+   149→      letter-spacing: var(--label-tracking);
+   150→      text-transform: uppercase;
+   151→      color: var(--primary);
+   152→      margin-top: var(--space-xs);
+   153→    }
+   154→    .coord-label {
+   155→      font-family: var(--font-label);
+   156→      font-size: var(--label-size);
+   157→      letter-spacing: var(--label-tracking);
+   158→      text-transform: uppercase;
+   159→      color: var(--tertiary);
+   160→    }
+   161→    .mono-label {
+   162→      font-family: var(--font-label);
+   163→      font-size: var(--label-size);
+   164→      letter-spacing: var(--label-tracking);
+   165→      text-transform: uppercase;
+   166→      color: var(--on-surface-variant);
+   167→    }
+   168→    .muted-copy {
+   169→      color: var(--on-surface-variant);
+   170→      margin: 0;
+   171→      max-width: 68ch;
+   172→    }
+   173→
+   174→    /* Nocturne Panels & Wells */
+   175→    .panel {
+   176→      background: var(--surface-container);
+   177→      border: var(--hairline);
+   178→      box-shadow: var(--panel-highlight);
+   179→      border-radius: var(--rounded-lg);
+   180→      padding: var(--space-lg);
+   181→    }
+   182→    .panel-low {
+   183→      background: var(--surface-container-low);
+   184→      border: var(--hairline);
+   185→      box-shadow: var(--panel-highlight);
+   186→      border-radius: var(--rounded-lg);
+   187→      padding: var(--space-lg);
+   188→    }
+   189→    .observation-well {
+   190→      background: var(--background);
+   191→      border: var(--hairline);
+   192→      border-radius: var(--rounded);
+   193→      padding: var(--space-md);
+   194→      font-family: var(--font-label);
+   195→      color: var(--on-surface);
+   196→    }
+   197→
+   198→    /* Hero Header */
+   199→    .hero-header {
+   200→      background-color: var(--background);
+   201→      background-image: var(--brass-glow);
+   202→      border-bottom: var(--hairline);
+   203→      padding-bottom: var(--space-lg);
+   204→      display: grid;
+   205→      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+   206→      gap: var(--space-lg);
+   207→      align-items: end;
+   208→    }
+   209→    .hero-title {
+   210→      font-size: var(--display-size);
+   211→    }
+   212→    .hero-lede {
+   213→      margin-top: var(--space-md);
+   214→      color: var(--on-surface-variant);
+   215→      max-width: 65ch;
+   216→      font-size: var(--body-size);
+   217→      line-height: 1.58;
+   218→    }
+   219→    .scale-switcher-wrap {
+   220→      display: flex;
+   221→      flex-direction: column;
+   222→      gap: var(--space-sm);
+   223→      align-items: flex-end;
+   224→    }
+   225→    .scale-pills {
+   226→      display: flex;
+   227→      flex-wrap: wrap;
+   228→      gap: var(--space-sm);
+   229→      justify-content: flex-end;
+   230→    }
+   231→    .scale-context-strip {
+   232→      width: 100%;
+   233→      display: flex;
+   234→      justify-content: space-between;
+   235→      align-items: center;
+   236→      gap: var(--space-md);
+   237→      padding: var(--space-sm) var(--space-md);
+   238→      background: var(--surface-container-low);
+   239→      border: var(--hairline);
+   240→      border-radius: var(--rounded);
+   241→      font-family: var(--font-label);
+   242→      font-size: var(--label-size);
+   243→      color: var(--on-surface-variant);
+   244→    }
+   245→
+   246→    /* Buttons & Interactive Pills */
+   247→    .btn {
+   248→      display: inline-flex;
+   249→      align-items: center;
+   250→      justify-content: center;
+   251→      gap: var(--space-xs);
+   252→      min-height: 44px;
+   253→      padding: var(--space-xs) var(--space-md);
+   254→      border-radius: var(--rounded);
+   255→      font-family: var(--font-label);
+   256→      font-size: var(--label-size);
+   257→      font-weight: 500;
+   258→      letter-spacing: 0.03em;
+   259→      cursor: pointer;
+   260→      border: var(--hairline-strong);
+   261→      background: transparent;
+   262→      color: var(--on-surface);
+   263→      transition: background-color var(--dur-micro) var(--ease-out),
+   264→                  color var(--dur-micro) var(--ease-out),
+   265→                  box-shadow var(--dur-micro) var(--ease-out);
+   266→      white-space: nowrap;
+   267→    }
+   268→    .btn:hover {
+   269→      background: var(--surface-container-high);
+   270→    }
+   271→    .btn:active {
+   272→      transform: translateY(1px);
+   273→    }
+   274→    .btn[disabled] {
+   275→      opacity: 0.45;
+   276→      cursor: not-allowed;
+   277→    }
+   278→    .btn-primary {
+   279→      background: var(--primary);
+   280→      color: var(--on-primary);
+   281→      border-color: var(--primary);
+   282→    }
+   283→    .btn-primary:hover {
+   284→      background: var(--on-primary-container);
+   285→      color: var(--on-primary);
+   286→    }
+   287→    .btn-active {
+   288→      background: var(--brass-tint);
+   289→      color: var(--primary);
+   290→      border-color: var(--primary);
+   291→      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent);
+   292→    }
+   293→    .btn-sky-active {
+   294→      background: var(--sky-tint);
+   295→      color: var(--tertiary);
+   296→      border-color: var(--tertiary);
+   297→    }
+   298→    .btn-danger {
+   299→      background: var(--error-tint);
+   300→      color: var(--error);
+   301→      border-color: var(--error);
+   302→    }
+   303→    .btn-compact {
+   304→      min-height: 44px;
+   305→      padding: var(--space-xs) var(--space-sm);
+   306→    }
+   307→
+   308→    /* Badges */
+   309→    .badge {
+   310→      display: inline-flex;
+   311→      align-items: center;
+   312→      gap: var(--space-xs);
+   313→      background: var(--sky-tint);
+   314→      color: var(--tertiary);
+   315→      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+   316→      border-radius: var(--rounded);
+   317→      padding: 2px var(--space-sm);
+   318→      font-family: var(--font-label);
+   319→      font-size: var(--label-size);
+   320→      white-space: nowrap;
+   321→    }
+   322→    .badge-brass {
+   323→      background: var(--brass-tint);
+   324→      color: var(--primary);
+   325→      border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+   326→    }
+   327→    .badge-mint {
+   328→      background: var(--mint-tint);
+   329→      color: var(--data-3);
+   330→      border-color: color-mix(in srgb, var(--data-3) 35%, transparent);
+   331→    }
+   332→    .badge-coral {
+   333→      background: var(--coral-tint);
+   334→      color: var(--data-4);
+   335→      border-color: color-mix(in srgb, var(--data-4) 35%, transparent);
+   336→    }
+   337→    .badge-error {
+   338→      background: var(--error-tint);
+   339→      color: var(--error);
+   340→      border-color: color-mix(in srgb, var(--error) 40%, transparent);
+   341→    }
+   342→
+   343→    /* KPI Strip */
+   344→    .kpi-grid {
+   345→      display: grid;
+   346→      grid-template-columns: repeat(4, minmax(0, 1fr));
+   347→      gap: var(--space-md);
+   348→    }
+   349→    .kpi-card {
+   350→      background: var(--surface-container);
+   351→      border: var(--hairline);
+   352→      box-shadow: var(--panel-highlight);
+   353→      border-radius: var(--rounded-lg);
+   354→      padding: var(--space-md) var(--space-lg);
+   355→      display: flex;
+   356→      flex-direction: column;
+   357→      gap: var(--space-xs);
+   358→    }
+   359→    .kpi-value {
+   360→      font-family: var(--font-headline);
+   361→      font-weight: 500;
+   362→      font-size: clamp(1.75rem, 1.35rem + 1vw, 2.25rem);
+   363→      font-variant-numeric: tabular-nums;
+   364→      letter-spacing: var(--heading-tracking);
+   365→      color: var(--on-surface);
+   366→      line-height: 1.1;
+   367→    }
+   368→    .kpi-sub {
+   369→      font-family: var(--font-label);
+   370→      font-size: var(--label-size);
+   371→      color: var(--tertiary);
+   372→    }
+   373→
+   374→    /* Section Header */
+   375→    .section-block {
+   376→      display: flex;
+   377→      flex-direction: column;
+   378→      gap: var(--space-lg);
+   379→    }
+   380→    .section-head {
+   381→      display: flex;
+   382→      flex-wrap: wrap;
+   383→      justify-content: space-between;
+   384→      align-items: flex-end;
+   385→      gap: var(--space-md);
+   386→      border-bottom: var(--hairline);
+   387→      padding-bottom: var(--space-md);
+   388→    }
+   389→    .section-head h2 {
+   390→      font-size: var(--headline-size);
+   391→    }
+   392→
+   393→    /* Digital Twin Two-Column Workspace */
+   394→    .twin-workspace {
+   395→      display: grid;
+   396→      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+   397→      gap: var(--space-lg);
+   398→      align-items: start;
+   399→    }
+   400→    .twin-stage-panel {
+   401→      display: flex;
+   402→      flex-direction: column;
+   403→      gap: var(--space-md);
+   404→    }
+   405→    .twin-toolbar {
+   406→      display: flex;
+   407→      flex-wrap: wrap;
+   408→      justify-content: space-between;
+   409→      align-items: center;
+   410→      gap: var(--space-sm);
+   411→    }
+   412→    .control-group {
+   413→      display: flex;
+   414→      flex-wrap: wrap;
+   415→      gap: var(--space-sm);
+   416→      align-items: center;
+   417→    }
+   418→    .viewport-well {
+   419→      position: relative;
+   420→      min-height: 460px;
+   421→      height: 460px;
+   422→      background: var(--background);
+   423→      border: var(--hairline);
+   424→      border-radius: var(--rounded);
+   425→      overflow: hidden;
+   426→    }
+   427→    .viewport-well canvas {
+   428→      display: block;
+   429→      width: 100%;
+   430→      height: 100%;
+   431→      cursor: grab;
+   432→      touch-action: none;
+   433→    }
+   434→    .viewport-well canvas:active {
+   435→      cursor: grabbing;
+   436→    }
+   437→    .viewport-hud-top {
+   438→      position: absolute;
+   439→      top: var(--space-sm);
+   440→      left: var(--space-sm);
+   441→      right: var(--space-sm);
+   442→      display: flex;
+   443→      justify-content: space-between;
+   444→      align-items: flex-start;
+   445→      gap: var(--space-sm);
+   446→      pointer-events: none;
+   447→    }
+   448→    .viewport-hud-bottom {
+   449→      position: absolute;
+   450→      bottom: var(--space-sm);
+   451→      left: var(--space-sm);
+   452→      right: var(--space-sm);
+   453→      display: flex;
+   454→      justify-content: space-between;
+   455→      align-items: flex-end;
+   456→      gap: var(--space-sm);
+   457→      pointer-events: none;
+   458→    }
+   459→    .hud-pill {
+   460→      pointer-events: auto;
+   461→      background: color-mix(in srgb, var(--surface-container) 88%, transparent);
+   462→      border: var(--hairline);
+   463→      border-radius: var(--rounded);
+   464→      padding: var(--space-xs) var(--space-sm);
+   465→      font-family: var(--font-label);
+   466→      font-size: var(--label-size);
+   467→      color: var(--on-surface-variant);
+   468→    }
+   469→    .sensor-absent-overlay {
+   470→      position: absolute;
+   471→      inset: 0;
+   472→      background: color-mix(in srgb, var(--background) 88%, transparent);
+   473→      display: none;
+   474→      flex-direction: column;
+   475→      align-items: center;
+   476→      justify-content: center;
+   477→      text-align: center;
+   478→      padding: var(--space-xl);
+   479→      gap: var(--space-md);
+   480→      z-index: 4;
+   481→    }
+   482→    .sensor-absent-overlay.active {
+   483→      display: flex;
+   484→    }
+   485→    .viewport-well.is-absent canvas {
+   486→      filter: grayscale(1) opacity(0.28);
+   487→    }
+   488→
+   489→    /* Slider + Input Controls */
+   490→    .slider-row {
+   491→      display: flex;
+   492→      flex-wrap: wrap;
+   493→      align-items: end;
+   494→      gap: var(--space-md);
+   495→    }
+   496→    .field-stack {
+   497→      display: flex;
+   498→      flex-direction: column;
+   499→      gap: var(--space-xs);
+   500→    }
+   501→    .field-stack label {
+   502→      font-family: var(--font-label);
+   503→      font-size: var(--label-size);
+   504→      letter-spacing: var(--label-tracking);
+   505→      text-transform: uppercase;
+   506→      color: var(--on-surface-variant);
+   507→    }
+   508→    input[type="range"] {
+   509→      accent-color: var(--primary);
+   510→      min-height: 44px;
+   511→      cursor: pointer;
+   512→    }
+   513→    .select-input {
+   514→      min-height: 44px;
+   515→      background: var(--background);
+   516→      color: var(--on-surface);
+   517→      border: var(--hairline-strong);
+   518→      border-radius: var(--rounded);
+   519→      padding: var(--space-xs) var(--space-xl) var(--space-xs) var(--space-md);
+   520→      font-family: var(--font-label);
+   521→      font-size: var(--label-size);
+   522→      cursor: pointer;
+   523→    }
+   524→
+   525→    /* Inspector & Sub-Precinct Bars */
+   526→    .inspector-stack {
+   527→      display: flex;
+   528→      flex-direction: column;
+   529→      gap: var(--space-lg);
+   530→    }
+   531→    .inspector-grid {
+   532→      display: grid;
+   533→      grid-template-columns: repeat(2, minmax(0, 1fr));
+   534→      gap: var(--space-sm);
+   535→      margin-top: var(--space-md);
+   536→    }
+   537→    .inspector-cell {
+   538→      background: var(--background);
+   539→      border: var(--hairline);
+   540→      border-radius: var(--rounded);
+   541→      padding: var(--space-sm) var(--space-md);
+   542→    }
+   543→    .inspector-val {
+   544→      font-family: var(--font-label);
+   545→      font-size: 1.05rem;
+   546→      font-weight: 500;
+   547→      font-variant-numeric: tabular-nums;
+   548→      color: var(--on-surface);
+   549→      margin-top: 2px;
+   550→    }
+   551→    .bar-track {
+   552→      width: 100%;
+   553→      height: 8px;
+   554→      background: var(--background);
+   555→      border: var(--hairline);
+   556→      border-radius: var(--rounded-full);
+   557→      overflow: hidden;
+   558→    }
+   559→    .bar-fill {
+   560→      height: 100%;
+   561→      border-radius: var(--rounded-full);
+   562→      transition: width var(--dur-medium) var(--ease-out);
+   563→    }
+   564→    .subprecinct-list {
+   565→      display: flex;
+   566→      flex-direction: column;
+   567→      gap: var(--space-md);
+   568→      margin-top: var(--space-md);
+   569→    }
+   570→    .subprecinct-row {
+   571→      display: flex;
+   572→      flex-direction: column;
+   573→      gap: var(--space-xs);
+   574→    }
+   575→    .subprecinct-meta {
+   576→      display: flex;
+   577→      justify-content: space-between;
+   578→      align-items: baseline;
+   579→      gap: var(--space-sm);
+   580→      font-size: 0.875rem;
+   581→    }
+   582→
+   583→    /* Tables */
+   584→    .table-wrap {
+   585→      overflow-x: auto;
+   586→      border: var(--hairline);
+   587→      border-radius: var(--rounded-lg);
+   588→      background: var(--surface-container);
+   589→    }
+   590→    table {
+   591→      width: 100%;
+   592→      border-collapse: collapse;
+   593→      font-size: 0.9rem;
+   594→    }
+   595→    th, td {
+   596→      padding: var(--space-sm) var(--space-md);
+   597→      border-bottom: var(--hairline);
+   598→      text-align: left;
+   599→    }
+   600→    th {
+   601→      font-family: var(--font-label);
+   602→      font-size: var(--label-size);
+   603→      letter-spacing: var(--label-tracking);
+   604→      text-transform: uppercase;
+   605→      color: var(--on-surface-variant);
+   606→      background: var(--surface-container-low);
+   607→      white-space: nowrap;
+   608→    }
+   609→    th.num, td.num {
+   610→      text-align: right;
+   611→      font-family: var(--font-label);
+   612→      font-variant-numeric: tabular-nums;
+   613→    }
+   614→    .sort-btn {
+   615→      background: transparent;
+   616→      border: none;
+   617→      color: inherit;
+   618→      font: inherit;
+   619→      letter-spacing: inherit;
+   620→      text-transform: inherit;
+   621→      cursor: pointer;
+   622→      padding: var(--space-xs) 0;
+   623→      min-height: 44px;
+   624→      display: inline-flex;
+   625→      align-items: center;
+   626→      gap: 4px;
+   627→    }
+   628→    .sort-btn:hover {
+   629→      color: var(--primary);
+   630→    }
+   631→    tbody tr {
+   632→      cursor: pointer;
+   633→      transition: background-color var(--dur-micro) var(--ease-out);
+   634→    }
+   635→    tbody tr:hover {
+   636→      background: var(--surface-container-high);
+   637→    }
+   638→    tbody tr.selected-row {
+   639→      background: var(--brass-tint);
+   640→    }
+   641→    tbody tr:last-child td {
+   642→      border-bottom: none;
+   643→    }
+   644→
+   645→    /* MRNN Workbench */
+   646→    .mrnn-grid {
+   647→      display: grid;
+   648→      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+   649→      gap: var(--space-lg);
+   650→      align-items: start;
+   651→    }
+   652→    .chart-box {
+   653→      position: relative;
+   654→      min-height: 280px;
+   655→      width: 100%;
+   656→    }
+   657→    .chart-box-compact {
+   658→      position: relative;
+   659→      min-height: 220px;
+   660→      width: 100%;
+   661→    }
+   662→    .token-stream {
+   663→      display: flex;
+   664→      flex-wrap: wrap;
+   665→      gap: var(--space-xs);
+   666→      align-items: center;
+   667→      padding: var(--space-sm) var(--space-md);
+   668→      background: var(--background);
+   669→      border: var(--hairline);
+   670→      border-radius: var(--rounded);
+   671→      font-family: var(--font-label);
+   672→      font-size: 0.85rem;
+   673→      line-height: 1.6;
+   674→    }
+   675→    .token-prefix {
+   676→      color: var(--on-surface-variant);
+   677→    }
+   678→    .token-gen {
+   679→      color: var(--primary);
+   680→      background: var(--brass-tint);
+   681→      padding: 2px 6px;
+   682→      border-radius: var(--rounded);
+   683→    }
+   684→    .token-err {
+   685→      color: var(--error);
+   686→      background: var(--error-tint);
+   687→      padding: 2px 6px;
+   688→      border-radius: var(--rounded);
+   689→    }
+   690→
+   691→    /* Adaptive Card Grid */
+   692→    .card-grid {
+   693→      display: grid;
+   694→      grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+   695→      gap: var(--space-lg);
+   696→    }
+   697→    .card-wrapper {
+   698→      container-type: inline-size;
+   699→    }
+   700→    .model-card {
+   701→      height: 100%;
+   702→      display: flex;
+   703→      flex-direction: column;
+   704→      justify-content: space-between;
+   705→      gap: var(--space-md);
+   706→    }
+   707→    .equation-well {
+   708→      background: var(--background);
+   709→      border: var(--hairline);
+   710→      border-radius: var(--rounded);
+   711→      padding: var(--space-sm) var(--space-md);
+   712→      font-family: var(--font-label);
+   713→      font-size: 0.82rem;
+   714→      color: var(--tertiary);
+   715→      overflow-x: auto;
+   716→    }
+   717→
+   718→    /* Prospects & Corridor */
+   719→    .corridor-grid {
+   720→      display: grid;
+   721→      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+   722→      gap: var(--space-lg);
+   723→      align-items: start;
+   724→    }
+   725→    .corridor-svg-well {
+   726→      background: var(--background);
+   727→      border: var(--hairline);
+   728→      border-radius: var(--rounded);
+   729→      padding: var(--space-md);
+   730→      min-height: 360px;
+   731→      display: flex;
+   732→      flex-direction: column;
+   733→      gap: var(--space-sm);
+   734→    }
+   735→    .corridor-node-btn {
+   736→      cursor: pointer;
+   737→    }
+   738→    .corridor-node-btn:focus-visible rect {
+   739→      stroke: var(--primary);
+   740→      stroke-width: 2.5;
+   741→    }
+   742→
+   743→    /* Three Doors & Roadmap */
+   744→    .doors-grid {
+   745→      display: grid;
+   746→      grid-template-columns: repeat(3, minmax(0, 1fr));
+   747→      gap: var(--space-lg);
+   748→    }
+   749→    .roadmap-grid {
+   750→      display: grid;
+   751→      grid-template-columns: repeat(4, minmax(0, 1fr));
+   752→      gap: var(--space-md);
+   753→    }
+   754→
+   755→    /* DeepCAD Profile Preview */
+   756→    .deepcad-split {
+   757→      display: grid;
+   758→      grid-template-columns: minmax(0, 1fr) 160px;
+   759→      gap: var(--space-md);
+   760→      align-items: center;
+   761→    }
+   762→
+   763→    @container (max-width: 399px) {
+   764→      .deepcad-split {
+   765→        grid-template-columns: 1fr;
+   766→      }
+   767→    }
+   768→
+   769→    @media (max-width: 1024px) {
+   770→      .hero-header,
+   771→      .twin-workspace,
+   772→      .mrnn-grid,
+   773→      .corridor-grid {
+   774→        grid-template-columns: 1fr;
+   775→      }
+   776→      .scale-switcher-wrap {
+   777→        align-items: flex-start;
+   778→      }
+   779→      .scale-pills {
+   780→        justify-content: flex-start;
+   781→      }
+   782→      .kpi-grid,
+   783→      .roadmap-grid {
+   784→        grid-template-columns: repeat(2, minmax(0, 1fr));
+   785→      }
+   786→      .doors-grid {
+   787→        grid-template-columns: 1fr;
+   788→      }
+   789→    }
+   790→
+   791→    @media (max-width: 640px) {
+   792→      .page-grid {
+   793→        padding: var(--space-md);
+   794→        gap: var(--space-lg);
+   795→      }
+   796→      .kpi-grid,
+   797→      .roadmap-grid,
+   798→      .inspector-grid {
+   799→        grid-template-columns: 1fr;
+   800→      }
+   801→      .viewport-well {
+   802→        min-height: 360px;
+   803→        height: 360px;
+   804→      }
+   805→    }
+   806→
+   807→    @media (prefers-reduced-motion: reduce) {
+   808→      *, *::before, *::after {
+   809→        animation-duration: 0.01ms !important;
+   810→        transition-duration: 0.01ms !important;
+   811→        scroll-behavior: auto !important;
+   812→      }
+   813→    }
+   814→  </style>
+   815→</head>
+   816→<body>
+   817→  <main class="page-grid">
+   818→
+   819→    <!-- HERO OBSERVATORY HEADER -->
+   820→    <header class="hero-header">
+   821→      <div>
+   822→        <div class="coord-label">EPSG:4326 · 25.610° E – 25.625° E · -33.970° S – -33.960° S · WORM HEAD E965B01D</div>
+   823→        <h1 class="title hero-title">Central Gqeberha <em>Planetary</em> Digital Twin &amp; Neural Sequence Observatory</h1>
+   824→        <div class="deck-brass">Spatial Urban Massing · Multiplicative RNNs &amp; Hessian-Free Optimization · VVU Prospects Roadmap</div>
+   825→        <p class="hero-lede">
+   826→          Synthesizing 2.5D volumetric building extrusions across the Donkin Heritage Corridor and NMU Bird Street Campus with second-order generative sequence modeling (MRNNs, VAE, GAN, and DeepCAD) to evaluate Venture Vision Ubuntu’s industrial, municipal water, and planetary twin prospects.
+   827→        </p>
+   828→      </div>
+   829→      <div class="scale-switcher-wrap">
+   830→        <span class="mono-label">Spatial Horizon Selector</span>
+   831→        <div class="scale-pills" role="group" aria-label="Spatial horizon selector">
+   832→          <button type="button" id="scale-btn-precinct" class="btn btn-active" onclick="setScaleHorizon('precinct')">Central PE</button>
+   833→          <button type="button" id="scale-btn-corridor" class="btn" onclick="setScaleHorizon('corridor')">Industrial Corridor</button>
+   834→          <button type="button" id="scale-btn-kasi" class="btn" onclick="setScaleHorizon('kasi')">SA Top 5 Kasi</button>
+   835→          <button type="button" id="scale-btn-planetary" class="btn" onclick="setScaleHorizon('planetary')">31-City Planetary</button>
+   836→        </div>
+   837→        <div class="scale-context-strip" id="scale-context-strip">
+   838→          <span class="coord-label" id="scale-coord-readout">CENTROID -33.9652, 25.6172</span>
+   839→          <span id="scale-summary-readout">126 footprints · 2.23 ha · 12 core audited assets</span>
+   840→        </div>
+   841→      </div>
+   842→    </header>
+   843→
+   844→    <!-- HERO KPI STRIP -->
+   845→    <section aria-label="Primary telemetry summary">
+   846→      <div class="kpi-grid">
+   847→        <article class="kpi-card">
+   848→          <span class="mono-label">Enclosed Precinct Volume</span>
+   849→          <div class="kpi-value">179,612 m³</div>
+   850→          <div class="kpi-sub">22,270 m² footprint (2.23 ha) · 51,620 m² GFA</div>
+   851→        </article>
+   852→        <article class="kpi-card">
+   853→          <span class="mono-label">Precinct Mass Density</span>
+   854→          <div class="kpi-value">1.60 m³/m²</div>
+   855→          <div class="kpi-sub">Peak 22.0 m³/m² at Donkin Lighthouse (22.0 m)</div>
+   856→        </article>
+   857→        <article class="kpi-card">
+   858→          <span class="mono-label">MRNN Sequence Compression</span>
+   859→          <div class="kpi-value">1.31 bpc</div>
+   860→          <div class="kpi-sub">1,500 hidden · 1,500 factors · 500 unrolled layers</div>
+   861→        </article>
+   862→        <article class="kpi-card">
+   863→          <span class="mono-label">HBK &amp; ProofBridge Bounds</span>
+   864→          <div class="kpi-value">&le; 500 m</div>
+   865→          <div class="kpi-sub">From 10 km radius (FPR &le; 5%) · &lt; 0.8 ms EVM check</div>
+   866→        </article>
+   867→      </div>
+   868→    </section>
+   869→
+   870→    <!-- SECTION 1: INTERACTIVE 3D DIGITAL TWIN -->
+   871→    <section class="section-block" aria-labelledby="twin-heading">
+   872→      <div class="section-head">
+   873→        <div>
+   874→          <span class="coord-label">01 · Spatial Urban Massing Twin</span>
+   875→          <h2 class="title" id="twin-heading">Donkin Heritage Spires Meet Bird Street Academic Massing</h2>
+   876→        </div>
+   877→        <div class="control-group" role="group" aria-label="Filter buildings by category">
+   878→          <button type="button" id="cat-btn-all" class="btn btn-compact btn-active" onclick="setCategoryFilter('All')">All (12)</button>
+   879→          <button type="button" id="cat-btn-Heritage" class="btn btn-compact" onclick="setCategoryFilter('Heritage')">Heritage (4)</button>
+   880→          <button type="button" id="cat-btn-NMU Campus" class="btn btn-compact" onclick="setCategoryFilter('NMU Campus')">NMU Campus (4)</button>
+   881→          <button type="button" id="cat-btn-Commercial" class="btn btn-compact" onclick="setCategoryFilter('Commercial')">Commercial (2)</button>
+   882→          <button type="button" id="cat-btn-Residential" class="btn btn-compact" onclick="setCategoryFilter('Residential')">Residential (2)</button>
+   883→        </div>
+   884→      </div>
+   885→
+   886→      <div class="twin-workspace">
+   887→        <!-- 3D Viewport Panel -->
+   888→        <div class="panel twin-stage-panel">
+   889→          <div class="twin-toolbar">
+   890→            <div class="control-group" role="group" aria-label="3D view mode">
+   891→              <button type="button" id="mode-btn-massing" class="btn btn-compact btn-active" onclick="setTwinMode('massing')">3D Spatial Massing</button>
+   892→              <button type="button" id="mode-btn-matrix" class="btn btn-compact" onclick="setTwinMode('matrix')">Volumetric Density Matrix</button>
+   893→            </div>
+   894→            <div class="control-group">
+   895→              <button type="button" class="btn btn-compact" onclick="setCameraPreset('iso')">Isometric</button>
+   896→              <button type="button" class="btn btn-compact" onclick="setCameraPreset('top')">Plan View</button>
+   897→              <button type="button" class="btn btn-compact" onclick="setCameraPreset('spire')">Donkin Focus</button>
+   898→              <button type="button" id="orbit-toggle-btn" class="btn btn-compact btn-sky-active" onclick="toggleAutoOrbit()">Auto-Orbit: On</button>
+   899→              <button type="button" id="sensor-toggle-btn" class="btn btn-compact" onclick="toggleSensorAbsent()">Simulate Sensor Drop</button>
+   900→            </div>
+   901→          </div>
+   902→
+   903→          <div class="viewport-well" id="viewport-well">
+   904→            <div id="twin-3d-mount" style="width: 100%; height: 100%;"></div>
+   905→
+   906→            <div class="viewport-hud-top">
+   907→              <div class="hud-pill" id="hud-mode-label">MODE: 2.5D GEO EXTRUSION · EPSG:4326</div>
+   908→              <div class="hud-pill" id="hud-renderer-label">ENGINE: WEBGL</div>
+   909→            </div>
+   910→
+   911→            <div class="viewport-hud-bottom">
+   912→              <div class="hud-pill">Drag or use buttons to orbit · Click any structure to inspect</div>
+   913→              <div class="control-group" style="pointer-events: auto;">
+   914→                <button type="button" class="btn btn-compact hud-pill" aria-label="Orbit left" onclick="nudgeOrbit(-0.35, 0)">&#x27F2;</button>
+   915→                <button type="button" class="btn btn-compact hud-pill" aria-label="Orbit right" onclick="nudgeOrbit(0.35, 0)">&#x27F3;</button>
+   916→                <button type="button" class="btn btn-compact hud-pill" aria-label="Zoom in" onclick="nudgeZoom(-4)">+</button>
+   917→                <button type="button" class="btn btn-compact hud-pill" aria-label="Zoom out" onclick="nudgeZoom(4)">&#x2212;</button>
+   918→              </div>
+   919→            </div>
+   920→
+   921→            <div class="sensor-absent-overlay" id="sensor-absent-overlay" role="alert">
+   922→              <span class="badge badge-error">FAIL-CLOSED DOCTRINE · SENSOR_ABSENT</span>
+   923→              <h3 class="title" style="font-size: var(--headline-size);">Zero-Primitives Law Enforced</h3>
+   924→              <p class="muted-copy">
+   925→                Upstream vector tile or telemetry stream dropped. Rather than interpolating or hallucinating guessed 3D primitives, the twin halts rendering and logs an immutable fault state to WORM head E965B01D.
+   926→              </p>
+   927→              <button type="button" class="btn btn-primary" onclick="toggleSensorAbsent()">Restore Verified Telemetry</button>
+   928→            </div>
+   929→          </div>
+   930→
+   931→          <div class="slider-row">
+   932→            <div class="field-stack" style="flex: 1; min-width: 220px;">
+   933→              <label for="exag-slider">Vertical Exaggeration (<span id="exag-readout">1.5&times;</span>)</label>
+   934→              <input type="range" id="exag-slider" min="1.0" max="3.0" step="0.1" value="1.5" oninput="handleExaggerationSlider(this.value)">
+   935→            </div>
+   936→            <div class="field-stack">
+   937→              <label for="exag-number">Scale Factor</label>
+   938→              <input type="number" id="exag-number" class="select-input" min="1.0" max="3.0" step="0.1" value="1.5" style="width: 100px; padding-right: var(--space-sm);" oninput="handleExaggerationNumber(this.value)">
+   939→            </div>
+   940→            <div class="field-stack">
+   941→              <label>Color Legend</label>
+   942→              <div class="control-group">
+   943→                <span class="badge badge-brass">Heritage</span>
+   944→                <span class="badge">NMU Campus</span>
+   945→                <span class="badge badge-coral">Commercial</span>
+   946→                <span class="badge badge-mint">Residential</span>
+   947→              </div>
+   948→            </div>
+   949→          </div>
+   950→        </div>
+   951→
+   952→        <!-- Right Inspector Rail -->
+   953→        <aside class="inspector-stack" aria-label="Selected structure inspector">
+   954→          <div class="panel">
+   955→            <div style="display: flex; justify-content: space-between; align-items: start; gap: var(--space-sm);">
+   956→              <div>
+   957→                <span class="mono-label">Asset Inspector</span>
+   958→                <h3 class="title" id="insp-name" style="font-size: 1.45rem; margin-top: 4px;">Donkin Reserve Lighthouse</h3>
+   959→              </div>
+   960→              <span class="badge badge-brass" id="insp-category">Heritage</span>
+   961→            </div>
+   962→            <p class="muted-copy" id="insp-note" style="margin-top: var(--space-sm); font-size: 0.9rem;">
+   963→              Peak vertical landmark in the Donkin Heritage Corridor, yielding the highest volumetric density ratio across the precinct at 22.0 m³/m².
+   964→            </p>
+   965→            <div class="inspector-grid">
+   966→              <div class="inspector-cell">
+   967→                <span class="mono-label">Footprint</span>
+   968→                <div class="inspector-val" id="insp-footprint">185 m²</div>
+   969→              </div>
+   970→              <div class="inspector-cell">
+   971→                <span class="mono-label">Effective Height</span>
+   972→                <div class="inspector-val" id="insp-height">22.0 m</div>
+   973→              </div>
+   974→              <div class="inspector-cell">
+   975→                <span class="mono-label">Enclosed Volume</span>
+   976→                <div class="inspector-val" id="insp-volume">4,070 m³</div>
+   977→              </div>
+   978→              <div class="inspector-cell">
+   979→                <span class="mono-label">Volumetric Density</span>
+   980→                <div class="inspector-val" id="insp-density" style="color: var(--primary);">22.0 m³/m²</div>
+   981→              </div>
+   982→            </div>
+   983→            <div class="observation-well" style="margin-top: var(--space-md); font-size: 0.78rem;">
+   984→              <div class="mono-label" style="color: var(--tertiary); margin-bottom: 4px;">Provenance &amp; B-Rep Readiness</div>
+   985→              <div id="insp-provenance">OpenFreeMap building layer · 2.5D extrusion (3.2 m/level fallback) · EPSG:4326 · Eligible for DeepCAD quantized sequence encoding (256 levels).</div>
+   986→            </div>
+   987→          </div>
+   988→
+   989→          <div class="panel-low">
+   990→            <span class="mono-label">Sub-Precinct Volumetric Share (179,612 m³ Total)</span>
+   991→            <div class="subprecinct-list">
+   992→              <div class="subprecinct-row">
+   993→                <div class="subprecinct-meta">
+   994→                  <span>Central Mixed-Use &amp; Terrace Rows</span>
+   995→                  <span class="coord-label">107,830 m³ (60.0%)</span>
+   996→                </div>
+   997→                <div class="bar-track"><div class="bar-fill" style="width: 60.0%; background: var(--data-3);"></div></div>
+   998→              </div>
+   999→              <div class="subprecinct-row">
+  1000→                <div class="subprecinct-meta">
+  1001→                  <span>Bird St Commercial Housing (Annex A &amp; B)</span>
+  1002→                  <span class="coord-label">32,230 m³ (17.9%)</span>
+  1003→                </div>
+  1004→                <div class="bar-track"><div class="bar-fill" style="width: 17.9%; background: var(--data-4);"></div></div>
+  1005→              </div>
+  1006→              <div class="subprecinct-row">
+  1007→                <div class="subprecinct-meta">
+  1008→                  <span>NMU Bird Street Campus (4 Academic Facilities)</span>
+  1009→                  <span class="coord-label">22,672 m³ (12.6%)</span>
+  1010→                </div>
+  1011→                <div class="bar-track"><div class="bar-fill" style="width: 12.6%; background: var(--data-2);"></div></div>
+  1012→              </div>
+  1013→              <div class="subprecinct-row">
+  1014→                <div class="subprecinct-meta">
+  1015→                  <span>Donkin Heritage Corridor (4 Landmarks)</span>
+  1016→                  <span class="coord-label">16,880 m³ (9.4%)</span>
+  1017→                </div>
+  1018→                <div class="bar-track"><div class="bar-fill" style="width: 9.4%; background: var(--data-1);"></div></div>
+  1019→              </div>
+  1020→            </div>
+  1021→          </div>
+  1022→        </aside>
+  1023→      </div>
+  1024→
+  1025→      <!-- Sortable 12-Structure Massing Ledger -->
+  1026→      <div class="table-wrap">
+  1027→        <table aria-label="Central Port Elizabeth 12-structure massing ledger">
+  1028→          <thead>
+  1029→            <tr>
+  1030→              <th><button type="button" class="sort-btn" onclick="sortMassingTable('name')">Structure / Asset <span id="sort-ind-name"></span></button></th>
+  1031→              <th><button type="button" class="sort-btn" onclick="sortMassingTable('category')">Category <span id="sort-ind-category"></span></button></th>
+  1032→              <th class="num"><button type="button" class="sort-btn" onclick="sortMassingTable('footprint')">Footprint (m²) <span id="sort-ind-footprint"></span></button></th>
+  1033→              <th class="num"><button type="button" class="sort-btn" onclick="sortMassingTable('height')">Height (m) <span id="sort-ind-height"></span></button></th>
+  1034→              <th class="num"><button type="button" class="sort-btn" onclick="sortMassingTable('volume')">Volume (m³) <span id="sort-ind-volume"></span></button></th>
+  1035→              <th class="num"><button type="button" class="sort-btn" onclick="sortMassingTable('density')">Density (m³/m²) <span id="sort-ind-density">&#x25BC;</span></button></th>
+  1036→            </tr>
+  1037→          </thead>
+  1038→          <tbody id="massing-tbody"></tbody>
+  1039→        </table>
+  1040→      </div>
+  1041→    </section>
+  1042→
+  1043→    <!-- SECTION 2: GENERATIVE NEURAL SEQUENCE MODELING -->
+  1044→    <section class="section-block" aria-labelledby="mrnn-heading">
+  1045→      <div class="section-head">
+  1046→        <div>
+  1047→          <span class="coord-label">02 · Generative Sequence Modeling &amp; Parallel Runtime</span>
+  1048→          <h2 class="title" id="mrnn-heading">Multiplicative RNNs &amp; Hessian-Free Optimization Give Static Massing Temporal Dynamics</h2>
+  1049→        </div>
+  1050→        <span class="badge badge-brass">Sutskever, Martens &amp; Hinton (2011) + VVU 4-Model Loop</span>
+  1051→      </div>
+  1052→
+  1053→      <p class="muted-copy">
+  1054→        OpenFreeMap polygon extrusions capture static geometry, but operational digital twins—water pressure waves, security events, and parametric CAD drawings—are long, non-Markovian sequences. In a standard RNN, the hidden-to-hidden matrix W<sub>hh</sub> is fixed across inputs. By factorizing a 3-way tensor into rank-1 filters, the Multiplicative RNN (MRNN) lets each incoming symbol dynamically gate the state-transition matrix, while second-order Hessian-Free (HF) optimization overcomes the curvature imbalance that stalls first-order SGD.
+  1055→      </p>
+  1056→
+  1057→      <div class="mrnn-grid">
+  1058→        <!-- Left: Interactive MRNN Gating & HF Simulator -->
+  1059→        <div class="panel" style="display: flex; flex-direction: column; gap: var(--space-md);">
+  1060→          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-md);">
+  1061→            <div class="field-stack" style="flex: 1; min-width: 240px;">
+  1062→              <label for="seq-scenario-select">Sequence Conditioning Prefix</label>
+  1063→              <select id="seq-scenario-select" class="select-input" onchange="updateMrnnWorkbench()">
+  1064→                <option value="citation">ML Corpus: "(ABC et al" vs "ABC et al" (Bracket Memory)</option>
+  1065→                <option value="wiki">Wikipedia Corpus: "England, Spain, France, Germany," (List Semantics)</option>
+  1066→                <option value="cad">DeepCAD Token Stream: "&lt;SOL&gt; L2(2,0) A3(2,2,pi,1) L4(0,2)"</option>
+  1067→                <option value="hydro">NMBM Hydro-Telemetry: "Zone-4 P-drop &rarr; F-spike &rarr; Acoustic"</option>
+  1068→              </select>
+  1069→            </div>
+  1070→            <div class="control-group" role="group" aria-label="Recurrent architecture selector">
+  1071→              <button type="button" id="arch-btn-mrnn" class="btn btn-compact btn-active" onclick="setArchMode('mrnn')">MRNN (F=1,500)</button>
+  1072→              <button type="button" id="arch-btn-rnn" class="btn btn-compact" onclick="setArchMode('rnn')">Standard RNN</button>
+  1073→            </div>
+  1074→            <div class="control-group" role="group" aria-label="Optimizer selector">
+  1075→              <button type="button" id="opt-btn-hf" class="btn btn-compact btn-sky-active" onclick="setOptMode('hf')">Hessian-Free (2nd-Order)</button>
+  1076→              <button type="button" id="opt-btn-sgd" class="btn btn-compact" onclick="setOptMode('sgd')">1st-Order SGD</button>
+  1077→            </div>
+  1078→          </div>
+  1079→
+  1080→          <!-- SVG Schematic of Multiplicative Triangle Gate -->
+  1081→          <div class="observation-well" style="padding: var(--space-md);">
+  1082→            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+  1083→              <span class="mono-label">Factorized Transition Schematic</span>
+  1084→              <span class="coord-label" id="mrnn-eq-tag">f_t = diag(W_fx x_t) · W_fh h_{t-1}</span>
+  1085→            </div>
+  1086→            <svg viewBox="0 0 640 165" width="100%" height="165" role="img" aria-label="Multiplicative RNN factorized gating diagram">
+  1087→              <defs>
+  1088→                <marker id="arrow-brass" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+  1089→                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+  1090→                </marker>
+  1091→                <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+  1092→                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--tertiary)" />
+  1093→                </marker>
+  1094→              </defs>
+  1095→              <!-- Previous hidden state -->
+  1096→              <rect x="16" y="22" width="128" height="44" rx="4" fill="var(--surface-container)" stroke="var(--outline-variant)" />
+  1097→              <text x="80" y="42" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="12">h_{t-1} (1500-d)</text>
+  1098→              <text x="80" y="57" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">Context Vector</text>
+  1099→
+  1100→              <!-- Current input x_t -->
+  1101→              <rect x="16" y="104" width="128" height="44" rx="4" fill="var(--surface-container)" stroke="var(--tertiary)" />
+  1102→              <text x="80" y="124" text-anchor="middle" fill="var(--tertiary)" font-family="var(--font-label)" font-size="12">x_t (1-of-86)</text>
+  1103→              <text x="80" y="139" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10" id="svg-input-token">Input Symbol</text>
+  1104→
+  1105→              <!-- Factor triangle (MRNN) or bypass -->
+  1106→              <g id="svg-factor-group">
+  1107→                <line x1="144" y1="44" x2="255" y2="74" stroke="var(--primary)" stroke-width="1.8" marker-end="url(#arrow-brass)" />
+  1108→                <line x1="144" y1="126" x2="255" y2="90" stroke="var(--tertiary)" stroke-width="1.8" marker-end="url(#arrow-sky)" />
+  1109→                <polygon points="262,56 322,82 262,108" fill="var(--brass-tint)" stroke="var(--primary)" stroke-width="1.8" />
+  1110→                <text x="282" y="86" text-anchor="middle" fill="var(--primary)" font-family="var(--font-label)" font-size="13">&times; f_t</text>
+  1111→                <text x="292" y="128" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">F = 1,500 rank-1 filters</text>
+  1112→                <line x1="322" y1="82" x2="404" y2="52" stroke="var(--primary)" stroke-width="1.8" marker-end="url(#arrow-brass)" />
+  1113→              </g>
+  1114→
+  1115→              <!-- Additive bias link -->
+  1116→              <path d="M 144 126 Q 290 156 410 64" fill="none" stroke="var(--outline)" stroke-width="1.3" stroke-dasharray="4 3" />
+  1117→
+  1118→              <!-- Next hidden state -->
+  1119→              <rect x="410" y="22" width="110" height="44" rx="4" fill="var(--surface-container)" stroke="var(--primary)" />
+  1120→              <text x="465" y="42" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="12">h_t = tanh(...)</text>
+  1121→              <text x="465" y="57" text-anchor="middle" fill="var(--primary)" font-family="var(--font-label)" font-size="10" id="svg-hidden-note">Conjunction Active</text>
+  1122→
+  1123→              <!-- Output distribution -->
+  1124→              <line x1="520" y1="44" x2="550" y2="44" stroke="var(--tertiary)" stroke-width="1.8" marker-end="url(#arrow-sky)" />
+  1125→              <rect x="554" y="18" width="72" height="52" rx="4" fill="var(--surface-container-high)" stroke="var(--tertiary)" />
+  1126→              <text x="590" y="40" text-anchor="middle" fill="var(--tertiary)" font-family="var(--font-label)" font-size="11">softmax</text>
+  1127→              <text x="590" y="55" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="10">P(x_{t+1})</text>
+  1128→            </svg>
+  1129→          </div>
+  1130→
+  1131→          <!-- Simulated Continuation Output -->
+  1132→          <div>
+  1133→            <span class="mono-label">Simulated Conditional Rollout</span>
+  1134→            <div class="token-stream" id="mrnn-rollout-box" style="margin-top: var(--space-xs);"></div>
+  1135→          </div>
+  1136→
+  1137→          <!-- Curvature & Convergence Trajectory -->
+  1138→          <div>
+  1139→            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xs);">
+  1140→              <span class="mono-label">Optimization Conditioning (160 HF Steps vs 1st-Order SGD)</span>
+  1141→              <span class="coord-label" id="opt-status-tag">μ = 0.1 · λ₀ = 10 · 150 CG iters</span>
+  1142→            </div>
+  1143→            <div class="chart-box-compact">
+  1144→              <canvas id="hf-chart"></canvas>
+  1145→            </div>
+  1146→          </div>
+  1147→        </div>
+  1148→
+  1149→        <!-- Right: Empirical BPC Benchmark Chart & Debagging Findings -->
+  1150→        <div class="panel" style="display: flex; flex-direction: column; gap: var(--space-md);">
+  1151→          <div>
+  1152→            <span class="mono-label">Empirical Character-Level Compression (Test BPC &mdash; Lower is Better)</span>
+  1153→            <h3 class="title" style="font-size: 1.35rem; margin-top: 4px;">MRNN Beats Sequence Memoizer Across All Three Corpora</h3>
+  1154→          </div>
+  1155→          <div class="chart-box">
+  1156→            <canvas id="bpc-chart"></canvas>
+  1157→          </div>
+  1158→
+  1159→          <div class="inspector-grid" style="margin-top: 0;">
+  1160→            <div class="inspector-cell">
+  1161→              <span class="mono-label">Iso-Parameter Ablation (ML)</span>
+  1162→              <div class="inspector-val" style="color: var(--primary);">1.56 vs 1.65 bpc</div>
+  1163→              <div class="muted-copy" style="font-size: 0.82rem; margin-top: 4px;">350u/350f MRNN outperforms 500u standard RNN with slightly fewer parameters.</div>
+  1164→            </div>
+  1165→            <div class="inspector-cell">
+  1166→              <span class="mono-label">Anna Karenina Debagging</span>
+  1167→              <div class="inspector-val" style="color: var(--data-3);">34% vs 27%</div>
+  1168→              <div class="muted-copy" style="font-size: 0.82rem; margin-top: 4px;">Correctly orders 7-word bags (5,040 permutations) using long character contexts.</div>
+  1169→            </div>
+  1170→          </div>
+  1171→
+  1172→          <div class="observation-well" style="font-size: 0.82rem; line-height: 1.55;">
+  1173→            <span class="coord-label">Why 2nd-Order HF Matters</span>
+  1174→            <p class="muted-copy" style="margin-top: 4px;">
+  1175→              In an MRNN, effective weight W<sub>ij</sub><sup>(c)</sup> = &Sigma;<sub>f</sub> W<sub>if</sub> W<sub>fj</sub> x<sub>c</sub> couples parameter pairs multiplicatively. If W<sub>if</sub> is small and W<sub>fj</sub> is large, gradients scale inversely—crippling SGD. HF’s Gauss-Newton curvature matrix preconditions across 2,400 curvature sequences and 48,000 gradient sequences (250 steps, predicting last 200) on 8 GPUs.
+  1176→            </p>
+  1177→          </div>
+  1178→        </div>
+  1179→      </div>
+  1180→
+  1181→      <!-- Parallel 4-Model Digital Twin Orchestration Loop -->
+  1182→      <div class="panel-low">
+  1183→        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-md); margin-bottom: var(--space-lg);">
+  1184→          <div>
+  1185→            <span class="coord-label">Parallel Frame Pipeline</span>
+  1186→            <h3 class="title" style="font-size: var(--headline-size); margin-top: 2px;">Four-Model Generative Architecture Running in Lockstep</h3>
+  1187→          </div>
+  1188→          <button type="button" class="btn btn-primary" onclick="triggerDeepCadSynthesis()">Generate Parametric Asset (Key 'G')</button>
+  1189→        </div>
+  1190→
+  1191→        <div class="card-grid">
+  1192→          <div class="card-wrapper">
+  1193→            <article class="panel model-card">
+  1194→              <div>
+  1195→                <span class="badge">VAE · Kingma &amp; Welling</span>
+  1196→                <h4 class="title" style="font-size: 1.25rem; margin-top: var(--space-sm);">Online State-Transition Learning</h4>
+  1197→                <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+  1198→                  Trains on live state transitions every frame via SGVB (M=100, L=1), separating deterministic parameters from auxiliary Gaussian noise so posterior inference requires no MCMC loop.
+  1199→                </p>
+  1200→              </div>
+  1201→              <div class="equation-well">z = &mu; + &sigma; &odot; &epsilon;, &epsilon; ~ N(0, I)</div>
+  1202→            </article>
+  1203→          </div>
+  1204→
+  1205→          <div class="card-wrapper">
+  1206→            <article class="panel model-card">
+  1207→              <div>
+  1208→                <span class="badge badge-coral">GAN · Goodfellow et al.</span>
+  1209→                <h4 class="title" style="font-size: 1.25rem; margin-top: var(--space-sm);">Sharp Distribution Fidelity</h4>
+  1210→                <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+  1211→                  Discriminator receives real observations against generator rollouts via k=1 alternating updates, avoiding Markov blurring (225 &plusmn; 2 MNIST Parzen LL) while guarding against Helvetica mode collapse.
+  1212→                </p>
+  1213→              </div>
+  1214→              <div class="equation-well">D*(x) = p_data / (p_data + p_g) &rarr; 1/2</div>
+  1215→            </article>
+  1216→          </div>
+  1217→
+  1218→          <div class="card-wrapper">
+  1219→            <article class="panel model-card">
+  1220→              <div>
+  1221→                <span class="badge badge-brass">MRNN · Sutskever et al.</span>
+  1222→                <h4 class="title" style="font-size: 1.25rem; margin-top: var(--space-sm);">Long-Horizon Behavior &amp; Sequences</h4>
+  1223→                <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+  1224→                  Generates deterministic-hidden, stochastic-output NPC and sensor behavior sequences across 500 unrolled layers, sustaining structural syntax and context brackets past 30 steps.
+  1225→                </p>
+  1226→              </div>
+  1227→              <div class="equation-well">h_t = tanh(W_hf f_t + W_hx x_t + b_h)</div>
+  1228→            </article>
+  1229→          </div>
+  1230→
+  1231→          <div class="card-wrapper">
+  1232→            <article class="panel model-card">
+  1233→              <div class="deepcad-split">
+  1234→                <div>
+  1235→                  <span class="badge badge-mint">DeepCAD · Wu et al. + Zoo B-Rep</span>
+  1236→                  <h4 class="title" style="font-size: 1.25rem; margin-top: var(--space-sm);">Parametric CAD Command Synthesis</h4>
+  1237→                  <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+  1238→                    Transformer AE (178,238 models, 99.50% ACC_cmd, 97.98% ACC_param) + Latent-GAN outputs 60-step quantized commands convertible to exact NURBS / B-Rep solids.
+  1239→                  </p>
+  1240→                </div>
+  1241→                <div class="observation-well" style="padding: var(--space-xs); text-align: center;">
+  1242→                  <svg id="deepcad-preview-svg" viewBox="0 0 120 100" width="120" height="100" aria-label="Generated DeepCAD parametric extrusion preview"></svg>
+  1243→                  <div class="mono-label" id="deepcad-op-label" style="font-size: 0.68rem;">Preset #1</div>
+  1244→                </div>
+  1245→              </div>
+  1246→              <div class="equation-well" id="deepcad-cmd-well">&lt;SOL&gt; L(2,0) A(2,2,&pi;,1) L(0,2) E(New,e1=1.0) &lt;EOS&gt;</div>
+  1247→            </article>
+  1248→          </div>
+  1249→        </div>
+  1250→      </div>
+  1251→    </section>
+  1252→
+  1253→    <!-- SECTION 3: PROSPECTS SYNTHESIS & DIGITAL TWIN ROADMAP -->
+  1254→    <section class="section-block" aria-labelledby="prospects-heading">
+  1255→      <div class="section-head">
+  1256→        <div>
+  1257→          <span class="coord-label">03 · Strategic Prospects &amp; Commercial Architecture</span>
+  1258→          <h2 class="title" id="prospects-heading">From Bird Street Massing to Industrial Corridors &amp; Municipal Water Grids</h2>
+  1259→        </div>
+  1260→        <span class="badge badge-mint">Gqeberha Physical Presence · CIPC 2026/259053/07</span>
+  1261→      </div>
+  1262→
+  1263→      <div class="corridor-grid">
+  1264→        <!-- Left: Interactive Gqeberha Industrial & Municipal Corridor Map -->
+  1265→        <div class="panel">
+  1266→          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+  1267→            <div>
+  1268→              <span class="mono-label">Eastern Cape Pilot Topology (Click Node to Inspect)</span>
+  1269→              <h3 class="title" style="font-size: 1.3rem; margin-top: 2px;">Gqeberha Industrial &amp; Municipal Corridor</h3>
+  1270→            </div>
+  1271→            <span class="coord-label">41.87% EC NRW</span>
+  1272→          </div>
+  1273→
+  1274→          <div class="corridor-svg-well">
+  1275→            <svg viewBox="0 0 640 330" width="100%" height="330" role="img" aria-label="Gqeberha Industrial and Municipal Corridor Topology">
+  1276→              <!-- Spine lines -->
+  1277→              <line x1="320" y1="68" x2="320" y2="152" stroke="var(--outline-strong, var(--outline))" stroke-width="2" stroke-dasharray="5 4" />
+  1278→              <line x1="120" y1="152" x2="520" y2="152" stroke="var(--outline)" stroke-width="1.5" />
+  1279→              <line x1="120" y1="152" x2="120" y2="180" stroke="var(--outline)" stroke-width="1.5" />
+  1280→              <line x1="320" y1="152" x2="320" y2="180" stroke="var(--outline)" stroke-width="1.5" />
+  1281→              <line x1="520" y1="152" x2="520" y2="180" stroke="var(--outline)" stroke-width="1.5" />
+  1282→              <line x1="120" y1="242" x2="120" y2="264" stroke="var(--tertiary)" stroke-width="1.5" />
+  1283→              <line x1="320" y1="242" x2="320" y2="264" stroke="var(--primary)" stroke-width="1.5" />
+  1284→
+  1285→              <!-- Node 1: Coega SEZ & Port Ngqura -->
+  1286→              <g class="corridor-node-btn" tabindex="0" role="button" aria-label="Inspect Coega SEZ and Port Ngqura" onclick="selectProspect('coega')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProspect('coega');}">
+  1287→                <rect id="node-rect-coega" x="155" y="14" width="330" height="58" rx="6" fill="var(--surface-container-high)" stroke="var(--primary)" stroke-width="2" />
+  1288→                <text x="320" y="36" text-anchor="middle" fill="var(--primary)" font-family="var(--font-label)" font-size="12" font-weight="600">COEGA SEZ &amp; PORT NGQURA</text>
+  1289→                <text x="320" y="55" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">BAIC/Foton US$226M (540k m²) · 16 Mt/yr Manganese · Stellantis</text>
+  1290→              </g>
+  1291→
+  1292→              <!-- Node 2: Struandale -->
+  1293→              <g class="corridor-node-btn" tabindex="0" role="button" aria-label="Inspect Struandale Automotive Hub" onclick="selectProspect('struandale')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProspect('struandale');}">
+  1294→                <rect id="node-rect-struandale" x="28" y="180" width="184" height="62" rx="6" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1.5" />
+  1295→                <text x="120" y="203" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">STRUANDALE HUB</text>
+  1296→                <text x="120" y="220" text-anchor="middle" fill="var(--tertiary)" font-family="var(--font-label)" font-size="10">Isuzu 31,200 u · VSL R750M</text>
+  1297→              </g>
+  1298→
+  1299→              <!-- Node 3: Aloes & Logistics -->
+  1300→              <g class="corridor-node-btn" tabindex="0" role="button" aria-label="Inspect Aloes and Greenbushes Logistics" onclick="selectProspect('logistics')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProspect('logistics');}">
+  1301→                <rect id="node-rect-logistics" x="228" y="180" width="184" height="62" rx="6" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1.5" />
+  1302→                <text x="320" y="203" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">ALOES &amp; GREENBUSHES</text>
+  1303→                <text x="320" y="220" text-anchor="middle" fill="var(--data-3)" font-family="var(--font-label)" font-size="10">KANU R25M · CCH R300M · Newlyn</text>
+  1304→              </g>
+  1305→
+  1306→              <!-- Node 4: Municipal & Academic -->
+  1307→              <g class="corridor-node-btn" tabindex="0" role="button" aria-label="Inspect NMBM Water and UCT/Wits Research" onclick="selectProspect('nmbm')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProspect('nmbm');}">
+  1308→                <rect id="node-rect-nmbm" x="428" y="180" width="184" height="62" rx="6" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1.5" />
+  1309→                <text x="520" y="203" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">NMBM &amp; MNQUMA WSIG</text>
+  1310→                <text x="520" y="220" text-anchor="middle" fill="var(--data-4)" font-family="var(--font-label)" font-size="10">R2.6bn Bulk · HBK 10km&rarr;500m</text>
+  1311→              </g>
+  1312→
+  1313→              <!-- Node 5: Central Bird St Anchor -->
+  1314→              <g class="corridor-node-btn" tabindex="0" role="button" aria-label="Inspect Central Gqeberha 14 Bird Street HQ" onclick="selectProspect('central')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectProspect('central');}">
+  1315→                <rect id="node-rect-central" x="155" y="264" width="330" height="52" rx="6" fill="var(--surface-container)" stroke="var(--tertiary)" stroke-width="1.5" />
+  1316→                <text x="320" y="286" text-anchor="middle" fill="var(--tertiary)" font-family="var(--font-label)" font-size="11" font-weight="600">CENTRAL GQEBERHA · 14 BIRD STREET HQ</text>
+  1317→                <text x="320" y="303" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">179,612 m³ Twin Anchor · UCT / Wits R&amp;D Bridge</text>
+  1318→              </g>
+  1319→            </svg>
+  1320→          </div>
+  1321→        </div>
+  1322→
+  1323→        <!-- Right: Selected Prospect Synthesis + Vertical Scorecard -->
+  1324→        <div class="inspector-stack">
+  1325→          <div class="panel">
+  1326→            <div style="display: flex; justify-content: space-between; align-items: start; gap: var(--space-sm);">
+  1327→              <div>
+  1328→                <span class="mono-label">Prospect Synthesis</span>
+  1329→                <h3 class="title" id="prosp-title" style="font-size: 1.4rem; margin-top: 4px;">Coega SEZ &amp; Port Ngqura</h3>
+  1330→              </div>
+  1331→              <span class="badge badge-brass" id="prosp-badge">Industrial Wedge · 5.5/6 Edges</span>
+  1332→            </div>
+  1333→            <p class="muted-copy" id="prosp-summary" style="margin-top: var(--space-sm); font-size: 0.92rem;">
+  1334→              South Africa’s premier automotive and deep-water logistics anchor (Port Ngqura 16 Mt/yr manganese, BAIC/Foton US$226M across 540,000 m²). Ideal for deterministic perimeter telemetry, cold-chain anomaly sequences, and B-BBEE-aligned local localisation.
+  1335→            </p>
+  1336→            <div class="observation-well" style="margin-top: var(--space-md); font-size: 0.82rem;">
+  1337→              <span class="coord-label">Digital Twin + Sequence Fit</span>
+  1338→              <p class="muted-copy" id="prosp-fit" style="margin-top: 4px;">
+  1339→                Pairs 2.5D facility massing and DeepCAD B-Rep equipment proxies with MRNN multi-shift anomaly sequences and WORM SHA-256 / ED25519 audit logs for insurers and DTIC/IDC localisation compliance.
+  1340→              </p>
+  1341→            </div>
+  1342→          </div>
+  1343→
+  1344→          <div class="panel-low">
+  1345→            <span class="mono-label">Complementary Vertical Edge Assessment</span>
+  1346→            <div class="subprecinct-list">
+  1347→              <div class="subprecinct-row">
+  1348→                <div class="subprecinct-meta">
+  1349→                  <span>Industrial Pilot (Automotive, Cold Chain, Logistics)</span>
+  1350→                  <span class="coord-label">5.5 / 6 Edges</span>
+  1351→                </div>
+  1352→                <div class="bar-track"><div class="bar-fill" style="width: 91.6%; background: var(--primary);"></div></div>
+  1353→              </div>
+  1354→              <div class="subprecinct-row">
+  1355→                <div class="subprecinct-meta">
+  1356→                  <span>Municipal Water (NMBM / Mnquma WSIG &amp; HBK Mk-II)</span>
+  1357→                  <span class="coord-label">4.5 / 6 Edges</span>
+  1358→                </div>
+  1359→                <div class="bar-track"><div class="bar-fill" style="width: 75%; background: var(--tertiary);"></div></div>
+  1360→              </div>
+  1361→            </div>
+  1362→            <p class="muted-copy" style="font-size: 0.82rem; margin-top: var(--space-md);">
+  1363→              The verticals are complementary, not redundant: the industrial pilot proves platform telemetry and clean-data margins; the municipal WSIG programme leverages phygital field access and statutory procurement edges while UCT (10% net-revenue royalty, Teboho Mofokeng warm thread) and Wits support EPANET &amp; MCMC calibration.
+  1364→            </p>
+  1365→          </div>
+  1366→        </div>
+  1367→      </div>
+  1368→
+  1369→      <!-- Three Doors Governance & ProofBridge Domain Selector -->
+  1370→      <div class="doors-grid">
+  1371→        <article class="panel">
+  1372→          <span class="badge">Door 1 · Legal Entity</span>
+  1373→          <h3 class="title" style="font-size: 1.3rem; margin-top: var(--space-sm);">Vaguely Vanity LLC (Pty) Ltd</h3>
+  1374→          <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+  1375→            Corporate liability containment, formal CIPC registration (2026/259053/07), SARS tax compliance (9106703292), and Capitec institutional banking rails.
+  1376→          </p>
+  1377→        </article>
+  1378→        <article class="panel">
+  1379→          <span class="badge badge-brass">Door 2 · Operational Mesh</span>
+  1380→          <h3 class="title" style="font-size: 1.3rem; margin-top: var(--space-sm);">Venture Vision Ubuntu</h3>
+  1381→          <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+  1382→            Edge telemetry bus (SafeGrid, Fluid Studio), Hydro-Bayesian water hubs, Ubuntu Pools (Stitch EFT &amp; 3-of-5 HSM SafeKrypte), and WORM chain head E965B01D.
+  1383→          </p>
+  1384→        </article>
+  1385→        <article class="panel">
+  1386→          <span class="badge badge-mint">Door 3 · Archival Voice</span>
+  1387→          <h3 class="title" style="font-size: 1.3rem; margin-top: var(--space-sm);">Vaguely Magazine</h3>
+  1388→          <p class="muted-copy" style="font-size: 0.88rem; margin-top: var(--space-xs);">
+  1389→            Citable origin dossiers and IEEE-style archival documentation anchored by the Canonical October Issue (October 31, 2026 · 76-page Pilot Issue).
+  1390→          </p>
+  1391→        </article>
+  1392→      </div>
+  1393→
+  1394→      <!-- ProofBridge CircuitBreaker Interactive Domain Gamma Bar -->
+  1395→      <div class="panel">
+  1396→        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-md);">
+  1397→          <div>
+  1398→            <span class="mono-label">ProofBridge Liner &amp; CircuitBreaker.sol (Polygon Amoy · Chain ID 80002)</span>
+  1399→            <h3 class="title" style="font-size: 1.3rem; margin-top: 2px;">Bayesian Safety Kernel &theta; ~ Beta(&alpha;, &beta;) Enforcement</h3>
+  1400→          </div>
+  1401→          <div class="control-group" role="group" aria-label="Domain gamma profile selector">
+  1402→            <button type="button" id="gamma-btn-health" class="btn btn-compact btn-active" onclick="setGammaDomain('health')">Healthcare (&gamma;=1.5)</button>
+  1403→            <button type="button" id="gamma-btn-transport" class="btn btn-compact" onclick="setGammaDomain('transport')">Transport (&gamma;=1.2)</button>
+  1404→            <button type="button" id="gamma-btn-financial" class="btn btn-compact" onclick="setGammaDomain('financial')">Financial (&gamma;=1.0)</button>
+  1405→            <button type="button" id="gamma-btn-micro" class="btn btn-compact" onclick="setGammaDomain('micro')">Micro-finance (&gamma;=0.8)</button>
+  1406→          </div>
+  1407→        </div>
+  1408→        <div class="observation-well" style="margin-top: var(--space-md); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-md); align-items: center;">
+  1409→          <div id="gamma-stance-text" style="flex: 1; min-width: 260px; font-size: 0.88rem; color: var(--on-surface);">
+  1410→            Strictest enforcement stance (&gamma; = 1.5): zero-tolerance for unverified variance across SAHPRA-gated biometric and clinical digital twin feeds.
+  1411→          </div>
+  1412→          <div class="control-group">
+  1413→            <span class="badge">&lt; 0.8 ms latency</span>
+  1414→            <span class="badge badge-brass">500 TPS</span>
+  1415→            <span class="badge badge-mint">O(1) &lt; 50k gas</span>
+  1416→          </div>
+  1417→        </div>
+  1418→      </div>
+  1419→
+  1420→      <!-- Phased Digital Twin Roadmap -->
+  1421→      <div>
+  1422→        <span class="mono-label">Synthesized Execution Trajectory (2026 &rarr; Planetary Scale)</span>
+  1423→        <div class="roadmap-grid" style="margin-top: var(--space-sm);">
+  1424→          <article class="panel-low">
+  1425→            <span class="coord-label">Phase I · Baseline Anchor</span>
+  1426→            <h4 class="title" style="font-size: 1.15rem; margin-top: var(--space-xs);">Central PE 2.5D Twin</h4>
+  1427→            <p class="muted-copy" style="font-size: 0.84rem; margin-top: var(--space-xs);">
+  1428→              126 OpenFreeMap footprints, 179,612 m³ enclosed volume, and WORM E965B01D provenance anchored at 14 Bird Street.
+  1429→            </p>
+  1430→          </article>
+  1431→          <article class="panel-low">
+  1432→            <span class="coord-label">Phase II · Sequence &amp; Safety</span>
+  1433→            <h4 class="title" style="font-size: 1.15rem; margin-top: var(--space-xs);">Parallel Neural Runtime</h4>
+  1434→            <p class="muted-copy" style="font-size: 0.84rem; margin-top: var(--space-xs);">
+  1435→              Lockstep VAE/GAN/MRNN/DeepCAD loop + HBK Mk-II particle filter (10 km &rarr; &le; 500 m) gated by CircuitBreaker.sol.
+  1436→            </p>
+  1437→          </article>
+  1438→          <article class="panel-low">
+  1439→            <span class="coord-label">Phase III · Corridor Pilots</span>
+  1440→            <h4 class="title" style="font-size: 1.15rem; margin-top: var(--space-xs);">Coega &amp; NMBM WSIG</h4>
+  1441→            <p class="muted-copy" style="font-size: 0.84rem; margin-top: var(--space-xs);">
+  1442→              Industrial telemetry across Struandale/Coega (Newlyn Phase 1 Dec 2026) and NMBM/Mnquma 2026/27 WSIG water networks.
+  1443→            </p>
+  1444→          </article>
+  1445→          <article class="panel-low">
+  1446→            <span class="coord-label">Phase IV · Planetary Mesh</span>
+  1447→            <h4 class="title" style="font-size: 1.15rem; margin-top: var(--space-xs);">Kasi &amp; 31-City Federation</h4>
+  1448→            <p class="muted-copy" style="font-size: 0.84rem; margin-top: var(--space-xs);">
+  1449→              Extend to SA Top 5 Kasi zones (Soweto, Khayelitsha, Umlazi, Tembisa, Mdantsane) and the 31-city global baseline (Johannesburg, Tokyo, New York).
+  1450→            </p>
+  1451→          </article>
+  1452→        </div>
+  1453→      </div>
+  1454→    </section>
+  1455→
+  1456→    <!-- SOURCES FOOTER -->
+  1457→    <footer style="border-top: var(--hairline); padding-top: var(--space-lg); padding-bottom: var(--space-xl);">
+  1458→      <span class="mono-label">Source Provenance &amp; Grounding</span>
+  1459→      <p class="muted-copy" style="font-size: 0.82rem; margin-top: var(--space-xs);">
+  1460→        Synthesized from Central Port Elizabeth Urban Massing Report (Donkin Corridor &amp; NMU Bird Street Campus, OpenFreeMap EPSG:4326), Planetary Digital Twin 31-City &amp; SA Top 5 Kasi telemetry notes, VVU Unified Console v3.1 &amp; Comprehensive Briefing Document, Sutskever, Martens &amp; Hinton (ICML 2011) on Multiplicative RNNs &amp; Hessian-Free Optimization, Kingma &amp; Welling (2014) on Auto-Encoding Variational Bayes, Goodfellow et al. (2014) on Generative Adversarial Nets, Wu, Xiao &amp; Zheng (2021) on DeepCAD, and Zoo B-Rep/NURBS engine documentation.
+  1461→      </p>
+  1462→    </footer>
+  1463→
+  1464→  </main>
+  1465→
+  1466→  <script>
+  1467→    // Token reader helper -- single source of truth from :root
+  1468→    function cssToken(name) {
+  1469→      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  1470→    }
+  1471→
+  1472→    // Grounded dataset: Central PE 12 structures (exact values from Central PE Urban Massing Report)
+  1473→    const PE_STRUCTURES = [
+  1474→      {
+  1475→        id: 'lighthouse',
+  1476→        name: `Donkin Reserve Lighthouse`,
+  1477→        category: `Heritage`,
+  1478→        footprint: 185,
+  1479→        height: 22.0,
+  1480→        volume: 4070,
+  1481→        density: 22.0,
+  1482→        x: 6.8,
+  1483→        z: -5.2,
+  1484→        w: 1.5,
+  1485→        d: 1.5,
+  1486→        note: `Peak vertical landmark in the Donkin Heritage Corridor, yielding the highest volumetric density ratio across the precinct at 22.0 m³/m².`
+  1487→      },
+  1488→      {
+  1489→        id: 'church',
+  1490→        name: `Holy Trinity Anglican Church`,
+  1491→        category: `Heritage`,
+  1492→        footprint: 580,
+  1493→        height: 16.5,
+  1494→        volume: 9570,
+  1495→        density: 16.5,
+  1496→        x: 2.2,
+  1497→        z: -4.4,
+  1498→        w: 2.8,
+  1499→        d: 2.3,
+  1500→        note: `Historic stone church with a 16.5 m spire anchoring the central Donkin Heritage spine.`
+  1501→      },
+  1502→      {
+  1503→        id: 'annex-b',
+  1504→        name: `Bird St Housing Annex B`,
+  1505→        category: `Commercial`,
+  1506→        footprint: 1280,
+  1507→        height: 13.5,
+  1508→        volume: 17280,
+  1509→        density: 13.5,
+  1510→        x: -3.2,
+  1511→        z: -2.0,
+  1512→        w: 4.0,
+  1513→        d: 3.4,
+  1514→        note: `High-density commercial student housing block along Bird Street; together with Annex A accounts for 32,230 m³.`
+  1515→      },
+  1516→      {
+  1517→        id: 'annex-a',
+  1518→        name: `Bird St Housing Annex A`,
+  1519→        category: `Commercial`,
+  1520→        footprint: 1150,
+  1521→        height: 13.0,
+  1522→        volume: 14950,
+  1523→        density: 13.0,
+  1524→        x: -7.6,
+  1525→        z: -2.2,
+  1526→        w: 3.7,
+  1527→        d: 3.3,
+  1528→        note: `Primary Bird Street commercial student housing tower adjacent to Annex B.`
+  1529→      },
+  1530→      {
+  1531→        id: 'pyramid',
+  1532→        name: `Donkin Stone Pyramid`,
+  1533→        category: `Heritage`,
+  1534→        footprint: 120,
+  1535→        height: 10.0,
+  1536→        volume: 1200,
+  1537→        density: 10.0,
+  1538→        x: 8.6,
+  1539→        z: -3.0,
+  1540→        w: 1.4,
+  1541→        d: 1.4,
+  1542→        note: `Monumental stone pyramid beside the Donkin Reserve Lighthouse, 10.0 m effective elevation.`
+  1543→      },
+  1544→      {
+  1545→        id: 'nmu-arts',
+  1546→        name: `NMU Main Visual Arts`,
+  1547→        category: `NMU Campus`,
+  1548→        footprint: 965,
+  1549→        height: 9.6,
+  1550→        volume: 9264,
+  1551→        density: 9.6,
+  1552→        x: -6.2,
+  1553→        z: 3.2,
+  1554→        w: 3.5,
+  1555→        d: 3.0,
+  1556→        note: `Anchor academic facility of the NMU Bird Street Campus (3 storeys, 9,264 m³ out of 22,672 m³ campus total).`
+  1557→      },
+  1558→      {
+  1559→        id: 'nmu-gallery',
+  1560→        name: `NMU Art Gallery & Hall`,
+  1561→        category: `NMU Campus`,
+  1562→        footprint: 620,
+  1563→        height: 8.0,
+  1564→        volume: 4960,
+  1565→        density: 8.0,
+  1566→        x: -2.0,
+  1567→        z: 3.4,
+  1568→        w: 2.8,
+  1569→        d: 2.4,
+  1570→        note: `Exhibition hall and curatorial gallery forming the public cultural edge of the Bird Street Campus.`
+  1571→      },
+  1572→      {
+  1573→        id: 'nmu-music',
+  1574→        name: `NMU Music School`,
+  1575→        category: `NMU Campus`,
+  1576→        footprint: 740,
+  1577→        height: 7.2,
+  1578→        volume: 5328,
+  1579→        density: 7.2,
+  1580→        x: -4.2,
+  1581→        z: 6.6,
+  1582→        w: 3.1,
+  1583→        d: 2.6,
+  1584→        note: `Conservatoire and Music School facility contributing 5,328 m³ to the campus precinct.`
+  1585→      },
+  1586→      {
+  1587→        id: 'belmont',
+  1588→        name: `Belmont Terrace Rows`,
+  1589→        category: `Residential`,
+  1590→        footprint: 1610,
+  1591→        height: 7.0,
+  1592→        volume: 11270,
+  1593→        density: 7.0,
+  1594→        x: 2.6,
+  1595→        z: 1.8,
+  1596→        w: 4.5,
+  1597→        d: 3.6,
+  1598→        note: `Victorian terrace rows bridging the Donkin Heritage Corridor and Bird Street campus fabric.`
+  1599→      },
+  1600→      {
+  1601→        id: 'mixed-use',
+  1602→        name: `Central Mixed-Use Blocks`,
+  1603→        category: `Residential`,
+  1604→        footprint: 14200,
+  1605→        height: 6.8,
+  1606→        volume: 96560,
+  1607→        density: 6.8,
+  1608→        x: 3.8,
+  1609→        z: 6.2,
+  1610→        w: 8.2,
+  1611→        d: 4.8,
+  1612→        note: `Broad residential and mixed-use urban fabric accounting for 63.8% of total footprint area and 96,560 m³ of volume.`
+  1613→      },
+  1614→      {
+  1615→        id: 'nmu-ict',
+  1616→        name: `NMU Student ICT Center`,
+  1617→        category: `NMU Campus`,
+  1618→        footprint: 480,
+  1619→        height: 6.5,
+  1620→        volume: 3120,
+  1621→        density: 6.5,
+  1622→        x: -8.2,
+  1623→        z: 6.2,
+  1624→        w: 2.4,
+  1625→        d: 2.2,
+  1626→        note: `24-hour Student ICT Center providing continuous compute and study access on the Bird Street Campus.`
+  1627→      },
+  1628→      {
+  1629→        id: 'castle-hill',
+  1630→        name: `7 Castle Hill Museum`,
+  1631→        category: `Heritage`,
+  1632→        footprint: 340,
+  1633→        height: 6.0,
+  1634→        volume: 2040,
+  1635→        density: 6.0,
+  1636→        x: 7.8,
+  1637→        z: 1.4,
+  1638→        w: 2.2,
+  1639→        d: 1.9,
+  1640→        note: `Historic settler cottage museum anchoring the eastern edge of the Donkin Heritage Corridor.`
+  1641→      }
+  1642→    ];
+  1643→
+  1644→    const SCALE_HORIZONS = {
+  1645→      precinct: {
+  1646→        coord: `CENTROID -33.9652, 25.6172 · BBOX 25.610°E–25.625°E`,
+  1647→        summary: `126 vector footprints · 2.23 ha · 179,612 m³ enclosed volume · 1.60 m³/m² density`
+  1648→      },
+  1649→      corridor: {
+  1650→        coord: `GQEBERHA INDUSTRIAL CORRIDOR · COEGA → STRUANDALE → GREENBUSHES`,
+  1651→        summary: `Coega SEZ (540k m² BAIC) · Port Ngqura 16 Mt/yr · Isuzu 31,200 u · Newlyn 150,000 m²`
+  1652→      },
+  1653→      kasi: {
+  1654→        coord: `SA TOP 5 KASI BENCHMARK LAYER`,
+  1655→        summary: `Soweto · Khayelitsha · Umlazi · Tembisa · Mdantsane (building counts, density/km², terrain)`
+  1656→      },
+  1657→      planetary: {
+  1658→        coord: `PLANETARY DIGITAL TWIN · 31 CITIES ACROSS 6 CONTINENTS`,
+  1659→        summary: `Johannesburg (169 bldgs, 143.6 m max) · Tokyo (169 bldgs, 217.2k m²) · New York (40.7128, -74.0060)`
+  1660→      }
+  1661→    };
+  1662→
+  1663→    const MRNN_SCENARIOS = {
+  1664→      citation: {
+  1665→        inputToken: `"(ABC et al"`,
+  1666→        prefix: `(ABC et al`,
+  1667→        mrnnHf: [`, 2003),`, ` ?13?,`, ` and for a supervised`, ` (ABC et al., 2002),`, ` based on Lebanon & Haussler, 1995b)`],
+  1668→        mrnnSgd: [`, 2003`, ` ...`, ` [vanishing gradient stalls bracket closure]`],
+  1669→        rnnHf: [`. (2003b)`, ` or Penalization`, ` [drops opening parenthesis]`],
+  1670→        rnnSgd: [`.`, ` the`, ` model`, ` [collapses to unconditioned unigrams]`],
+  1671→        note: `With MRNN multiplicative factors, opening "(" shifts the effective transition matrix so the closing ")" balances 30+ characters later—even for unseen author "ABC".`
+  1672→      },
+  1673→      wiki: {
+  1674→        inputToken: `"Germany,"`,
+  1675→        prefix: `England, Spain, France, Germany,`,
+  1676→        mrnnHf: [` and Massachusetts.`, ` — or`, ` Westchester, Springfield,`, ` New Orleans and Uganda`],
+  1677→        mrnnSgd: [` and`, ` the`, ` United`, ` [slow topic drift]`],
+  1678→        rnnHf: [` is`, ` a`, ` country`, ` in Europe`],
+  1679→        rnnSgd: [` of`, ` the`, ` in`, ` [forgets list comma structure]`],
+  1680→        note: `Conjunctive gating binds the list-item representation in h_{t-1} with the comma delimiter x_t to sustain geographic list grammar.`
+  1681→      },
+  1682→      cad: {
+  1683→        inputToken: `"A3(2,2,pi,1)"`,
+  1684→        prefix: `<SOL> L2(2,0) A3(2,2,π,1) L4(0,2)`,
+  1685→        mrnnHf: [` L5(0,0)`, ` R7(2,1,0.5)`, ` E8(0,0,1,New,1.0)`, ` <EOS>`],
+  1686→        mrnnSgd: [` L5(0,1)`, ` [unclosed loop topology]`],
+  1687→        rnnHf: [` E8(Join)`, ` [skips closing segment L5]`],
+  1688→        rnnSgd: [` <EOS>`, ` [invalid B-Rep boundary]`],
+  1689→        note: `In quantized CAD command sequences (256 levels), multiplicative gating preserves loop closure invariants between curve end-points and extrusion predicates.`
+  1690→      },
+  1691→      hydro: {
+  1692→        inputToken: `"F-spike(t)"`,
+  1693→        prefix: `Zone-4 P-drop(−0.4 bar) → F-spike(+1.8 L/s)`,
+  1694→        mrnnHf: [` → Acoustic(412 Hz)`, ` → HBK Posterior ≤ 500 m`, ` → WORM E965B01D`],
+  1695→        mrnnSgd: [` → Noise`, ` [oscillating gradient across time lag]`],
+  1696→        rnnHf: [` → Pressure Nominal`, ` [misses 50-step acoustic lag]`],
+  1697→        rnnSgd: [` → SENSOR_IDLE`, ` [underfits long-range burst signature]`],
+  1698→        note: `Over 250-step telemetry windows (predicting last 200 after 50-step context), MRNN + HF links multi-modal P/F/A observations into a localized ≤ 500 m leak posterior.`
+  1699→      }
+  1700→    };
+  1701→
+  1702→    const DEEPCAD_PRESETS = [
+  1703→      {
+  1704→        label: `Bracket Plate #1`,
+  1705→        cmds: `<SOL> L(2,0) A(2,2,π,1) L(0,2) L(0,0) <SOL> R(1,1,0.4) E(New, e1=1.0, One-sided) <EOS>`,
+  1706→        svg: `<rect x="20" y="20" width="76" height="60" rx="8" fill="none" stroke="var(--primary)" stroke-width="2.5"/><circle cx="58" cy="50" r="14" fill="var(--sky-tint)" stroke="var(--tertiary)" stroke-width="2"/><path d="M 96 28 L 106 20 L 106 72 L 96 80" fill="none" stroke="var(--data-3)" stroke-width="1.5"/>`
+  1707→      },
+  1708→      {
+  1709→        label: `Flange Collar #2`,
+  1710→        cmds: `<SOL> R(0,0,1.125) E(New, e1=0.6) <SOL> R(0,0,0.55) E(Cut, e1=0.6) <SOL> R(0,0,0.8) E(Join, e1=1.4) <EOS>`,
+  1711→        svg: `<circle cx="60" cy="50" r="34" fill="var(--brass-tint)" stroke="var(--primary)" stroke-width="2.5"/><circle cx="60" cy="50" r="22" fill="none" stroke="var(--data-3)" stroke-width="1.8" stroke-dasharray="4 3"/><circle cx="60" cy="50" r="12" fill="var(--background)" stroke="var(--tertiary)" stroke-width="2"/>`
+  1712→      },
+  1713→      {
+  1714→        label: `Sensor Housing #3`,
+  1715→        cmds: `<SOL> L(3,0) L(3,2) L(0,2) L(0,0) E(Symmetric, e1=0.8) <SOL> R(1.5,1,0.35) E(Cut, Two-sided) <EOS>`,
+  1716→        svg: `<polygon points="24,32 82,22 98,66 36,78" fill="var(--sky-tint)" stroke="var(--tertiary)" stroke-width="2.2"/><circle cx="61" cy="50" r="10" fill="var(--background)" stroke="var(--primary)" stroke-width="2"/><line x1="24" y1="32" x2="24" y2="44" stroke="var(--data-3)" stroke-width="1.5"/><line x1="98" y1="66" x2="98" y2="78" stroke="var(--data-3)" stroke-width="1.5"/>`
+  1717→      }
+  1718→    ];
+  1719→
+  1720→    const PROSPECTS_DATA = {
+  1721→      coega: {
+  1722→        title: `Coega SEZ & Port Ngqura`,
+  1723→        badge: `Industrial Wedge · 5.5/6 Edges`,
+  1724→        summary: `South Africa’s premier automotive and deep-water logistics anchor: Port Ngqura (16 Mt/yr manganese), BAIC/Foton (US$226M across 540,000 m²), and Stellantis (under Jul 2026 reassessment).`,
+  1725→        fit: `Pairs 2.5D facility massing and DeepCAD B-Rep equipment proxies with MRNN shift-anomaly sequences and WORM SHA-256 / ED25519 audit logs for insurers and DTIC/IDC localisation compliance.`
+  1726→      },
+  1727→      struandale: {
+  1728→        title: `Struandale Automotive Hub`,
+  1729→        badge: `Manufacturing Anchor · B-BBEE Aligned`,
+  1730→        summary: `Home to Isuzu Motors South Africa (31,200-unit capacity) and adjacent VSL (R750M investment), demanding deterministic plant telemetry, energy/water sub-metering, and private security integration.`,
+  1731→        fit: `SafeGrid edge CCTV relay + Fluid Studio DSP stream directly into the VVU StateVector bus with SENSOR_ABSENT fail-closed guarantees.`
+  1732→      },
+  1733→      logistics: {
+  1734→        title: `Aloes & Greenbushes Logistics`,
+  1735→        badge: `Cold Chain & Logistics · Dec 2026 Phase 1`,
+  1736→        summary: `Encompasses KANU (R25M, Aloes), CCH Cold Chain (R300M, Greenbushes), SEW-EURODRIVE (2,400 m² multi-sector), and Newlyn Logistics Park (150,000 m², Phase 1 Dec 2026).`,
+  1737→        fit: `Cold-chain thermal excursion detection uses MRNN multi-horizon sequences and ProofBridge CircuitBreaker.sol receipts to eliminate manual audit tax.`
+  1738→      },
+  1739→      nmbm: {
+  1740→        title: `Nelson Mandela Bay & Mnquma WSIG`,
+  1741→        badge: `Municipal Water · 4.5/6 Edges`,
+  1742→        summary: `Priority #1 municipal outreach in Eastern Cape (41.87% NRW), anchored by NMBM’s existing SCADA and R2.6bn regional bulk water scheme context plus Mnquma / Buffalo City 2026/27 WSIG projects.`,
+  1743→        fit: `Hydro-Bayesian Kernel (HBK Mk-II) fuses O(P,F,A,T,H) multi-modal sensors to shrink leak search radius from 10 km to ≤ 500 m (FPR ≤ 5%), backed by UCT EPANET calibration.`
+  1744→      },
+  1745→      central: {
+  1746→        title: `Central Gqeberha · 14 Bird Street HQ`,
+  1747→        badge: `Sovereign Twin Origin · WORM E965B01D`,
+  1748→        summary: `Physical anchor at 14 Bird Street, Central, Gqeberha, linking the 179,612 m³ Donkin/NMU spatial twin with UCT (10% net-revenue royalty, Teboho Mofokeng warm thread) and Wits Bayesian MCMC research.`,
+  1749→        fit: `Serves as the live reference observatory validating all four parallel generative loops before corridor and municipal rollout.`
+  1750→      }
+  1751→    };
+  1752→
+  1753→    const GAMMA_PROFILES = {
+  1754→      health: `Strictest enforcement stance (γ = 1.5): zero-tolerance for unverified variance across SAHPRA-gated biometric and clinical digital twin feeds.`,
+  1755→      transport: `High safety margin requirement (γ = 1.2): enforces tight posterior confidence bounds on automotive assembly, fleet routing, and Port Ngqura logistics.`,
+  1756→      financial: `Standard balanced risk profile (γ = 1.0): calibrated for institutional asset handling, Ubuntu Pools stokvel settlements via Stitch EFT, and insurer verification.`,
+  1757→      micro: `Lenient inclusion profile (γ = 0.8): lowers friction threshold to maximize financial inclusion in community ROSCA/stokvel cohorts while preserving ED25519 audit receipts.`
+  1758→    };
+  1759→
+  1760→    // Mutable application state (in-memory)
+  1761→    let state = {
+  1762→      scale: 'precinct',
+  1763→      twinMode: 'massing',
+  1764→      categoryFilter: 'All',
+  1765→      selectedId: 'lighthouse',
+  1766→      exaggeration: 1.5,
+  1767→      autoOrbit: true,
+  1768→      sensorAbsent: false,
+  1769→      sortKey: 'density',
+  1770→      sortDir: 'desc',
+  1771→      archMode: 'mrnn',
+  1772→      optMode: 'hf',
+  1773→      deepCadIdx: 0,
+  1774→      orbitYaw: 0.68,
+  1775→      orbitPitch: 0.56,
+  1776→      orbitDist: 28
+  1777→    };
+  1778→
+  1779→    // Three.js / Canvas Fallback State
+  1780→    let threeCtx = {
+  1781→      active: false,
+  1782→      scene: null,
+  1783→      camera: null,
+  1784→      renderer: null,
+  1785→      meshes: [],
+  1786→      group: null,
+  1787→      fallbackCanvas: null,
+  1788→      animId: null
+  1789→    };
+  1790→    let bpcChart = null;
+  1791→    let hfChart = null;
+  1792→
+  1793→    function categoryColorVar(category) {
+  1794→      if (category === 'Heritage') return '--data-1';
+  1795→      if (category === 'NMU Campus') return '--data-2';
+  1796→      if (category === 'Commercial') return '--data-4';
+  1797→      return '--data-3';
+  1798→    }
+  1799→
+  1800→    function categoryBadgeClass(category) {
+  1801→      if (category === 'Heritage') return 'badge badge-brass';
+  1802→      if (category === 'NMU Campus') return 'badge';
+  1803→      if (category === 'Commercial') return 'badge badge-coral';
+  1804→      return 'badge badge-mint';
+  1805→    }
+  1806→
+  1807→    // Scale Horizon Switcher
+  1808→    function setScaleHorizon(horizon) {
+  1809→      state.scale = horizon;
+  1810→      const keys = ['precinct', 'corridor', 'kasi', 'planetary'];
+  1811→      keys.forEach((k) => {
+  1812→        const btn = document.getElementById(`scale-btn-${k}`);
+  1813→        if (btn) {
+  1814→          btn.classList.toggle('btn-active', k === horizon);
+  1815→        }
+  1816→      });
+  1817→      const info = SCALE_HORIZONS[horizon];
+  1818→      const coordEl = document.getElementById('scale-coord-readout');
+  1819→      const sumEl = document.getElementById('scale-summary-readout');
+  1820→      if (coordEl && info) coordEl.textContent = info.coord;
+  1821→      if (sumEl && info) sumEl.textContent = info.summary;
+  1822→    }
+  1823→
+  1824→    // Category Filter
+  1825→    function setCategoryFilter(cat) {
+  1826→      state.categoryFilter = cat;
+  1827→      const cats = ['All', 'Heritage', 'NMU Campus', 'Commercial', 'Residential'];
+  1828→      cats.forEach((c) => {
+  1829→        const btn = document.getElementById(`cat-btn-${c}`);
+  1830→        if (btn) {
+  1831→          btn.classList.toggle('btn-active', c === cat);
+  1832→        }
+  1833→      });
+  1834→      renderMassingTable();
+  1835→      rebuild3DGeometry();
+  1836→    }
+  1837→
+  1838→    // Twin Mode
+  1839→    function setTwinMode(mode) {
+  1840→      state.twinMode = mode;
+  1841→      const mBtn = document.getElementById('mode-btn-massing');
+  1842→      const dBtn = document.getElementById('mode-btn-matrix');
+  1843→      if (mBtn) mBtn.classList.toggle('btn-active', mode === 'massing');
+  1844→      if (dBtn) dBtn.classList.toggle('btn-active', mode === 'matrix');
+  1845→      const hud = document.getElementById('hud-mode-label');
+  1846→      if (hud) {
+  1847→        hud.textContent = mode === 'massing'
+  1848→          ? `MODE: 2.5D GEO EXTRUSION · EPSG:4326`
+  1849→          : `MODE: VOLUMETRIC DENSITY MATRIX (m³/m²)`;
+  1850→      }
+  1851→      rebuild3DGeometry();
+  1852→    }
+  1853→
+  1854→    // Camera Presets
+  1855→    function setCameraPreset(preset) {
+  1856→      if (preset === 'iso') {
+  1857→        state.orbitYaw = 0.68;
+  1858→        state.orbitPitch = 0.56;
+  1859→        state.orbitDist = 28;
+  1860→      } else if (preset === 'top') {
+  1861→        state.orbitYaw = 0.0;
+  1862→        state.orbitPitch = 1.38;
+  1863→        state.orbitDist = 30;
+  1864→      } else if (preset === 'spire') {
+  1865→        state.orbitYaw = 0.32;
+  1866→        state.orbitPitch = 0.36;
+  1867→        state.orbitDist = 18;
+  1868→        selectStructure('lighthouse');
+  1869→      }
+  1870→      state.autoOrbit = false;
+  1871→      const orbBtn = document.getElementById('orbit-toggle-btn');
+  1872→      if (orbBtn) {
+  1873→        orbBtn.textContent = `Auto-Orbit: Off`;
+  1874→        orbBtn.classList.remove('btn-sky-active');
+  1875→      }
+  1876→    }
+  1877→
+  1878→    function toggleAutoOrbit() {
+  1879→      state.autoOrbit = !state.autoOrbit;
+  1880→      const orbBtn = document.getElementById('orbit-toggle-btn');
+  1881→      if (orbBtn) {
+  1882→        orbBtn.textContent = state.autoOrbit ? `Auto-Orbit: On` : `Auto-Orbit: Off`;
+  1883→        orbBtn.classList.toggle('btn-sky-active', state.autoOrbit);
+  1884→      }
+  1885→    }
+  1886→
+  1887→    function nudgeOrbit(dYaw, dPitch) {
+  1888→      state.orbitYaw += dYaw;
+  1889→      state.orbitPitch = Math.max(0.2, Math.min(1.45, state.orbitPitch + dPitch));
+  1890→    }
+  1891→
+  1892→    function nudgeZoom(dDist) {
+  1893→      state.orbitDist = Math.max(12, Math.min(46, state.orbitDist + dDist));
+  1894→    }
+  1895→
+  1896→    function toggleSensorAbsent() {
+  1897→      state.sensorAbsent = !state.sensorAbsent;
+  1898→      const well = document.getElementById('viewport-well');
+  1899→      const overlay = document.getElementById('sensor-absent-overlay');
+  1900→      const btn = document.getElementById('sensor-toggle-btn');
+  1901→      if (well) well.classList.toggle('is-absent', state.sensorAbsent);
+  1902→      if (overlay) overlay.classList.toggle('active', state.sensorAbsent);
+  1903→      if (btn) {
+  1904→        btn.classList.toggle('btn-danger', state.sensorAbsent);
+  1905→        btn.textContent = state.sensorAbsent ? `Restore Telemetry` : `Simulate Sensor Drop`;
+  1906→      }
+  1907→    }
+  1908→
+  1909→    // Dual-input exaggeration sync (dedicated handlers)
+  1910→    function handleExaggerationSlider(val) {
+  1911→      const num = parseFloat(val);
+  1912→      if (isNaN(num)) return;
+  1913→      state.exaggeration = num;
+  1914→      const numInput = document.getElementById('exag-number');
+  1915→      const readout = document.getElementById('exag-readout');
+  1916→      if (numInput) numInput.value = num.toFixed(1);
+  1917→      if (readout) readout.textContent = `${num.toFixed(1)}×`;
+  1918→      rebuild3DGeometry();
+  1919→    }
+  1920→
+  1921→    function handleExaggerationNumber(val) {
+  1922→      let num = parseFloat(val);
+  1923→      if (isNaN(num)) return;
+  1924→      num = Math.max(1.0, Math.min(3.0, num));
+  1925→      state.exaggeration = num;
+  1926→      const slider = document.getElementById('exag-slider');
+  1927→      const readout = document.getElementById('exag-readout');
+  1928→      if (slider) slider.value = num.toFixed(1);
+  1929→      if (readout) readout.textContent = `${num.toFixed(1)}×`;
+  1930→      rebuild3DGeometry();
+  1931→    }
+  1932→
+  1933→    // Structure selection & Inspector
+  1934→    function selectStructure(id) {
+  1935→      state.selectedId = id;
+  1936→      const item = PE_STRUCTURES.find((s) => s.id === id);
+  1937→      if (!item) return;
+  1938→
+  1939→      const nameEl = document.getElementById('insp-name');
+  1940→      const catEl = document.getElementById('insp-category');
+  1941→      const noteEl = document.getElementById('insp-note');
+  1942→      const fpEl = document.getElementById('insp-footprint');
+  1943→      const hEl = document.getElementById('insp-height');
+  1944→      const vEl = document.getElementById('insp-volume');
+  1945→      const dEl = document.getElementById('insp-density');
+  1946→
+  1947→      if (nameEl) nameEl.textContent = item.name;
+  1948→      if (catEl) {
+  1949→        catEl.textContent = item.category;
+  1950→        catEl.className = categoryBadgeClass(item.category);
+  1951→      }
+  1952→      if (noteEl) noteEl.textContent = item.note;
+  1953→      if (fpEl) fpEl.textContent = `${item.footprint.toLocaleString()} m²`;
+  1954→      if (hEl) hEl.textContent = `${item.height.toFixed(1)} m`;
+  1955→      if (vEl) vEl.textContent = `${item.volume.toLocaleString()} m³`;
+  1956→      if (dEl) dEl.textContent = `${item.density.toFixed(1)} m³/m²`;
+  1957→
+  1958→      renderMassingTable();
+  1959→      updateSelectedHighlight3D();
+  1960→    }
+  1961→
+  1962→    // Table sorting & rendering
+  1963→    function sortMassingTable(key) {
+  1964→      if (state.sortKey === key) {
+  1965→        state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+  1966→      } else {
+  1967→        state.sortKey = key;
+  1968→        state.sortDir = (key === 'name' || key === 'category') ? 'asc' : 'desc';
+  1969→      }
+  1970→      const cols = ['name', 'category', 'footprint', 'height', 'volume', 'density'];
+  1971→      cols.forEach((c) => {
+  1972→        const ind = document.getElementById(`sort-ind-${c}`);
+  1973→        if (ind) {
+  1974→          ind.textContent = c === state.sortKey ? (state.sortDir === 'desc' ? `▼` : `▲`) : ``;
+  1975→        }
+  1976→      });
+  1977→      renderMassingTable();
+  1978→    }
+  1979→
+  1980→    function renderMassingTable() {
+  1981→      const tbody = document.getElementById('massing-tbody');
+  1982→      if (!tbody) return;
+  1983→
+  1984→      const filtered = PE_STRUCTURES.filter((s) =>
+  1985→        state.categoryFilter === 'All' || s.category === state.categoryFilter
+  1986→      );
+  1987→      filtered.sort((a, b) => {
+  1988→        const va = a[state.sortKey];
+  1989→        const vb = b[state.sortKey];
+  1990→        if (typeof va === 'string') {
+  1991→          return state.sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+  1992→        }
+  1993→        return state.sortDir === 'asc' ? va - vb : vb - va;
+  1994→      });
+  1995→
+  1996→      tbody.innerHTML = filtered.map((s) => {
+  1997→        const isSel = s.id === state.selectedId;
+  1998→        return `
+  1999→          <tr class="${isSel ? 'selected-row' : ''}" onclick="selectStructure('${s.id}')">
+  2000→            <td><strong>${s.name}</strong></td>
+
+[showing lines 1-2000 of 2521; use offset=2001 with limit to continue reading]
