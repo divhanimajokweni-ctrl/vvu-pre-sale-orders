@@ -1,0 +1,737 @@
+     1→     1→'use client'
+     2→     2→
+     3→     3→// ============================================================================
+     4→     4→// KARIEGA · Command Center — Integration Hub (Settings > Integrations)
+     5→     5→//
+     6→     6→// The wiring board for the business edge, grouped by rail:
+     7→     7→//   PAYMENTS (Gate 3A / 3B)   — Paystack card rails, Stitch pay-by-bank
+     8→     8→//   MESSAGING & ALERTS        — WhatsApp template messaging, Discord ops webhook
+     9→     9→//   ACCOUNTING & IDENTITY    — Xero read-only ledger sync, Google OIDC
+    10→    10→//
+    11→    11→// Doctrine: every integration fires as a state transition — HMAC-verified
+    12→    12→// inbound, WORM-receipted, idempotent. Simulated webhooks are honest SIM
+    13→    13→// drills (No-Primitives Law); replays are suppressed on event_id so MRR
+    14→    14→// never double-counts into Gate 3A / 3B.
+    15→    15→//
+    16→    16→// RBAC: FOUNDER_CLASS_A configures; TRUST_CLASS_B / OPERATOR get a read-only
+    17→    17→// board — actions disabled with a "Class A required" tooltip, payment
+    18→    18→// simulation drills hidden entirely.
+    19→    19→// ============================================================================
+    20→    20→
+    21→    21→import { useMemo, useState } from 'react'
+    22→    22→import type { ReactNode } from 'react'
+    23→    23→import {
+    24→    24→  AlertTriangle,
+    25→    25→  CreditCard,
+    26→    26→  FileSpreadsheet,
+    27→    27→  Hash,
+    28→    28→  KeyRound,
+    29→    29→  Landmark,
+    30→    30→  MessageSquare,
+    31→    31→  RefreshCw,
+    32→    32→  Send,
+    33→    33→  Settings2,
+    34→    34→  Zap,
+    35→    35→} from 'lucide-react'
+    36→    36→import {
+    37→    37→  Dialog,
+    38→    38→  DialogContent,
+    39→    39→  DialogDescription,
+    40→    40→  DialogFooter,
+    41→    41→  DialogHeader,
+    42→    42→  DialogTitle,
+    43→    43→} from '@/components/ui/dialog'
+    44→    44→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    45→    45→import { Input } from '@/components/ui/input'
+    46→    46→import { Label } from '@/components/ui/label'
+    47→    47→import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+    48→    48→import { useToast } from '@/hooks/use-toast'
+    49→    49→import { SimBadge, fmtAgo, shortHash } from '@/components/kariega/shared'
+    50→    50→import { ROLE_LABELS } from '@/lib/business/types'
+    51→    51→import type {
+    52→    52→  IntegrationInfo,
+    53→    53→  IntegrationStatus,
+    54→    54→  TrustGateId,
+    55→    55→  TrustGateInfo,
+    56→    56→  TrustGateState,
+    57→    57→  UserRole,
+    58→    58→} from '@/lib/business/types'
+    59→    59→import { cn } from '@/lib/utils'
+    60→    60→
+    61→    61→// ── Contract (the parent command center app imports exactly this) ──────────
+    62→    62→
+    63→    63→export interface IntegrationHubProps {
+    64→    64→  integrations: IntegrationInfo[]
+    65→    65→  chainHead: string
+    66→    66→  role: UserRole // FOUNDER_CLASS_A | TRUST_CLASS_B | OPERATOR
+    67→    67→  mrrTotal: number
+    68→    68→  gates: TrustGateInfo[]
+    69→    69→  busyIds?: string[] // ids currently executing an action (parent renders loading state)
+    70→    70→  onToggle: (id: string) => Promise<void> | void
+    71→    71→  onSimulatePayment: (provider: 'PAYSTACK' | 'STITCH', amountZar: number) => Promise<{ ok?: boolean; duplicate?: boolean; error?: string } | void>
+    72→    72→  onSaveDiscordUrl: (url: string) => Promise<void> | void
+    73→    73→  onTestDiscord: () => Promise<{ ok?: boolean; error?: string } | void>
+    74→    74→  onConfigureWhatsApp: (templateId: string) => Promise<void> | void
+    75→    75→  onSync: (id: string) => Promise<void> | void
+    76→    76→}
+    77→    77→
+    78→    78→// ── House button kit (plain console buttons — page.tsx idiom) ────────────────
+    79→    79→
+    80→    80→const KBTN_BASE =
+    81→    81→  'inline-flex items-center justify-center gap-1.5 rounded border px-3 py-1.5 font-mono text-[10px] font-semibold tracking-widest uppercase whitespace-nowrap transition-colors'
+    82→    82→
+    83→    83→const KBTN_SKIN: Record<'primary' | 'secondary' | 'destructive', { base: string; hover: string }> = {
+    84→    84→  primary: {
+    85→    85→    base: 'border-[#10b981]/40 bg-[var(--k-green-t)] text-[#34d399]',
+    86→    86→    hover: 'hover:bg-[#10b981]/20',
+    87→    87→  },
+    88→    88→  secondary: {
+    89→    89→    base: 'border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] text-[var(--k-muted)]',
+    90→    90→    hover: 'hover:bg-[var(--k-panel-hi2)] hover:text-[var(--k-text)]',
+    91→    91→  },
+    92→    92→  destructive: {
+    93→    93→    base: 'border-[#ef4444]/40 bg-[var(--k-red-t)] text-[#f87171]',
+    94→    94→    hover: 'hover:bg-[#ef4444]/20',
+    95→    95→  },
+    96→    96→}
+    97→    97→
+    98→    98→// ── Integration status chip (colored pill with dot) ─────────────────────────
+    99→    99→
+   100→   100→const STATUS_STYLE: Record<IntegrationStatus, string> = {
+   101→   101→  CONNECTED: 'bg-[var(--k-green-t)] text-[#34d399] border-[#10b981]/40',
+   102→   102→  ACTIVE: 'bg-[var(--k-green-t)] text-[#34d399] border-[#10b981]/40',
+   103→   103→  PENDING_TEMPLATE_APPROVAL: 'bg-[var(--k-amber-t)] text-[#fbbf24] border-[#f59e0b]/40',
+   104→   104→  DISCONNECTED: 'bg-[var(--k-panel-hi)] text-[var(--k-faint)] border-[var(--k-border-hi)]',
+   105→   105→}
+   106→   106→
+   107→   107→const STATUS_DOT: Record<IntegrationStatus, string> = {
+   108→   108→  CONNECTED: 'k-dot-live',
+   109→   109→  ACTIVE: 'k-dot-live',
+   110→   110→  PENDING_TEMPLATE_APPROVAL: 'k-dot-warn',
+   111→   111→  DISCONNECTED: 'k-dot-idle',
+   112→   112→}
+   113→   113→
+   114→   114→function IntegrationStatusChip({ status }: { status: IntegrationStatus }) {
+   115→   115→  return (
+   116→   116→    <span
+   117→   117→      className={cn(
+   118→   118→        'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold tracking-wide whitespace-nowrap',
+   119→   119→        STATUS_STYLE[status],
+   120→   120→      )}
+   121→   121→      aria-label={`integration status: ${status.replaceAll('_', ' ')}`}
+   122→   122→    >
+   123→   123→      <span className={cn('k-dot', STATUS_DOT[status])} aria-hidden />
+   124→   124→      {status.replaceAll('_', ' ')}
+   125→   125→    </span>
+   126→   126→  )
+   127→   127→}
+   128→   128→
+   129→   129→// ── Trust gate chip (header context strip) ───────────────────────────────────
+   130→   130→
+   131→   131→const GATE_TONE: Record<TrustGateState, string> = {
+   132→   132→  CERTIFIED: 'bg-[var(--k-green-t)] text-[#34d399] border-[#10b981]/40',
+   133→   133→  PENDING: 'bg-[var(--k-amber-t)] text-[#fbbf24] border-[#f59e0b]/40',
+   134→   134→  LOCKED: 'bg-[var(--k-panel-hi)] text-[var(--k-faint)] border-[var(--k-border-hi)]',
+   135→   135→}
+   136→   136→
+   137→   137→const GATE_DOT: Record<TrustGateState, string> = {
+   138→   138→  CERTIFIED: 'k-dot-live',
+   139→   139→  PENDING: 'k-dot-warn',
+   140→   140→  LOCKED: 'k-dot-idle',
+   141→   141→}
+   142→   142→
+   143→   143→const GATE_ORDER: TrustGateId[] = ['3A', '3B', '3C']
+   144→   144→
+   145→   145→function GateChip({ gate, showProgress }: { gate: TrustGateInfo; showProgress?: boolean }) {
+   146→   146→  return (
+   147→   147→    <span
+   148→   148→      title={`${gate.name} · ${gate.requirement}`}
+   149→   149→      className={cn(
+   150→   150→        'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest whitespace-nowrap',
+   151→   151→        GATE_TONE[gate.state],
+   152→   152→      )}
+   153→   153→    >
+   154→   154→      <span className={cn('k-dot', GATE_DOT[gate.state])} aria-hidden />
+   155→   155→      {gate.id} {gate.state}
+   156→   156→      {showProgress ? ` ${Math.round(gate.progress * 100)}%` : ''}
+   157→   157→    </span>
+   158→   158→  )
+   159→   159→}
+   160→   160→
+   161→   161→// ── Action button (busy spinner state + RBAC read-only guard tooltip) ──────
+   162→   162→
+   163→   163→function ActionButton({ variant, busyState, readOnly, onClick, title, children, className }: {
+   164→   164→  variant: keyof typeof KBTN_SKIN
+   165→   165→  busyState?: boolean
+   166→   166→  readOnly?: boolean
+   167→   167→  onClick: () => void
+   168→   168→  title?: string
+   169→   169→  children: ReactNode
+   170→   170→  className?: string
+   171→   171→}) {
+   172→   172→  const inert = busyState === true || readOnly === true
+   173→   173→  const skin = KBTN_SKIN[variant]
+   174→   174→  const button = (
+   175→   175→    <button
+   176→   176→      type="button"
+   177→   177→      title={title}
+   178→   178→      aria-disabled={inert || undefined}
+   179→   179→      onClick={inert ? undefined : onClick}
+   180→   180→      className={cn(KBTN_BASE, skin.base, !inert && skin.hover, inert && 'cursor-not-allowed opacity-50', className)}
+   181→   181→    >
+   182→   182→      {children}
+   183→   183→    </button>
+   184→   184→  )
+   185→   185→  if (!readOnly) return button
+   186→   186→  return (
+   187→   187→    <Tooltip>
+   188→   188→      <TooltipTrigger asChild>{button}</TooltipTrigger>
+   189→   189→      <TooltipContent sideOffset={6} className="border border-[var(--k-border-hi)] font-mono text-[9px] font-semibold tracking-widest uppercase">
+   190→   190→        Class A required
+   191→   191→      </TooltipContent>
+   192→   192→    </Tooltip>
+   193→   193→  )
+   194→   194→}
+   195→   195→
+   196→   196→function BusyIcon() {
+   197→   197→  return <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />
+   198→   198→}
+   199→   199→
+   200→   200→// ── Provider registry (icon tile + brand tone + category descriptor) ────────
+   201→   201→
+   202→   202→interface ProviderConfig {
+   203→   203→  icon: typeof CreditCard
+   204→   204→  tile: string
+   205→   205→  descriptor: string
+   206→   206→}
+   207→   207→
+   208→   208→const PROVIDER_CONFIG: Record<string, ProviderConfig> = {
+   209→   209→  paystack: {
+   210→   210→    icon: CreditCard,
+   211→   211→    tile: 'border-[#10b981]/40 bg-[var(--k-green-t)] text-[#34d399]',
+   212→   212→    descriptor: 'CARD / OZOW RAILS · GATE 3A',
+   213→   213→  },
+   214→   214→  stitch: {
+   215→   215→    icon: Landmark,
+   216→   216→    tile: 'border-[#22d3ee]/30 bg-[var(--k-cyan-t)] text-[var(--k-cyan)]',
+   217→   217→    descriptor: 'PAY-BY-BANK · B2B RAILS · GATE 3A',
+   218→   218→  },
+   219→   219→  whatsapp: {
+   220→   220→    icon: MessageSquare,
+   221→   221→    tile: 'border-[#f59e0b]/40 bg-[var(--k-amber-t)] text-[#fbbf24]',
+   222→   222→    descriptor: 'TEMPLATE MESSAGING · ALERTS',
+   223→   223→  },
+   224→   224→  discord: {
+   225→   225→    icon: Hash,
+   226→   226→    tile: 'border-[#a78bfa]/30 bg-[var(--k-purple-t)] text-[#a78bfa]',
+   227→   227→    descriptor: 'OUTBOUND WEBHOOK · ALERTS',
+   228→   228→  },
+   229→   229→  xero: {
+   230→   230→    icon: FileSpreadsheet,
+   231→   231→    tile: 'border-[#94a3b8]/25 bg-[#94a3b8]/10 text-[var(--k-slate)]',
+   232→   232→    descriptor: 'LEDGER READ · GATE 3B',
+   233→   233→  },
+   234→   234→  google: {
+   235→   235→    icon: KeyRound,
+   236→   236→    tile: 'border-[#f59e0b]/30 bg-[var(--k-amber-t)] text-[#fbbf24]',
+   237→   237→    descriptor: 'IDENTITY · OPENID (OIDC)',
+   238→   238→  },
+   239→   239→}
+   240→   240→
+   241→   241→const PROVIDER_ORDER = ['paystack', 'stitch', 'whatsapp', 'discord', 'xero', 'google']
+   242→   242→
+   243→   243→const CATEGORY_SECTION: { key: IntegrationInfo['category']; title: string }[] = [
+   244→   244→  { key: 'PAYMENTS', title: 'PAYMENTS · GATE 3A / 3B' },
+   245→   245→  { key: 'MESSAGING_ALERTS', title: 'MESSAGING & ALERTS' },
+   246→   246→  { key: 'ACCOUNTING_IDENTITY', title: 'ACCOUNTING & IDENTITY' },
+   247→   247→]
+   248→   248→
+   249→   249→// ── Handler context passed down to the provider action clusters ─────────────
+   250→   250→
+   251→   251→interface HubCtx {
+   252→   252→  readOnly: boolean
+   253→   253→  busy: (id: string) => boolean
+   254→   254→  simulate: (provider: 'PAYSTACK' | 'STITCH', amountZar: number) => void
+   255→   255→  toggle: (id: string) => void
+   256→   256→  sync: (id: string) => void
+   257→   257→  onSaveDiscordUrl: (url: string) => Promise<void> | void
+   258→   258→  onTestDiscord: () => Promise<{ ok?: boolean; error?: string } | void>
+   259→   259→  onConfigureWhatsApp: (templateId: string) => Promise<void> | void
+   260→   260→}
+   261→   261→
+   262→   262→// ── Integration Hub ─────────────────────────────────────────────────────────
+   263→   263→
+   264→   264→export function IntegrationHub(props: IntegrationHubProps) {
+   265→   265→  const {
+   266→   266→    integrations, chainHead, role, mrrTotal, gates, busyIds,
+   267→   267→    onToggle, onSimulatePayment, onSaveDiscordUrl, onTestDiscord, onConfigureWhatsApp, onSync,
+   268→   268→  } = props
+   269→   269→  const { toast } = useToast()
+   270→   270→
+   271→   271→  const readOnly = role !== 'FOUNDER_CLASS_A'
+   272→   272→  const busy = (id: string) => (busyIds ?? []).includes(id)
+   273→   273→
+   274→   274→  // Payment drills (SIM webhooks) — toast the WORM outcome of the receipt.
+   275→   275→  const runSimulate = async (provider: 'PAYSTACK' | 'STITCH', amountZar: number) => {
+   276→   276→    try {
+   277→   277→      const r = await onSimulatePayment(provider, amountZar)
+   278→   278→      if (r && r.ok === false) {
+   279→   279→        toast({
+   280→   280→          title: 'Payment webhook rejected',
+   281→   281→          description: r.error ?? 'HMAC verification failed — no WORM receipt appended.',
+   282→   282→          variant: 'destructive',
+   283→   283→        })
+   284→   284→        return
+   285→   285→      }
+   286→   286→      if (r && r.duplicate) {
+   287→   287→        toast({
+   288→   288→          title: 'Idempotent replay suppressed — MRR unchanged',
+   289→   289→          description: `${provider} event_id already committed · duplicate suppressed at the boundary, no receipt appended.`,
+   290→   290→          variant: 'default',
+   291→   291→        })
+   292→   292→        return
+   293→   293→      }
+   294→   294→      toast({
+   295→   295→        title: 'PAYMENT_SUCCESS receipt appended — Gate 3A progress updated',
+   296→   296→        description: `${provider} charge R${amountZar.toLocaleString('en-ZA')} · HMAC-SHA512 verified inbound · WORM receipt committed to the chain.`,
+   297→   297→        variant: 'default',
+   298→   298→      })
+   299→   299→    } catch (e) {
+   300→   300→      toast({ title: 'Payment simulation failed', description: String(e), variant: 'destructive' })
+   301→   301→    }
+   302→   302→  }
+   303→   303→
+   304→   304→  const runToggle = async (id: string) => {
+   305→   305→    try {
+   306→   306→      await onToggle(id)
+   307→   307→    } catch (e) {
+   308→   308→      toast({ title: 'Integration toggle failed', description: String(e), variant: 'destructive' })
+   309→   309→    }
+   310→   310→  }
+   311→   311→
+   312→   312→  const runSync = async (id: string) => {
+   313→   313→    try {
+   314→   314→      await onSync(id)
+   315→   315→    } catch (e) {
+   316→   316→      toast({ title: 'Integration sync failed', description: String(e), variant: 'destructive' })
+   317→   317→    }
+   318→   318→  }
+   319→   319→
+   320→   320→  const ctx: HubCtx = {
+   321→   321→    readOnly,
+   322→   322→    busy,
+   323→   323→    simulate: (provider, amountZar) => {
+   324→   324→      void runSimulate(provider, amountZar)
+   325→   325→    },
+   326→   326→    toggle: (id) => {
+   327→   327→      void runToggle(id)
+   328→   328→    },
+   329→   329→    sync: (id) => {
+   330→   330→      void runSync(id)
+   331→   331→    },
+   332→   332→    onSaveDiscordUrl,
+   333→   333→    onTestDiscord,
+   334→   334→    onConfigureWhatsApp,
+   335→   335→  }
+   336→   336→
+   337→   337→  const sections = useMemo(
+   338→   338→    () =>
+   339→   339→      CATEGORY_SECTION.map((section) => ({
+   340→   340→        ...section,
+   341→   341→        items: integrations
+   342→   342→          .filter((i) => i.category === section.key)
+   343→   343→          .sort((a, b) => providerRank(a.id) - providerRank(b.id)),
+   344→   344→      })),
+   345→   345→    [integrations],
+   346→   346→  )
+   347→   347→
+   348→   348→  return (
+   349→   349→    <div className="space-y-4">
+   350→   350→      {/* ── Page header + gate context strip ─────────────────────────────── */}
+   351→   351→      <header className="k-panel overflow-hidden">
+   352→   352→        <div className="p-4">
+   353→   353→          <div className="flex flex-wrap items-center gap-2.5">
+   354→   354→            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[#f59e0b]/40 bg-[var(--k-amber-t)]" aria-hidden>
+   355→   355→              <Settings2 className="h-4 w-4 text-[#fbbf24]" />
+   356→   356→            </div>
+   357→   357→            <h1 className="k-label !text-[13px] !font-bold !tracking-[0.22em] !text-[var(--k-text)]">INTEGRATION HUB</h1>
+   358→   358→            <SimBadge />
+   359→   359→            {readOnly && (
+   360→   360→              <span
+   361→   361→                title="RBAC — configuration restricted to founder Class A"
+   362→   362→                className="inline-flex items-center rounded-full border border-[#f59e0b]/40 bg-[var(--k-amber-t)] px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest text-[#fbbf24] whitespace-nowrap"
+   363→   363→              >
+   364→   364→                READ-ONLY · {ROLE_LABELS[role]}
+   365→   365→              </span>
+   366→   366→            )}
+   367→   367→            <div className="flex-1" />
+   368→   368→            <span className="k-value text-[9px] text-[var(--k-faint)] whitespace-nowrap" title={chainHead}>
+   369→   369→              WORM HEAD <span className="text-[var(--k-cyan)]">{shortHash(chainHead, 10)}</span>
+   370→   370→            </span>
+   371→   371→          </div>
+   372→   372→          <p className="mt-2 text-[11px] leading-relaxed text-[var(--k-muted)]">
+   373→   373→            Every integration fires as a state transition — HMAC-verified inbound, WORM-receipted, idempotent.
+   374→   374→          </p>
+   375→   375→        </div>
+   376→   376→        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--k-border)] bg-[var(--k-panel-hi)]/50 px-4 py-2">
+   377→   377→          <div className="flex flex-wrap items-center gap-1.5">
+   378→   378→            {GATE_ORDER.map((gid) => {
+   379→   379→              const g = gates.find((x) => x.id === gid)
+   380→   380→              if (!g) return null
+   381→   381→              return <GateChip key={g.id} gate={g} showProgress={g.id === '3B'} />
+   382→   382→            })}
+   383→   383→          </div>
+   384→   384→          <span className="k-value text-[9.5px] text-[var(--k-muted)] whitespace-nowrap">
+   385→   385→            MRR <span className={mrrTotal >= 50000 ? 'text-[#34d399]' : 'text-[var(--k-text)]'}>R{mrrTotal.toLocaleString('en-ZA')}</span> / R50,000
+   386→   386→          </span>
+   387→   387→        </div>
+   388→   388→      </header>
+   389→   389→
+   390→   390→      {/* ── Sections (payments · messaging · accounting & identity) ──────── */}
+   391→   391→      {sections.map((section) => (
+   392→   392→        <section key={section.key} aria-label={section.title}>
+   393→   393→          <div className="mb-3 flex items-center gap-3">
+   394→   394→            <h2 className="k-label !text-[11px] !tracking-[0.12em] whitespace-nowrap">{section.title}</h2>
+   395→   395→            <div className="h-px flex-1 bg-[var(--k-border)]" aria-hidden />
+   396→   396→          </div>
+   397→   397→          {section.items.length === 0 ? (
+   398→   398→            <div className="k-panel p-4">
+   399→   399→              <span className="k-label !text-[9px] !text-[var(--k-faint)]">NO INTEGRATIONS CONFIGURED</span>
+   400→   400→            </div>
+   401→   401→          ) : (
+   402→   402→            <div className="grid gap-3 md:grid-cols-2">
+   403→   403→              {section.items.map((integration) => (
+   404→   404→                <IntegrationCard key={integration.id} integration={integration} ctx={ctx} />
+   405→   405→              ))}
+   406→   406→            </div>
+   407→   407→          )}
+   408→   408→        </section>
+   409→   409→      ))}
+   410→   410→    </div>
+   411→   411→  )
+   412→   412→}
+   413→   413→
+   414→   414→function providerRank(id: string): number {
+   415→   415→  const i = PROVIDER_ORDER.indexOf(id)
+   416→   416→  return i === -1 ? PROVIDER_ORDER.length : i
+   417→   417→}
+   418→   418→
+   419→   419→// ── Integration card (identity block + provider action cluster) ─────────────
+   420→   420→
+   421→   421→function IntegrationCard({ integration, ctx }: { integration: IntegrationInfo; ctx: HubCtx }) {
+   422→   422→  const config = PROVIDER_CONFIG[integration.id]
+   423→   423→  const Icon = config?.icon ?? Settings2
+   424→   424→  return (
+   425→   425→    <article className="k-panel p-4 transition-colors hover:border-[var(--k-border-hi)]">
+   426→   426→      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
+   427→   427→        <div className="flex min-w-0 items-start gap-3 lg:w-[46%] lg:shrink-0">
+   428→   428→          <div
+   429→   429→            className={cn(
+   430→   430→              'grid h-9 w-9 shrink-0 place-items-center rounded-lg border',
+   431→   431→              config?.tile ?? 'border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] text-[var(--k-muted)]',
+   432→   432→            )}
+   433→   433→            aria-hidden
+   434→   434→          >
+   435→   435→            <Icon className="h-4 w-4" />
+   436→   436→          </div>
+   437→   437→          <div className="min-w-0">
+   438→   438→            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+   439→   439→              <span className="text-[13px] font-semibold leading-tight text-[var(--k-text)]">{integration.provider}</span>
+   440→   440→              <span className="k-label !text-[8px] !tracking-[0.1em]">{config?.descriptor ?? integration.category.replaceAll('_', ' ')}</span>
+   441→   441→            </div>
+   442→   442→            <div className="mt-1.5">
+   443→   443→              <IntegrationStatusChip status={integration.status} />
+   444→   444→            </div>
+   445→   445→            <div className="k-value mt-1.5 truncate text-[9px] text-[var(--k-faint)]" title={integration.lastResult}>
+   446→   446→              {integration.lastResult || 'no receipts yet'}
+   447→   447→            </div>
+   448→   448→            <div className="k-value mt-1 text-[9px] text-[var(--k-faint)]">last sync · {fmtAgo(integration.lastSyncAt)}</div>
+   449→   449→          </div>
+   450→   450→        </div>
+   451→   451→        <div className="min-w-0 flex-1 lg:border-l lg:border-[var(--k-border)] lg:pl-4">
+   452→   452→          <ProviderActions integration={integration} ctx={ctx} />
+   453→   453→        </div>
+   454→   454→      </div>
+   455→   455→    </article>
+   456→   456→  )
+   457→   457→}
+   458→   458→
+   459→   459→function ProviderActions({ integration, ctx }: { integration: IntegrationInfo; ctx: HubCtx }) {
+   460→   460→  switch (integration.id) {
+   461→   461→    case 'paystack':
+   462→   462→      return <PaystackActions integration={integration} ctx={ctx} />
+   463→   463→    case 'stitch':
+   464→   464→      return <StitchActions integration={integration} ctx={ctx} />
+   465→   465→    case 'whatsapp':
+   466→   466→      return <WhatsAppActions integration={integration} ctx={ctx} />
+   467→   467→    case 'discord':
+   468→   468→      return <DiscordActions ctx={ctx} />
+   469→   469→    case 'xero':
+   470→   470→      return <XeroActions integration={integration} ctx={ctx} />
+   471→   471→    case 'google':
+   472→   472→      return <GoogleActions />
+   473→   473→    default:
+   474→   474→      return <p className="k-value text-[9px] leading-relaxed text-[var(--k-faint)]">read-only feed · no local actions</p>
+   475→   475→  }
+   476→   476→}
+   477→   477→
+   478→   478→// ── PAYSTACK — card rails, HMAC-signed charge.success drills (SIM) ──────────
+   479→   479→
+   480→   480→function PaystackActions({ integration, ctx }: { integration: IntegrationInfo; ctx: HubCtx }) {
+   481→   481→  const { readOnly, busy, simulate, toggle } = ctx
+   482→   482→  const b = busy('paystack')
+   483→   483→  const connected = integration.status === 'CONNECTED' || integration.status === 'ACTIVE'
+   484→   484→  return (
+   485→   485→    <div className="space-y-2">
+   486→   486→      <div className="flex flex-wrap items-center gap-2">
+   487→   487→        {!readOnly && (
+   488→   488→          <>
+   489→   489→            <ActionButton
+   490→   490→              variant="primary"
+   491→   491→              busyState={b}
+   492→   492→              onClick={() => simulate('PAYSTACK', 5000)}
+   493→   493→              title="Fire an HMAC-signed charge.success webhook (SIM drill)"
+   494→   494→            >
+   495→   495→              {b ? <BusyIcon /> : <Zap className="h-3 w-3" aria-hidden />}
+   496→   496→              SIMULATE CHARGE.SUCCESS
+   497→   497→            </ActionButton>
+   498→   498→            <ActionButton
+   499→   499→              variant="secondary"
+   500→   500→              busyState={b}
+   501→   501→              onClick={() => simulate('PAYSTACK', 12500)}
+   502→   502→              title="Fire a R12,500 charge.success (SIM drill)"
+   503→   503→            >
+   504→   504→              SIMULATE R12,500
+   505→   505→            </ActionButton>
+   506→   506→          </>
+   507→   507→        )}
+   508→   508→        <ActionButton variant={connected ? 'destructive' : 'primary'} busyState={b} readOnly={readOnly} onClick={() => toggle('paystack')}>
+   509→   509→          {b ? <BusyIcon /> : null}
+   510→   510→          {connected ? 'DISCONNECT' : 'CONNECT'}
+   511→   511→        </ActionButton>
+   512→   512→      </div>
+   513→   513→      <p className="k-value text-[9px] leading-relaxed text-[var(--k-faint)]">signed with PAYSTACK_SECRET · HMAC-SHA512 · idempotent on event_id</p>
+   514→   514→    </div>
+   515→   515→  )
+   516→   516→}
+   517→   517→
+   518→   518→// ── STITCH — direct bank-to-bank settlement rails (SIM) ─────────────────────
+   519→   519→
+   520→   520→function StitchActions({ integration, ctx }: { integration: IntegrationInfo; ctx: HubCtx }) {
+   521→   521→  const { readOnly, busy, simulate, toggle } = ctx
+   522→   522→  const b = busy('stitch')
+   523→   523→  const connected = integration.status === 'CONNECTED' || integration.status === 'ACTIVE'
+   524→   524→  return (
+   525→   525→    <div className="space-y-2">
+   526→   526→      <div className="flex flex-wrap items-center gap-2">
+   527→   527→        {!readOnly && (
+   528→   528→          <ActionButton
+   529→   529→            variant="primary"
+   530→   530→            busyState={b}
+   531→   531→            onClick={() => simulate('STITCH', 12500)}
+   532→   532→            title="Fire an HMAC-signed pay-by-bank settlement webhook (SIM drill)"
+   533→   533→          >
+   534→   534→            {b ? <BusyIcon /> : <Landmark className="h-3 w-3" aria-hidden />}
+   535→   535→            SIMULATE PAY-BY-BANK R12,500
+   536→   536→          </ActionButton>
+   537→   537→        )}
+   538→   538→        <ActionButton variant={connected ? 'destructive' : 'primary'} busyState={b} readOnly={readOnly} onClick={() => toggle('stitch')}>
+   539→   539→          {b ? <BusyIcon /> : null}
+   540→   540→          {connected ? 'DISCONNECT' : 'CONNECT'}
+   541→   541→        </ActionButton>
+   542→   542→      </div>
+   543→   543→      <p className="k-value text-[9px] leading-relaxed text-[var(--k-faint)]">direct bank-to-bank (B2B rails) · HMAC verified</p>
+   544→   544→    </div>
+   545→   545→  )
+   546→   546→}
+   547→   547→
+   548→   548→// ── WHATSAPP — template-gated messaging (configure + submit for approval) ───
+   549→   549→
+   550→   550→const WA_TEMPLATES = [
+   551→   551→  { id: 'alert_critical_security', hint: 'FAIL_CLOSED / LEAK / BREAKER / SECURITY verdicts' },
+   552→   552→  { id: 'cipc_verification_result', hint: 'CIPC registry verification outcome' },
+   553→   553→  { id: 'pilot_invoice_reminder', hint: 'pilot-site invoice reminders (Gate 3B)' },
+   554→   554→]
+   555→   555→
+   556→   556→function WhatsAppActions({ integration, ctx }: { integration: IntegrationInfo; ctx: HubCtx }) {
+   557→   557→  const { readOnly, busy, onConfigureWhatsApp } = ctx
+   558→   558→  const { toast } = useToast()
+   559→   559→  const [open, setOpen] = useState(false)
+   560→   560→  const [template, setTemplate] = useState(WA_TEMPLATES[0].id)
+   561→   561→  const b = busy('whatsapp')
+   562→   562→  const pending = integration.status === 'PENDING_TEMPLATE_APPROVAL'
+   563→   563→
+   564→   564→  const submit = async () => {
+   565→   565→    try {
+   566→   566→      await onConfigureWhatsApp(template)
+   567→   567→      setOpen(false)
+   568→   568→    } catch (e) {
+   569→   569→      toast({ title: 'Template submission failed', description: String(e), variant: 'destructive' })
+   570→   570→    }
+   571→   571→  }
+   572→   572→
+   573→   573→  return (
+   574→   574→    <div className="space-y-2">
+   575→   575→      <div className="flex flex-wrap items-center gap-2">
+   576→   576→        <ActionButton variant="secondary" busyState={b} readOnly={readOnly} onClick={() => setOpen(true)} title="Select the pre-approved business template">
+   577→   577→          <Settings2 className="h-3 w-3" aria-hidden />
+   578→   578→          CONFIGURE
+   579→   579→        </ActionButton>
+   580→   580→      </div>
+   581→   581→      {pending && <p className="k-value text-[9px] leading-relaxed text-[#fbbf24]">Pre-approved template required (alert_critical_security)</p>}
+   582→   582→      <p className="k-value text-[9px] leading-relaxed text-[var(--k-faint)]">template-gated sends · consent basis OPT_IN · no free-form messages</p>
+   583→   583→
+   584→   584→      <Dialog open={open} onOpenChange={setOpen}>
+   585→   585→        <DialogContent className="max-w-[calc(100%-2rem)] gap-3 rounded-[10px] border-[var(--k-border-hi)] bg-[var(--k-panel)] p-5 text-[var(--k-text)] sm:max-w-[420px]">
+   586→   586→          <DialogHeader>
+   587→   587→            <DialogTitle className="k-label !text-[11px] !font-bold !tracking-[0.12em] !text-[var(--k-text)]">WHATSAPP · TEMPLATE CONFIG</DialogTitle>
+   588→   588→            <DialogDescription className="font-mono text-[10px] leading-relaxed text-[var(--k-muted)]">
+   589→   589→              Pre-approved business templates only — free-form sends are rejected at the boundary.
+   590→   590→            </DialogDescription>
+   591→   591→          </DialogHeader>
+   592→   592→          <div className="space-y-2">
+   593→   593→            <Label htmlFor="wa-template" className="k-label !text-[9px]">TEMPLATE ID</Label>
+   594→   594→            <Select value={template} onValueChange={setTemplate}>
+   595→   595→              <SelectTrigger
+   596→   596→                id="wa-template"
+   597→   597→                className="h-8 w-full border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] font-mono text-[10px] text-[var(--k-text)] focus-visible:ring-1 focus-visible:ring-[#f59e0b]/25"
+   598→   598→              >
+   599→   599→                <SelectValue placeholder="select template" />
+   600→   600→              </SelectTrigger>
+   601→   601→              <SelectContent className="border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] text-[var(--k-text)]">
+   602→   602→                {WA_TEMPLATES.map((t) => (
+   603→   603→                  <SelectItem key={t.id} value={t.id} className="font-mono text-[10px] text-[var(--k-muted)] focus:bg-[var(--k-panel-hi2)] focus:text-[var(--k-text)]">
+   604→   604→                    {t.id}
+   605→   605→                  </SelectItem>
+   606→   606→                ))}
+   607→   607→              </SelectContent>
+   608→   608→            </Select>
+   609→   609→            <p className="k-value text-[8.5px] leading-relaxed text-[var(--k-faint)]">
+   610→   610→              submission appends a WORM receipt · approval is WhatsApp-side (typically within 48h)
+   611→   611→            </p>
+   612→   612→          </div>
+   613→   613→          <DialogFooter className="gap-2">
+   614→   614→            <ActionButton variant="secondary" onClick={() => setOpen(false)}>
+   615→   615→              CANCEL
+   616→   616→            </ActionButton>
+   617→   617→            <ActionButton variant="primary" busyState={b} onClick={() => void submit()}>
+   618→   618→              {b ? <BusyIcon /> : <Send className="h-3 w-3" aria-hidden />}
+   619→   619→              SUBMIT FOR APPROVAL
+   620→   620→            </ActionButton>
+   621→   621→          </DialogFooter>
+   622→   622→        </DialogContent>
+   623→   623→      </Dialog>
+   624→   624→    </div>
+   625→   625→  )
+   626→   626→}
+   627→   627→
+   628→   628→// ── DISCORD — ops webhook (save URL + test message, inline verdict) ──────────
+   629→   629→
+   630→   630→function DiscordActions({ ctx }: { ctx: HubCtx }) {
+   631→   631→  const { readOnly, busy, onSaveDiscordUrl, onTestDiscord } = ctx
+   632→   632→  const [url, setUrl] = useState('')
+   633→   633→  const [save, setSave] = useState<{ ok: boolean; error?: string } | null>(null)
+   634→   634→  const [test, setTest] = useState<{ ok: boolean; error?: string } | null>(null)
+   635→   635→  const b = busy('discord')
+   636→   636→
+   637→   637→  const saveUrl = async () => {
+   638→   638→    const trimmed = url.trim()
+   639→   639→    if (!trimmed) return
+   640→   640→    try {
+   641→   641→      await onSaveDiscordUrl(trimmed)
+   642→   642→      setSave({ ok: true })
+   643→   643→      setTest(null)
+   644→   644→    } catch (e) {
+   645→   645→      setSave({ ok: false, error: String(e) })
+   646→   646→    }
+   647→   647→  }
+   648→   648→
+   649→   649→  const testWebhook = async () => {
+   650→   650→    let ok = true
+   651→   651→    let error: string | undefined
+   652→   652→    try {
+   653→   653→      const r = await onTestDiscord()
+   654→   654→      if (r) {
+   655→   655→        ok = r.ok !== false
+   656→   656→        error = r.error
+   657→   657→      }
+   658→   658→    } catch (e) {
+   659→   659→      ok = false
+   660→   660→      error = String(e)
+   661→   661→    }
+   662→   662→    setSave(null)
+   663→   663→    setTest({ ok, error })
+   664→   664→  }
+   665→   665→
+   666→   666→  return (
+   667→   667→    <div className="space-y-2">
+   668→   668→      <Input
+   669→   669→        value={url}
+   670→   670→        onChange={(e) => {
+   671→   671→          setUrl(e.target.value)
+   672→   672→          setSave(null)
+   673→   673→          setTest(null)
+   674→   674→        }}
+   675→   675→        placeholder="https://discord.com/api/webhooks/…"
+   676→   676→        disabled={readOnly || b}
+   677→   677→        spellCheck={false}
+   678→   678→        autoComplete="off"
+   679→   679→        aria-label="Discord webhook URL"
+   680→   680→        className="h-8 rounded border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] font-mono text-[10px] text-[var(--k-text)] placeholder:text-[var(--k-faint)] focus-visible:border-[#f59e0b]/50 focus-visible:ring-1 focus-visible:ring-[#f59e0b]/25 md:text-[10px]"
+   681→   681→      />
+   682→   682→      <div className="flex flex-wrap items-center gap-2">
+   683→   683→        <ActionButton variant="secondary" busyState={b} readOnly={readOnly} onClick={() => void saveUrl()} title="Persist the webhook URL (encrypted at rest)">
+   684→   684→          {b ? <BusyIcon /> : null}
+   685→   685→          SAVE URL
+   686→   686→        </ActionButton>
+   687→   687→        <ActionButton variant="primary" busyState={b} readOnly={readOnly} onClick={() => void testWebhook()} title="POST a test verdict to the ops channel">
+   688→   688→          {b ? <BusyIcon /> : <Send className="h-3 w-3" aria-hidden />}
+   689→   689→          TEST MESSAGE
+   690→   690→        </ActionButton>
+   691→   691→      </div>
+   692→   692→      {save && !save.ok && (
+   693→   693→        <p className="k-value text-[9px] leading-relaxed text-[#f87171]">Save failed — update the URL{save.error ? ` · ${save.error}` : ''}</p>
+   694→   694→      )}
+   695→   695→      {save?.ok && <p className="k-value text-[9px] leading-relaxed text-[#34d399]">URL saved — webhook armed</p>}
+   696→   696→      {test?.ok === true && <p className="k-value text-[9px] leading-relaxed text-[#34d399]">Test dispatched — WORM receipt appended</p>}
+   697→   697→      {test?.ok === false && (
+   698→   698→        <p className="flex items-center gap-1.5 k-value text-[9px] leading-relaxed text-[#f87171]">
+   699→   699→          <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden />
+   700→   700→          <span className="truncate">Discord webhook failed — update the URL{test.error ? ` · ${test.error}` : ''}</span>
+   701→   701→        </p>
+   702→   702→      )}
+   703→   703→      <p className="k-value text-[9px] leading-relaxed text-[var(--k-faint)]">outbound only · posts alert verdicts with WORM seq to #kariega-ops</p>
+   704→   704→    </div>
+   705→   705→  )
+   706→   706→}
+   707→   707→
+   708→   708→// ── XERO — read-only ledger sync (auto-reconciles Gate 3B MRR) ──────────────
+   709→   709→
+   710→   710→function XeroActions({ integration, ctx }: { integration: IntegrationInfo; ctx: HubCtx }) {
+   711→   711→  const { readOnly, busy, sync } = ctx
+   712→   712→  const b = busy('xero')
+   713→   713→  return (
+   714→   714→    <div className="space-y-2">
+   715→   715→      <div className="flex flex-wrap items-center gap-2">
+   716→   716→        <ActionButton variant="primary" busyState={b} readOnly={readOnly} onClick={() => sync('xero')} title="Pull invoices and reconcile Gate 3B MRR">
+   717→   717→          <RefreshCw className={cn('h-3 w-3', b && 'animate-spin')} aria-hidden />
+   718→   718→          SYNC NOW
+   719→   719→        </ActionButton>
+   720→   720→      </div>
+   721→   721→      <p className="k-value text-[9px] text-[var(--k-muted)]">Last sync: {fmtAgo(integration.lastSyncAt)}</p>
+   722→   722→      <p className="k-value text-[9px] leading-relaxed text-[var(--k-faint)]">xero.read invoices · auto-reconciles Gate 3B MRR</p>
+   723→   723→    </div>
+   724→   724→  )
+   725→   725→}
+   726→   726→
+   727→   727→// ── GOOGLE — OIDC identity, enforced for all Class A users (no actions) ─────
+   728→   728→
+   729→   729→function GoogleActions() {
+   730→   730→  return (
+   731→   731→    <div className="space-y-2">
+   732→   732→      <p className="k-value text-[9px] leading-relaxed text-[var(--k-muted)]">Enforced for all Class A users (openid profile email)</p>
+   733→   733→      <p className="k-value text-[9px] leading-relaxed text-[var(--k-faint)]">no local configuration · OIDC tokens verified server-side</p>
+   734→   734→    </div>
+   735→   735→  )
+   736→   736→}
+   737→   737→

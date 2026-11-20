@@ -141,7 +141,7 @@ export type CommandCenterView =
   | 'grid' // Operational Grid (spreadsheet)
   | 'integrations' // Integration Hub
   | 'ledger' // WORM ledger (existing ChainView)
-  | 'estate' | 'pipeline' | 'models' | 'events' | 'chain' | 'agents' | 'hydro' // operations modules
+  | 'estate' | 'pipeline' | 'models' | 'events' | 'chain' | 'agents' | 'hydro' | 'outreach' // operations modules
 
 export type VisualMode = 'cyberpunk' | 'contrast' | 'focus'
 export type BootPhase = 'IDLE' | 'BOOTING' | 'CONNECTING' | 'SYNCING' | 'READY' | 'DEGRADED'

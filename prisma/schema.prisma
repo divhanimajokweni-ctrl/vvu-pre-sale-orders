@@ -230,3 +230,32 @@ model HydroIngestLog {
 
   @@index([ingestedAt])
 }
+
+// ── Outreach vertical: business development pipeline (WORM, append-only) ────
+model OutreachContact {
+  id            String   @id @default(cuid())
+  company       String
+  name          String
+  title         String
+  email         String?
+  emailConfidence String @default("unverified") // published | unverified
+  region        String @default("ZA")
+  stage         String @default("NEW") // NEW | DRAFTED | TOUCHED | ENGAGED | RETIRED
+  lastTouchAt   DateTime?
+  sourceHash    String   @default("")
+  chainHash     String   @default("")
+  notes         String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  @@index([stage])
+}
+model OutreachAction {
+  id          String   @id @default(cuid())
+  contactId   String
+  type        String   // DRAFT | TOUCH | STAGE_CHANGE | RETIRE
+  payload     String   @default("{}") // JSON: { draft?, channel?, stage? }
+  sourceHash  String
+  chainHash   String
+  actedAt     DateTime @default(now())
+  @@index([contactId])
+}

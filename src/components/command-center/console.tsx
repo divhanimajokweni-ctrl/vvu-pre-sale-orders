@@ -32,6 +32,7 @@ import {
   Rows3,
   Sparkles,
   Table2,
+  Target,
   Thermometer,
   Volume2,
   VolumeX,
@@ -49,6 +50,7 @@ import { EventsView } from '@/components/kariega/events-view'
 import { ChainView } from '@/components/kariega/chain-view'
 import { AgentsView } from '@/components/kariega/agents-view'
 import { HydroView } from '@/components/kariega/hydro-view'
+import { OutreachView } from '@/components/kariega/outreach-view'
 import { SimBadge, shortHash } from '@/components/kariega/shared'
 import { CommandCenterView } from '@/components/command-center/command-center-view'
 import { OnboardingFunnel } from '@/components/command-center/onboarding-funnel'
@@ -73,6 +75,7 @@ const NAV_COMMAND: NavItem[] = [
   { id: 'grid', label: 'Grid', icon: Table2, hint: 'Operational Grid · spreadsheet view' },
   { id: 'integrations', label: 'Rails', icon: MessageSquare, hint: 'Integration Hub · payments/messaging/OAuth' },
   { id: 'ledger', label: 'Ledger', icon: Link2, hint: 'WORM evidence chain + offline verifier' },
+  { id: 'outreach', label: 'Outreach', icon: Target, hint: 'Business development pipeline · AI-drafted first touches · WORM-logged' },
 ]
 const NAV_OPS: NavItem[] = [
   { id: 'estate', label: 'Estate', icon: Factory, hint: 'Industry asset monitoring · fail-closed telemetry' },
@@ -149,6 +152,7 @@ export function Console() {
     if (view === 'models') return <ModelsView />
     if (view === 'events') return <EventsView />
     if (view === 'hydro') return <HydroView />
+    if (view === 'outreach') return <OutreachView />
     return <AgentsView />
   })()
 

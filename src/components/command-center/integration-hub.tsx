@@ -18,7 +18,7 @@
 // simulation drills hidden entirely.
 // ============================================================================
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   AlertTriangle,
@@ -27,6 +27,7 @@ import {
   Hash,
   KeyRound,
   Landmark,
+  Box,
   MessageSquare,
   RefreshCw,
   Send,
@@ -246,11 +247,71 @@ const CATEGORY_SECTION: { key: IntegrationInfo['category']; title: string }[] = 
   { key: 'ACCOUNTING_IDENTITY', title: 'ACCOUNTING & IDENTITY' },
 ]
 
+// ── WhatsApp comms-bridge live state (probed server-side via the status route) ─
+
+interface CommsBridgeInfo {
+  online: boolean
+  paired: boolean
+  mode: string
+  detail: string
+  sentCount: number
+  chainHead: string
+}
+
+function useCommsBridge() {
+  const [bridge, setBridge] = useState<CommsBridgeInfo | null>(null)
+  const refresh = async () => {
+    try {
+      const r = await fetch('/api/v1/business/integrations', { cache: 'no-store' })
+      const body = (await r.json()) as { commsBridge?: CommsBridgeInfo }
+      if (body.commsBridge) setBridge(body.commsBridge)
+    } catch {
+      setBridge({ online: false, paired: false, mode: 'OFFLINE', detail: 'comms-bridge unreachable on :3021', sentCount: 0, chainHead: '' })
+    }
+  }
+  useEffect(() => {
+    fetch('/api/v1/business/integrations', { cache: 'no-store' })
+      .then((r) => r.json() as Promise<{ commsBridge?: CommsBridgeInfo }>)
+      .then((body) => {
+        if (body.commsBridge) setBridge(body.commsBridge)
+      })
+      .catch(() => {
+        setBridge({ online: false, paired: false, mode: 'OFFLINE', detail: 'comms-bridge unreachable on :3021', sentCount: 0, chainHead: '' })
+      })
+  }, [])
+  return { bridge, refresh }
+}
+
+function WhatsAppBridgeChip({ bridge }: { bridge: CommsBridgeInfo | null }) {
+  if (!bridge) {
+    return <span className="k-value text-[9px] text-[var(--k-faint)]">probing comms-bridge…</span>
+  }
+  const label = bridge.online ? (bridge.paired ? 'PAIRED' : 'SANDBOX · UNPAIRED') : 'OFFLINE'
+  const tone = !bridge.online
+    ? 'bg-[var(--k-red-t)] text-[#f87171] border-[#ef4444]/40'
+    : bridge.paired
+      ? 'bg-[var(--k-green-t)] text-[#34d399] border-[#10b981]/40'
+      : 'bg-[var(--k-amber-t)] text-[#fbbf24] border-[#f59e0b]/40'
+  const dot = !bridge.online ? 'k-dot-idle' : bridge.paired ? 'k-dot-live' : 'k-dot-warn'
+  return (
+    <span
+      className={cn('inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[9px] font-semibold tracking-wide whitespace-nowrap', tone)}
+      aria-label={`WhatsApp bridge status: ${label}`}
+      title={bridge.detail}
+    >
+      <span className={cn('k-dot', dot)} aria-hidden />
+      {label}
+    </span>
+  )
+}
+
 // ── Handler context passed down to the provider action clusters ─────────────
 
 interface HubCtx {
   readOnly: boolean
   busy: (id: string) => boolean
+  commsBridge: CommsBridgeInfo | null
+  refreshCommsBridge: () => Promise<void>
   simulate: (provider: 'PAYSTACK' | 'STITCH', amountZar: number) => void
   toggle: (id: string) => void
   sync: (id: string) => void
@@ -267,6 +328,7 @@ export function IntegrationHub(props: IntegrationHubProps) {
     onToggle, onSimulatePayment, onSaveDiscordUrl, onTestDiscord, onConfigureWhatsApp, onSync,
   } = props
   const { toast } = useToast()
+  const { bridge: commsBridge, refresh: refreshCommsBridge } = useCommsBridge()
 
   const readOnly = role !== 'FOUNDER_CLASS_A'
   const busy = (id: string) => (busyIds ?? []).includes(id)
@@ -320,6 +382,8 @@ export function IntegrationHub(props: IntegrationHubProps) {
   const ctx: HubCtx = {
     readOnly,
     busy,
+    commsBridge,
+    refreshCommsBridge,
     simulate: (provider, amountZar) => {
       void runSimulate(provider, amountZar)
     },
@@ -403,6 +467,36 @@ export function IntegrationHub(props: IntegrationHubProps) {
               {section.items.map((integration) => (
                 <IntegrationCard key={integration.id} integration={integration} ctx={ctx} />
               ))}
+              {section.key === 'MESSAGING_ALERTS' && (
+                <article className="k-panel p-4 transition-colors hover:border-[var(--k-border-hi)]">
+                  <div className="flex items-start gap-3">
+                    <div
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#22d3ee]/30 bg-[var(--k-cyan-t)] text-[var(--k-cyan)]"
+                      aria-hidden
+                    >
+                      <Box className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="text-[13px] font-semibold leading-tight text-[var(--k-text)]">Perimeter Twin</span>
+                        <span className="k-label !text-[8px] !tracking-[0.1em]">SITE VISUAL TWIN · 3D</span>
+                      </div>
+                      <p className="k-value mt-1.5 text-[9px] leading-relaxed text-[var(--k-faint)]">
+                        3D perimeter artifact · PTZ cameras · local ledger (self-contained)
+                      </p>
+                      <a
+                        href="/perimeter-artifact.html"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="3D perimeter artifact · PTZ cameras · local ledger (self-contained)"
+                        className={cn(KBTN_BASE, KBTN_SKIN.secondary.base, KBTN_SKIN.secondary.hover, 'mt-3')}
+                      >
+                        OPEN PERIMETER TWIN
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              )}
             </div>
           )}
         </section>
@@ -440,7 +534,7 @@ function IntegrationCard({ integration, ctx }: { integration: IntegrationInfo; c
               <span className="k-label !text-[8px] !tracking-[0.1em]">{config?.descriptor ?? integration.category.replaceAll('_', ' ')}</span>
             </div>
             <div className="mt-1.5">
-              <IntegrationStatusChip status={integration.status} />
+              {integration.id === 'whatsapp' ? <WhatsAppBridgeChip bridge={ctx.commsBridge} /> : <IntegrationStatusChip status={integration.status} />}
             </div>
             <div className="k-value mt-1.5 truncate text-[9px] text-[var(--k-faint)]" title={integration.lastResult}>
               {integration.lastResult || 'no receipts yet'}
@@ -554,12 +648,47 @@ const WA_TEMPLATES = [
 ]
 
 function WhatsAppActions({ integration, ctx }: { integration: IntegrationInfo; ctx: HubCtx }) {
-  const { readOnly, busy, onConfigureWhatsApp } = ctx
+  const { readOnly, busy, onConfigureWhatsApp, commsBridge, refreshCommsBridge } = ctx
   const { toast } = useToast()
   const [open, setOpen] = useState(false)
   const [template, setTemplate] = useState(WA_TEMPLATES[0].id)
   const b = busy('whatsapp')
   const pending = integration.status === 'PENDING_TEMPLATE_APPROVAL'
+
+  const [testing, setTesting] = useState(false)
+
+  const testBridgeSend = async () => {
+    setTesting(true)
+    try {
+      const r = await fetch('/api/v1/business/integrations', { method: 'POST' })
+      const body = (await r.json()) as {
+        ok?: boolean
+        accepted?: boolean
+        delivered?: boolean
+        reason?: string
+        receiptSeq?: number | null
+        error?: string
+      }
+      if (!r.ok || body.ok === false) {
+        toast({
+          title: 'Bridge test failed',
+          description: body.error ?? 'comms-bridge unreachable',
+          variant: 'destructive',
+        })
+      } else {
+        toast({
+          title: `Bridge send accepted${body.delivered ? ' · delivered' : ' · NOT delivered'}`,
+          description: `${body.reason ?? 'UNKNOWN'}${body.receiptSeq != null ? ` · receipt seq #${body.receiptSeq} appended to the chain` : ''} — honest fail-closed posture, no message transmitted until the transport is paired.`,
+          variant: 'default',
+        })
+      }
+      await refreshCommsBridge()
+    } catch (e) {
+      toast({ title: 'Bridge test failed', description: String(e), variant: 'destructive' })
+    } finally {
+      setTesting(false)
+    }
+  }
 
   const submit = async () => {
     try {
@@ -577,7 +706,24 @@ function WhatsAppActions({ integration, ctx }: { integration: IntegrationInfo; c
           <Settings2 className="h-3 w-3" aria-hidden />
           CONFIGURE
         </ActionButton>
+        <ActionButton
+          variant="primary"
+          busyState={testing}
+          readOnly={readOnly}
+          onClick={() => void testBridgeSend()}
+          title="Send a test message through the comms-bridge (receipt-chained, honestly reported)"
+        >
+          {testing ? <BusyIcon /> : <Send className="h-3 w-3" aria-hidden />}
+          BRIDGE TEST SEND
+        </ActionButton>
       </div>
+      {commsBridge && (
+        <p className="k-value text-[9px] leading-relaxed text-[var(--k-muted)]" title={commsBridge.detail}>
+          comms-bridge {commsBridge.online ? `online · ${commsBridge.mode}` : 'OFFLINE'} · sends {commsBridge.sentCount} · chain head{' '}
+          <span className="text-[var(--k-cyan)]">{commsBridge.chainHead ? shortHash(commsBridge.chainHead, 10) : '—'}</span>
+        </p>
+      )}
+      {commsBridge && <p className="k-value text-[9px] leading-relaxed text-[var(--k-faint)]">{commsBridge.detail}</p>}
       {pending && <p className="k-value text-[9px] leading-relaxed text-[#fbbf24]">Pre-approved template required (alert_critical_security)</p>}
       <p className="k-value text-[9px] leading-relaxed text-[var(--k-faint)]">template-gated sends · consent basis OPT_IN · no free-form messages</p>
 
