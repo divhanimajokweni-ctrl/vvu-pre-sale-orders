@@ -7,6 +7,7 @@
 import * as path from 'node:path'
 import * as fs from 'node:fs'
 import { NextResponse } from 'next/server'
+import { readChainJsonl, readTailJson, readVerifyStatus, chainJsonlPath, legacyChainJsonPath, type TailFile, type VerifyStatusFile } from './chain'
 
 export const ENGINE_API = 'http://localhost:3012'
 
@@ -25,14 +26,37 @@ export async function engineFetch<T>(pathname: string, init?: RequestInit): Prom
   }
 }
 
-/** The chain lives at db/chain.json — a local file (local-first doctrine). */
+/** The chain lives at db/chain.jsonl (append-only JSONL) + db/tail.json (fast index) — local-first. */
 export function chainDir(): string {
   return path.join(process.cwd(), 'db')
 }
 
+/** FAST boot path: read tail.json (120 bytes — last seq + head + count). O(1).
+ *  The chain's integrity is assumed from the last verification (see readVerifyStatusFile);
+ *  boot does NOT re-hash 60k+ entries. */
+export function readChainTail(): TailFile | null {
+  return readTailJson(chainDir())
+}
+
+/** The cached full-verify result (written by verifyChainFiles / /api/chain/verify).
+ *  Boot reports "last verified N ago" from this. */
+export function readVerifyStatusFile(): VerifyStatusFile | null {
+  return readVerifyStatus(chainDir())
+}
+
+/** Full chain read (O(n) — for export / business-state when entries are needed).
+ *  Reads chain.jsonl into { genesis, entries }. Falls back to legacy chain.json
+ *  if the JSONL hasn't been migrated yet (the engine's open() migrates on boot). */
 export function readChainFile(): { genesis: string; entries: unknown[] } | null {
   try {
-    return JSON.parse(fs.readFileSync(path.join(chainDir(), 'chain.json'), 'utf8'))
+    if (fs.existsSync(chainJsonlPath(chainDir()))) {
+      return readChainJsonl(chainDir()) as { genesis: string; entries: unknown[] }
+    }
+    // legacy fallback (pre-migration)
+    if (fs.existsSync(legacyChainJsonPath(chainDir()))) {
+      return JSON.parse(fs.readFileSync(legacyChainJsonPath(chainDir()), 'utf8')) as { genesis: string; entries: unknown[] }
+    }
+    return null
   } catch {
     return null
   }

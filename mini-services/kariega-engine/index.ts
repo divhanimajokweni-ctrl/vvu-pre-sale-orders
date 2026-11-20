@@ -217,6 +217,15 @@ const apiServer = createServer((req, res) => {
     return
   }
   if (req.method === 'POST' && url.pathname === '/business/append') {
+    // HMAC auth (production gap fix): only authorized producers may append.
+    // The shared token lives in KARIEGA_APPEND_TOKEN (env). Prototype default
+    // 'kariega-dev-token' — logged once on boot if unset. The ingestion service
+    // + the Next.js business routes send this as the `x-kariega-token` header.
+    const expectedToken = process.env.KARIEGA_APPEND_TOKEN || 'kariega-dev-token'
+    const sentToken = req.headers['x-kariega-token']
+    if (!sentToken || sentToken !== expectedToken) {
+      return json(401, { ok: false, error: 'unauthorized — invalid or missing x-kariega-token (KARIEGA_APPEND_TOKEN)' })
+    }
     let body = ''
     req.on('data', (c) => { body += c })
     req.on('end', () => {

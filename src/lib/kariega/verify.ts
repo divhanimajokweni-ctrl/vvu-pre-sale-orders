@@ -18,13 +18,13 @@
 import { verify as edVerify } from 'node:crypto'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { computeChainHash, computeSourceHash, GENESIS_HASH, publicKeyFromB64 } from './chain'
-import type { ChainFile, VerifyResult } from './types'
+import { computeChainHash, computeSourceHash, GENESIS_HASH, publicKeyFromB64, readChainJsonl, writeVerifyStatus, chainJsonlPath } from './chain'
+import type { ChainFile, VerifyFailureMode, VerifyResult } from './types'
 
 const GAP_WARN_MS = 5 * 60 * 1000 // warn on >5 min between consecutive entries
 const STALE_ANCHOR_MS = 48 * 60 * 60 * 1000
 
-function fail(mode: VerifyResult['failure']['mode'], atSeq: number | undefined, message: string): VerifyResult {
+function fail(mode: VerifyFailureMode, atSeq: number | undefined, message: string): VerifyResult {
   return { ok: false, entriesCount: 0, head: '', failure: { mode, atSeq, message }, warnings: [], verifiedAt: new Date().toISOString() }
 }
 
@@ -106,34 +106,43 @@ export function verifyChainObject(chain: ChainFile, publicKeyB64: string): Verif
   }
 }
 
-/** Verify the chain files at `dir` (chain.json + identity.json). */
+/** Verify the chain files at `dir` (chain.jsonl + identity.json). Writes the cached
+ *  result to verify-status.json so the fast boot path can report "last verified".
+ *  This is the on-demand full O(n) verify — boot never calls this. */
 export function verifyChainFiles(dir: string): VerifyResult {
-  const chainPath = path.join(dir, 'chain.json')
+  const jsonlPath = chainJsonlPath(dir)
   const identityPath = path.join(dir, 'identity.json')
-  if (!fs.existsSync(chainPath)) {
-    return { ok: false, entriesCount: 0, head: '', failure: { mode: 'GENESIS_MISMATCH', message: 'chain.json not found — no chain to verify' }, warnings: [], verifiedAt: new Date().toISOString() }
+  if (!fs.existsSync(jsonlPath)) {
+    const r = { ok: false, entriesCount: 0, head: '', failure: { mode: 'GENESIS_MISMATCH' as VerifyFailureMode, message: 'chain.jsonl not found — no chain to verify' }, warnings: [], verifiedAt: new Date().toISOString() } as VerifyResult
+    return r
   }
-  // Read + parse defensively. Even with atomic writes, a reader could in theory
-  // observe a torn read on some filesystems; a corrupt parse must NEVER throw
-  // out of the boot endpoint (which would 500 and crash the preview). Return a
-  // structured failure so the boot log shows [CORRUPT] and the console renders
-  // in degraded mode instead of white-screening.
+  // Read + parse defensively. Even with atomic appends, a reader could observe
+  // a torn line; a corrupt parse must NEVER throw out of the boot endpoint.
   let chain: ChainFile
   try {
-    chain = JSON.parse(fs.readFileSync(chainPath, 'utf8')) as ChainFile
+    chain = readChainJsonl(dir)
   } catch (e) {
-    return fail('CHAIN_FILE_CORRUPT', undefined, `chain.json failed to parse: ${(e as Error).message}`)
+    const r = fail('CHAIN_FILE_CORRUPT', undefined, `chain.jsonl failed to parse: ${(e as Error).message}`)
+    writeVerifyStatus(dir, r)
+    return r
   }
   if (!fs.existsSync(identityPath)) {
-    return { ok: false, entriesCount: 0, head: '', failure: { mode: 'SIG_INVALID', message: 'identity.json not found — cannot verify signatures' }, warnings: [], verifiedAt: new Date().toISOString() }
+    const r = { ok: false, entriesCount: 0, head: '', failure: { mode: 'SIG_INVALID' as VerifyFailureMode, message: 'identity.json not found — cannot verify signatures' }, warnings: [], verifiedAt: new Date().toISOString() } as VerifyResult
+    writeVerifyStatus(dir, r)
+    return r
   }
   let identity: { publicKey: string }
   try {
     identity = JSON.parse(fs.readFileSync(identityPath, 'utf8')) as { publicKey: string }
   } catch (e) {
-    return fail('SIG_INVALID', undefined, `identity.json failed to parse: ${(e as Error).message}`)
+    const r = fail('SIG_INVALID', undefined, `identity.json failed to parse: ${(e as Error).message}`)
+    writeVerifyStatus(dir, r)
+    return r
   }
-  return verifyChainObject(chain, identity.publicKey)
+  const result = verifyChainObject(chain, identity.publicKey)
+  // cache the result for the fast boot path
+  writeVerifyStatus(dir, result)
+  return result
 }
 
 /** Human-readable one-line summary (the auditor's output). */

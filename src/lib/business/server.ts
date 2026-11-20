@@ -6,8 +6,8 @@
 // ============================================================================
 
 import { db } from '@/lib/db'
-import { engineFetch } from '@/lib/kariega/server'
-import { readChainFile } from '@/lib/kariega/server'
+import { engineFetch, readChainTail } from '@/lib/kariega/server'
+import { GENESIS_HASH } from '@/lib/kariega/chain'
 import { RECEIPT_TYPES, REASONS, TRUST_GATES, BUSINESS_THRESHOLDS } from '@/lib/kariega/vocabulary'
 import type { BusinessNode, BusinessState, IntegrationInfo, MOIWeights, OperatorProfileInfo, TrustGateInfo } from './types'
 
@@ -49,6 +49,7 @@ export interface AppendOptions { actor?: string; sim?: boolean; source?: string 
 export async function appendReceipt(type: string, payload: Record<string, unknown>, opts: AppendOptions = {}): Promise<{ seq: number } | null> {
   const res = await engineFetch<{ ok: boolean; seq?: number; error?: string }>('/business/append', {
     method: 'POST',
+    headers: { 'x-kariega-token': process.env.KARIEGA_APPEND_TOKEN || 'kariega-dev-token' },
     body: JSON.stringify({
       type,
       source: opts.source ?? 'command-center',
@@ -217,9 +218,10 @@ export async function buildBusinessState(): Promise<BusinessState> {
     locked = { active: true, reason: 'CHURN', detail: `Churn ${(churn * 100).toFixed(0)}% > 40% in STEADY_STATE — financial fail-closed` }
   }
 
-  const chainFile = readChainFile()
-  const entries = chainFile?.entries ?? []
-  const head = entries.length ? String((entries[entries.length - 1] as { chain_hash?: string }).chain_hash ?? '') : String(chainFile?.genesis ?? '')
+  const chainTail = readChainTail()
+  const head = chainTail?.head ?? GENESIS_HASH
+  const chainSeq = chainTail?.seq ?? -1
+  const chainCount = chainTail?.entriesCount ?? 0
 
   const isEmpty = activeNodes.length === 0 && profile.mrrTotal === 0 && !profile.spatialTwin && gates.every((g) => g.state === 'LOCKED')
 
@@ -252,7 +254,7 @@ export async function buildBusinessState(): Promise<BusinessState> {
     systemStatus: locked.active ? 'FAIL_CLOSED' : !engineState ? 'DEGRADED' : allCertified ? 'STEADY_STATE_LOCKED' : 'PROVISIONING',
     locked,
     engineOnline: engineState != null,
-    chain: { seq: entries.length - 1, head, entriesCount: entries.length },
+    chain: { seq: chainSeq, head, entriesCount: chainCount },
   }
 }
 
