@@ -48,6 +48,7 @@ export const RECEIPT_TYPES = {
   EXPORT_RECEIPT: 'EXPORT_RECEIPT', // CSV snapshot of grid rows exported with content hash
   SIM_TIME_WARP: 'SIM_TIME_WARP', // SIM drill: fast-forward the 72h telemetry gate clock
   STEADY_STATE_ACHIEVED: 'STEADY_STATE_ACHIEVED', // all Trust Gates certified — terminal control state
+  PERRY_UTTERANCE: 'PERRY_UTTERANCE', // Perry digital-twin avatar spoke an agent reply (LLM + TTS, receipted)
 } as const
 
 export type ReceiptType = (typeof RECEIPT_TYPES)[keyof typeof RECEIPT_TYPES]

@@ -143,6 +143,7 @@ export type CommandCenterView =
   | 'ledger' // WORM ledger (existing ChainView)
   | 'estate' | 'pipeline' | 'models' | 'events' | 'chain' | 'agents' | 'hydro' | 'outreach' // operations modules
   | 'twin' // Planetary Digital Twin (Gqeberha massing · hydro-basin · neural observatory)
+  | 'perry' // Perry digital-twin avatar — the embodied face of the agent mesh (LLM + TTS lip-sync)
 
 export type VisualMode = 'cyberpunk' | 'contrast' | 'focus'
 export type BootPhase = 'IDLE' | 'BOOTING' | 'CONNECTING' | 'SYNCING' | 'READY' | 'DEGRADED'

@@ -26,6 +26,7 @@ import {
   Factory,
   FlaskConical,
   Gauge,
+  Headset,
   Link2,
   MessageSquare,
   Orbit,
@@ -45,6 +46,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 import { EstateView } from '@/components/kariega/estate-view'
+import { PerryAgentChat } from '@/components/kariega/perry-agent-chat'
 import { PlanetaryTwinView } from '@/components/kariega/planetary-twin-view'
 import { PipelineView } from '@/components/kariega/pipeline-view'
 import { ModelsView } from '@/components/kariega/models-view'
@@ -79,6 +81,7 @@ const NAV_COMMAND: NavItem[] = [
   { id: 'ledger', label: 'Ledger', icon: Link2, hint: 'WORM evidence chain + offline verifier' },
   { id: 'outreach', label: 'Outreach', icon: Target, hint: 'Business development pipeline · AI-drafted first touches · WORM-logged' },
   { id: 'twin', label: 'Twin', icon: Orbit, hint: 'Planetary Digital Twin · Gqeberha massing · hydro-basin · neural observatory' },
+  { id: 'perry', label: 'Perry', icon: Headset, hint: 'Perry digital-twin avatar · embodied agent mesh · TTS lip-sync · WORM-utteranced' },
 ]
 const NAV_OPS: NavItem[] = [
   { id: 'estate', label: 'Estate', icon: Factory, hint: 'Industry asset monitoring · fail-closed telemetry' },
@@ -157,6 +160,7 @@ export function Console() {
     if (view === 'hydro') return <HydroView />
     if (view === 'outreach') return <OutreachView />
     if (view === 'twin') return <PlanetaryTwinView />
+    if (view === 'perry') return <PerryAgentChat />
     return <AgentsView />
   })()
 
