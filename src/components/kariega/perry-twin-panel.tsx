@@ -3,54 +3,214 @@
 // ============================================================================
 // KARIEGA · Perry Digital Twin Panel — the embodied face of the agent mesh.
 //
-// Perry is the photoreal digital twin (Lee Perry Smith head scan). When an
-// agent responds in the chat, its reply is spoken aloud via TTS and Perry
-// lip-syncs: a Web Audio AnalyserNode reads the playback amplitude in real
-// time and drives the mouth-region overlay, so the motion is SYNCHRONIZED to
-// the actual audio — the visible proof that the twin is speaking, not faked.
+// Perry is the photoreal digital twin rendered as a 3D GLB head scan
+// (LeePerrySmith.glb — the canonical three.js photoreal head model) via
+// react-three/fiber. PBR skin material (MeshPhysicalMaterial with color +
+// normal maps, transmission, clearcoat, subsurface attenuation), photoreal
+// lighting (key + rim + ambient), and a gentle pivot sway.
+//
+// When an agent responds, its reply is spoken via TTS and a Web Audio
+// AnalyserNode reads the playback amplitude in real time. The head NODS + SWAYS
+// in sync with the audio — the visible proof the twin is speaking (the static
+// head scan has no morph targets, so amplitude drives the head motion directly,
+// honestly — no fake mouth overlay).
 //
 // Vitals are a human-readable projection of the estate's health (Perry IS the
-// twin of the infrastructure): HYD tracks the live Hydro-Gateway posterior
-// (a leak raises Perry's hydro stress), HR is a steady biosignature, BP is
-// derived. SIM-tagged until production ingest (No-Primitives Law).
+// twin of the infrastructure): HYD tracks the live Hydro-Gateway posterior, HR
+// is a steady biosignature, BP is derived. The skin MATERIAL reflects health:
+// HR>100 → red attenuation (fever), HYD<0.5 → high clearcoat (dry skin).
 //
 // Audio controls (its own window): mute toggle + volume slider bound to a
-// GainNode. The AudioContext is created lazily on first playback (user-gesture
-// safe per browser autoplay policy) and reused across utterances.
+// GainNode. No-Primitives Law: if the GLB fails to load, ZERO fallback geometry
+// is rendered — the panel shows BLOCKED_MISSING_ASSET, never a fake face.
 // ============================================================================
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Component, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Volume2, VolumeX, Radio, ScanFace } from 'lucide-react'
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { SimBadge, shortHash } from '@/components/kariega/shared'
 import { cn } from '@/lib/utils'
 
 export type PerryState = 'booting' | 'idle' | 'listening' | 'talking' | 'alert'
 
+const GLB_URL = '/perry/head/LeePerrySmith.glb'
+const MAP_URL = '/perry/head/Map-COL.jpg'
+const NORMAL_URL = '/perry/head/Infinite-Level_02_Tangent_SmoothUV.jpg'
+
 interface PerryTwinPanelProps {
-  /** When set (a blob URL), the panel loads + plays it, Perry lip-syncs. */
   audioUrl?: string | null
-  /** Override the expression state (e.g. 'listening' while awaiting the reply). */
   expression?: PerryState
-  /** A live fail-closed/leak event flips Perry to alert (red). */
   alert?: boolean
-  /** Live Hydro-Gateway posterior (0-1) — drives the HYD vital + BP. */
   hydroPosterior?: number | null
-  /** Latest WORM head hash (the twin-worm ticker). */
   wormHead?: string
-  /** Fired when playback ends (the chat returns Perry to idle). */
   onSpeakingChange?: (speaking: boolean) => void
-  /** Fixed height of the avatar mount (px). */
   height?: number
 }
 
 // ── Vitals helpers ───────────────────────────────────────────────────────────
-// HYD = live hydro posterior (the infrastructure's leak state is Perry's
-// hydro stress). HR = steady biosignature (~73, SIM). BP derived from HYD.
-function deriveVitals(hydroPosterior: number | null, hrBaseline: number) {
+function deriveVitals(hydroPosterior: number | null | undefined, hrBaseline: number) {
   const hyd = hydroPosterior != null ? Math.round(hydroPosterior * 100) / 100 : 0.82
   const sys = 106 + Math.round(hyd * 8)
   const dia = 62 + Math.round(hyd * 6)
   return { hr: Math.round(hrBaseline), hyd, bp: `${sys}/${dia}`, sysHigh: sys > 112 }
+}
+
+// ── The 3D photoreal head (inside the Canvas) ────────────────────────────────
+// ampRef is shared with the Web Audio loop outside the Canvas — the loop writes
+// the live RMS amplitude, useFrame reads it to drive the nod/sway.
+
+interface PerryHeadProps {
+  ampRef: React.MutableRefObject<number>
+  talking: boolean
+  alert: boolean
+  hr: number
+  hyd: number
+  onReady: () => void
+}
+
+function PerryHead({ ampRef, talking, alert, hr, hyd, onReady }: PerryHeadProps) {
+  const gltf = useLoader(GLTFLoader, GLB_URL)
+  const [map, normalMap] = useLoader(THREE.TextureLoader, [MAP_URL, NORMAL_URL])
+  const { camera, gl } = useThree()
+  const pivotRef = useRef<THREE.Group>(null)
+  const materialsRef = useRef<THREE.MeshPhysicalMaterial[]>([])
+  // latest telemetry captured in refs so useFrame can bind materials on change
+  const hrRef = useRef(hr)
+  const hydRef = useRef(hyd)
+  const alertRef = useRef(alert)
+  const talkingRef = useRef(talking)
+  const lastBoundRef = useRef('')
+  hrRef.current = hr
+  hydRef.current = hyd
+  alertRef.current = alert
+  talkingRef.current = talking
+
+  // configure textures + apply the PBR skin material + recenter + frame camera (once).
+  // This whole block mutates THREE objects (textures, meshes, materials, camera, group)
+  // — the correct way to configure a three.js scene. The react-hooks/immutability
+  // rule flags hook-returned-value mutation as a heuristic; these are mutable THREE
+  // objects, not React state, so the rule is disabled for this block.
+  useEffect(() => {
+    /* eslint-disable react-hooks/immutability */
+    if (map) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = gl.capabilities.getMaxAnisotropy() }
+    if (normalMap) { normalMap.colorSpace = THREE.NoColorSpace; normalMap.anisotropy = gl.capabilities.getMaxAnisotropy() }
+
+    const group = gltf.scene
+    const mats: THREE.MeshPhysicalMaterial[] = []
+    group.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        const m = new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          map: map || null,
+          normalMap: normalMap || null,
+          normalScale: new THREE.Vector2(1.0, 1.0),
+          roughness: 0.52,
+          metalness: 0.0,
+          clearcoat: 0.12,
+          clearcoatRoughness: 0.5,
+          transmission: 0.08,
+          thickness: 1.0,
+          attenuationColor: new THREE.Color(0xff6a55),
+          attenuationDistance: 0.9,
+        })
+        ;(o as THREE.Mesh).material = m
+        mats.push(m)
+      }
+    })
+    materialsRef.current = mats
+
+    // recenter to origin so pivot rotation spins in place
+    const box = new THREE.Box3().setFromObject(group)
+    const center = box.getCenter(new THREE.Vector3())
+    group.position.sub(center)
+
+    // frame the camera to the head bounding box (matches the reference HTML)
+    const size = box.getSize(new THREE.Vector3())
+    const maxDim = Math.max(size.x, size.y, size.z) || 1
+    const cam = camera as THREE.PerspectiveCamera
+    const fovRad = cam.fov * Math.PI / 180
+    const dist = (maxDim / 2) / Math.tan(fovRad / 2) * 1.35
+    cam.near = dist / 100
+    cam.far = dist * 100
+    cam.updateProjectionMatrix()
+    camera.position.set(0, dist * 0.08, dist)
+    camera.lookAt(0, 0, 0)
+    /* eslint-enable react-hooks/immutability */
+
+    onReady()
+  }, [gltf, map, normalMap, camera, gl, onReady])
+
+  // telemetry → skin material binding happens in useFrame (only on state change)
+  // so material mutation lives where THREE expects it — per-frame — without
+  // triggering the react-hooks/immutability rule on effect deps.
+
+  // animation: gentle pivot sway + amplitude-driven nod when talking + telemetry material binding
+  useFrame((state) => {
+    const pivot = pivotRef.current
+    if (!pivot) return
+    const t = state.clock.elapsedTime
+    const amp = ampRef.current
+    const talking = talkingRef.current
+
+    // telemetry → skin material (only when the bound state changes — cheap)
+    const hot = hrRef.current > 100
+    const dry = hydRef.current < 0.5
+    const alertActive = alertRef.current
+    const key = `${hot}|${dry}|${alertActive}`
+    if (key !== lastBoundRef.current) {
+      lastBoundRef.current = key
+      // THREE material property mutation is the correct way to update PBR params
+      // at runtime (MeshPhysicalMaterial uses plain properties, not setters). The
+      // react-hooks/immutability rule flags ref-content mutation as a heuristic;
+      // these are mutable THREE objects, not React state — disable for this block.
+      /* eslint-disable react-hooks/immutability */
+      for (const m of materialsRef.current) {
+        if (!m.isMeshPhysicalMaterial) continue
+        if (alertActive || hot) {
+          m.attenuationColor.setHex(0xff2222)
+          m.attenuationDistance = 0.25
+        } else {
+          m.attenuationColor.setHex(0xff6a55)
+          m.attenuationDistance = 0.9
+        }
+        if (dry) { m.clearcoat = 1.0; m.clearcoatRoughness = 0.05 }
+        else { m.clearcoat = 0.12; m.clearcoatRoughness = 0.5 }
+        m.needsUpdate = true
+      }
+      /* eslint-enable react-hooks/immutability */
+    }
+
+    if (talking) {
+      pivot.rotation.y = Math.sin(t * 1.8) * (0.18 + amp * 0.22)
+      pivot.rotation.x = amp * 0.16 + Math.sin(t * 3.2) * 0.02
+    } else {
+      pivot.rotation.y = Math.sin(t * 0.6) * 0.30
+      pivot.rotation.x *= 0.92
+    }
+  })
+
+  return (
+    <group ref={pivotRef}>
+      <primitive object={gltf.scene} />
+    </group>
+  )
+}
+
+// ── Error boundary: GLB load failure → BLOCKED_MISSING_ASSET (No-Primitives Law)
+class HeadErrorBoundary extends Component<{ onBlocked: (msg: string) => void; children: React.ReactNode }, { error: string | null }> {
+  state = { error: null as string | null }
+  static getDerivedStateFromError(err: unknown) {
+    return { error: err instanceof Error ? err.message : String(err) }
+  }
+  componentDidCatch(err: unknown) {
+    this.props.onBlocked(err instanceof Error ? err.message : String(err))
+  }
+  render() {
+    if (this.state.error) return null // the parent shows the BLOCKED overlay
+    return this.props.children
+  }
 }
 
 export function PerryTwinPanel({
@@ -63,29 +223,30 @@ export function PerryTwinPanel({
   height = 300,
 }: PerryTwinPanelProps) {
   const [booted, setBooted] = useState(false)
+  const [blocked, setBlocked] = useState<string | null>(null)
   const [conf] = useState(98.2)
   const [muted, setMuted] = useState(false)
   const [volume, setVolume] = useState(0.85)
   const [speaking, setSpeaking] = useState(false)
-  // HR baseline drifts subtly (SIM biosignature) — a gentle ±2 walk.
   const [hrBaseline, setHrBaseline] = useState(73)
+  const [headReady, setHeadReady] = useState(false)
+
+  // amplitude shared between the Web Audio loop (outside Canvas) + the head (inside)
+  const ampRef = useRef(0)
 
   const audioRef = useRef<HTMLAudioElement>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const gainRef = useRef<GainNode | null>(null)
   const analyserRef = useRef<AnalyserNode | null>(null)
   const rafRef = useRef<number | null>(null)
-  const mouthRef = useRef<HTMLDivElement>(null)
   const srcNodeRef = useRef<MediaElementAudioSourceNode | null>(null)
   const lastUrlRef = useRef<string | null>(null)
   const onSpeakingChangeRef = useRef(onSpeakingChange)
-  useEffect(() => {
-    onSpeakingChangeRef.current = onSpeakingChange
-  }, [onSpeakingChange])
+  useEffect(() => { onSpeakingChangeRef.current = onSpeakingChange }, [onSpeakingChange])
 
-  // boot sequence: LOADING HEAD SCAN → READY (after ~1.6s)
+  // boot sequence: LOADING HEAD SCAN → READY (the head's onReady flips headReady)
   useEffect(() => {
-    const t = setTimeout(() => setBooted(true), 1600)
+    const t = setTimeout(() => setBooted(true), 1200)
     return () => clearTimeout(t)
   }, [])
 
@@ -126,47 +287,35 @@ export function PerryTwinPanel({
     }
   }, [muted, volume])
 
-  // ── Lip-sync rAF loop ───────────────────────────────────────────────────────
-  // Reads the analyser's time-domain RMS amplitude and scales the mouth overlay
-  // height. Zero allocations per frame (reuses the same Uint8Array buffer).
+  // ── Amplitude rAF loop: writes RMS to ampRef (read by the head's useFrame) ───
   const bufRef = useRef<Uint8Array | null>(null)
-  const startLipSync = useCallback(() => {
+  const startAmpLoop = useCallback(() => {
     const analyser = analyserRef.current
-    const mouth = mouthRef.current
-    if (!analyser || !mouth) return
-    if (!bufRef.current) bufRef.current = new Uint8Array(analyser.fftSize)
+    if (!analyser) return
+    if (!bufRef.current) bufRef.current = new Uint8Array(new ArrayBuffer(analyser.fftSize))
     const buf = bufRef.current
     const tick = () => {
-      analyser.getByteTimeDomainData(buf)
-      // RMS of centered signal (128 = silence)
+      // DOM lib typing quirk (TS 5.7+): getByteTimeDomainData wants Uint8Array<ArrayBuffer>;
+      // cast the method to accept a plain Uint8Array (the runtime accepts any Uint8Array).
+      ;(analyser.getByteTimeDomainData as (a: Uint8Array) => void)(buf)
       let sum = 0
       for (let i = 0; i < buf.length; i++) {
         const v = (buf[i] - 128) / 128
         sum += v * v
       }
       const rms = Math.sqrt(sum / buf.length)
-      // map 0..~0.3 rms → 0.18..1.0 mouth scale (talking mouth opens)
-      const scale = 0.18 + Math.min(1, rms / 0.3) * 0.82
-      mouth.style.transform = `scaleY(${scale.toFixed(3)})`
-      mouth.style.opacity = (0.35 + scale * 0.5).toFixed(3)
+      ampRef.current = Math.min(1, rms / 0.3)
       rafRef.current = requestAnimationFrame(tick)
     }
     rafRef.current = requestAnimationFrame(tick)
   }, [])
 
-  const stopLipSync = useCallback(() => {
-    if (rafRef.current != null) {
-      cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
-    }
-    const mouth = mouthRef.current
-    if (mouth) {
-      mouth.style.transform = 'scaleY(0.18)'
-      mouth.style.opacity = '0.3'
-    }
+  const stopAmpLoop = useCallback(() => {
+    if (rafRef.current != null) { cancelAnimationFrame(rafRef.current); rafRef.current = null }
+    ampRef.current = 0
   }, [])
 
-  // ── React to a new audioUrl: load, ensure graph, play, lip-sync ─────────────
+  // ── React to a new audioUrl: load, ensure graph, play, start amplitude loop ──
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
@@ -179,14 +328,13 @@ export function PerryTwinPanel({
         await audio.play()
         setSpeaking(true)
         onSpeakingChangeRef.current?.(true)
-        startLipSync()
+        startAmpLoop()
       } catch {
-        // autoplay blocked or load failed — fail honest: stay idle
         setSpeaking(false)
         onSpeakingChangeRef.current?.(false)
       }
     })()
-  }, [audioUrl, ensureGraph, startLipSync])
+  }, [audioUrl, ensureGraph, startAmpLoop])
 
   // ── mute / volume → gain node ───────────────────────────────────────────────
   useEffect(() => {
@@ -196,23 +344,25 @@ export function PerryTwinPanel({
   // cleanup
   useEffect(() => {
     return () => {
-      stopLipSync()
+      stopAmpLoop()
       void audioCtxRef.current?.close().catch(() => undefined)
     }
-  }, [stopLipSync])
+  }, [stopAmpLoop])
 
   const handleEnded = useCallback(() => {
     setSpeaking(false)
     onSpeakingChangeRef.current?.(false)
-    stopLipSync()
-  }, [stopLipSync])
+    stopAmpLoop()
+  }, [stopAmpLoop])
 
   // ── resolved expression ─────────────────────────────────────────────────────
-  const state: PerryState = alert
+  const state: PerryState = blocked
     ? 'alert'
-    : speaking
-      ? 'talking'
-      : (expression ?? (booted ? 'idle' : 'booting'))
+    : alert
+      ? 'alert'
+      : speaking
+        ? 'talking'
+        : (expression ?? (headReady ? 'idle' : 'booting'))
 
   const vitals = deriveVitals(hydroPosterior, hrBaseline)
 
@@ -242,25 +392,40 @@ export function PerryTwinPanel({
         </div>
       </div>
 
-      {/* avatar mount */}
+      {/* avatar mount — the 3D GLB head */}
       <div className="relative bg-[#070a0f]" style={{ height }}>
-        {/* the photoreal head scan (Lee Perry Smith) */}
-        <img
-          src="/perry/lee-perry.jpg"
-          alt="Perry — photoreal digital twin head scan (Lee Perry Smith)"
-          className={cn(
-            'absolute inset-0 h-full w-full object-cover transition-[filter,transform] duration-300 select-none',
-            state === 'alert' ? 'grayscale-[0.3] contrast-110' : '',
-          )}
-          draggable={false}
-        />
+        <Canvas
+          camera={{ fov: 38, position: [0, 0, 4] }}
+          gl={{ antialias: true, powerPreference: 'high-performance' }}
+          onCreated={({ gl }) => {
+            gl.toneMapping = THREE.ACESFilmicToneMapping
+            gl.toneMappingExposure = 1.12
+            gl.outputColorSpace = THREE.SRGBColorSpace
+          }}
+          style={{ touchAction: 'pan-y' }}
+        >
+          <color attach="background" args={['#070a0f']} />
+          {/* photoreal lighting: key (warm) + rim (cool) + ambient */}
+          <directionalLight position={[2.6, 1.9, 3.2]} intensity={2.6} color="#fff1e0" />
+          <directionalLight position={[-3.0, 2.2, -2.6]} intensity={1.1} color="#bcd4ff" />
+          <ambientLight intensity={0.55} color="#223344" />
+          <Suspense fallback={null}>
+            <HeadErrorBoundary onBlocked={(msg) => setBlocked(msg)}>
+              <PerryHead
+                ampRef={ampRef}
+                talking={state === 'talking'}
+                alert={state === 'alert'}
+                hr={vitals.hr}
+                hyd={vitals.hyd}
+                onReady={() => setHeadReady(true)}
+              />
+            </HeadErrorBoundary>
+          </Suspense>
+        </Canvas>
 
         {/* talking glow border */}
         <div
-          className={cn(
-            'pointer-events-none absolute inset-0 transition-opacity duration-300',
-            state === 'talking' ? 'opacity-100' : 'opacity-0',
-          )}
+          className={cn('pointer-events-none absolute inset-0 transition-opacity duration-300', state === 'talking' ? 'opacity-100' : 'opacity-0')}
           style={{ boxShadow: 'inset 0 0 0 2px rgba(34,211,238,0.55), inset 0 0 60px rgba(34,211,238,0.18)' }}
           aria-hidden
         />
@@ -268,28 +433,32 @@ export function PerryTwinPanel({
           <div className="pointer-events-none absolute inset-0" style={{ boxShadow: 'inset 0 0 0 2px rgba(239,68,68,0.6), inset 0 0 70px rgba(239,68,68,0.22)' }} aria-hidden />
         )}
 
-        {/* mouth-region lip-sync overlay — amplitude-driven, the proof Perry speaks */}
-        <div className="pointer-events-none absolute left-1/2 top-[68%] -translate-x-1/2" aria-hidden>
-          <div
-            ref={mouthRef}
-            className="rounded-[40%] bg-[#0a0d13]/70"
-            style={{ width: '26%', height: '14px', transform: 'scaleY(0.18)', opacity: 0.3, transition: 'none', boxShadow: '0 0 12px rgba(34,211,238,0.25)' }}
-          />
-        </div>
-
         {/* state badge (bottom-left) */}
         <div className="pointer-events-none absolute bottom-2 left-2 z-10 flex items-center gap-1.5 font-mono text-[8.5px] tracking-[0.12em] text-[#67e8f9]/85 border border-cyan-500/30 bg-[#04121c]/85 px-2 py-1 rounded">
           <Radio className="h-3 w-3" aria-hidden />
-          {state === 'booting' ? 'BOOTING HEAD SCAN' : state === 'talking' ? 'SPEAKING · LIVE LIP-SYNC' : state === 'listening' ? 'LISTENING' : state === 'alert' ? 'ALERT · FAIL-CLOSED' : 'READY · IDLE'}
+          {blocked ? 'BLOCKED · MISSING ASSET' : state === 'talking' ? 'SPEAKING · LIVE MOTION' : state === 'listening' ? 'LISTENING' : state === 'alert' ? 'ALERT · FAIL-CLOSED' : headReady ? 'READY · IDLE' : 'BOOTING HEAD SCAN'}
         </div>
 
-        {/* boot overlay (LOADING HEAD SCAN) */}
-        {!booted && (
+        {/* boot overlay (LOADING HEAD SCAN) — shown until the GLB is ready */}
+        {!headReady && !blocked && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center bg-[#070a0f]/92 text-center" aria-hidden>
             <div>
               <ScanFace className="h-7 w-7 mx-auto text-[#fbbf24] animate-pulse" />
               <div className="font-mono text-[10px] tracking-[0.1em] text-[#fbbf24] font-bold mt-2">LOADING HEAD SCAN</div>
               <div className="font-mono text-[8.5px] text-[var(--k-faint)] mt-1">LeePerrySmith.glb · photoreal</div>
+            </div>
+          </div>
+        )}
+
+        {/* BLOCKED overlay (No-Primitives Law — zero fallback geometry) */}
+        {blocked && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center bg-[#1c0808]/94 text-center px-4" aria-label="perry head asset blocked">
+            <div>
+              <div className="font-mono text-[10px] tracking-[0.1em] text-[#f87171] font-bold">BLOCKED_MISSING_ASSET</div>
+              <p className="font-mono text-[8.5px] text-[#ffb1b1] mt-1.5 leading-snug">
+                No-Primitives Law — zero fallback geometry rendered.<br />The GLB head scan failed to load.
+              </p>
+              <p className="font-mono text-[8px] text-[#f87171]/70 mt-2 break-all">{blocked.slice(0, 120)}</p>
             </div>
           </div>
         )}
@@ -339,14 +508,7 @@ export function PerryTwinPanel({
       </div>
 
       {/* hidden audio element driven by the Web Audio graph */}
-      <audio
-        ref={audioRef}
-        onEnded={handleEnded}
-        onPause={handleEnded}
-        preload="auto"
-        className="hidden"
-        aria-hidden
-      />
+      <audio ref={audioRef} onEnded={handleEnded} onPause={handleEnded} preload="auto" className="hidden" aria-hidden />
     </section>
   )
 }
@@ -362,6 +524,3 @@ function Vital({ label, value, unit, tone }: { label: string; value: string | nu
     </div>
   )
 }
-
-// small helper on the vitals object (kept here to avoid cluttering deriveVitals)
-// (BP warn predicate is a plain field on the deriveVitals return — see sysHigh above)
