@@ -31,6 +31,7 @@ import {
   MessageSquare,
   Orbit,
   Power,
+  Radar,
   Rows3,
   Sparkles,
   Table2,
@@ -48,6 +49,7 @@ import { useToast } from '@/hooks/use-toast'
 import { EstateView } from '@/components/kariega/estate-view'
 import { PerryAgentChat } from '@/components/kariega/perry-agent-chat'
 import { PlanetaryTwinView } from '@/components/kariega/planetary-twin-view'
+import EstateShell from '@/components/estate/estate-shell'
 import { PipelineView } from '@/components/kariega/pipeline-view'
 import { ModelsView } from '@/components/kariega/models-view'
 import { EventsView } from '@/components/kariega/events-view'
@@ -82,6 +84,7 @@ const NAV_COMMAND: NavItem[] = [
   { id: 'outreach', label: 'Outreach', icon: Target, hint: 'Business development pipeline · AI-drafted first touches · WORM-logged' },
   { id: 'twin', label: 'Twin', icon: Orbit, hint: 'Planetary Digital Twin · Gqeberha massing · hydro-basin · neural observatory' },
   { id: 'perry', label: 'Perry', icon: Headset, hint: 'Perry digital-twin avatar · embodied agent mesh · TTS lip-sync · WORM-utteranced' },
+  { id: 'vvu', label: 'VVU', icon: Radar, hint: 'VVU Estate · ground-truth evidence console · edge ledger · gap reviews · audit receipts · contracts' },
 ]
 const NAV_OPS: NavItem[] = [
   { id: 'estate', label: 'Estate', icon: Factory, hint: 'Industry asset monitoring · fail-closed telemetry' },
@@ -163,6 +166,26 @@ export function Console() {
     if (view === 'perry') return <PerryAgentChat />
     return <AgentsView />
   })()
+
+  // ── VVU Estate — full-console takeover (its own shell, header, rail, footer) ──
+  // The VVU Estate console is a self-contained ground-truth evidence workspace
+  // with its own WORM EdgeEvent ledger, gap reviews, audit receipts, and contract
+  // validation. It takes over the full viewport; the floating back button returns
+  // to the Kariega Command Center.
+  if (view === 'vvu') {
+    return (
+      <div className="relative">
+        <EstateShell />
+        <button
+          onClick={() => setView('command')}
+          className="fixed top-2 right-3 z-[60] inline-flex items-center gap-1.5 rounded-md border border-[var(--k-border)] bg-[var(--k-panel)] px-2.5 py-1.5 font-mono text-[9px] font-bold tracking-[0.1em] text-[var(--k-amber)] hover:bg-[var(--k-amber-t)] transition-colors no-print"
+          aria-label="back to kariega console"
+        >
+          ← KARIEGA CONSOLE
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div

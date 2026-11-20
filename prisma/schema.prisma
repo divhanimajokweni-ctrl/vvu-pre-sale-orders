@@ -259,3 +259,85 @@ model OutreachAction {
   actedAt     DateTime @default(now())
   @@index([contactId])
 }
+
+
+// ─── VVU ESTATE models (ingested from kariega-console-code) ───
+// WORM hash-chained evidence ledger + epistemic gap reviews + audit receipts + workflow + contract verdict log + settings
+model EdgeEvent {
+  id         String    @id @default(cuid())
+  seq        Int       @unique // monotonic ledger sequence
+  nodeId     String // e.g. GQ-STRUANDALE-01, GQ-WALMER-PERIM-02, OPERATOR-01
+  kind       String // acoustic.db | flow.lpm | vibration.hz | device.gps | operator.note
+  payload    String // canonical JSON: {value,unit} | {lat,lon,accuracy} | {text}
+  source     String // hardware-attested | operator-entered | operator-extracted-note
+  receivedAt DateTime // server seal time (chain input)
+  sampledAt  DateTime? // device/operator sample time if provided
+  edgeSeq    Int? // device-local monotonic sequence (store-and-forward)
+  prevHash   String // chain_hash_{n-1}
+  chainHash  String // chain_hash_n
+
+  @@index([nodeId])
+  @@index([kind])
+  @@index([receivedAt])
+}
+model GapReview {
+  id            String   @id @default(cuid())
+  claim         String
+  evidenceNotes String   @default("")
+  linkedSeqs    String // JSON number array of EdgeEvent.seq
+  verdict       String // SUPPORTED | PARTIAL | UNSUPPORTED
+  confidence    Float // 0..1
+  gaps          String // JSON gap matrix [{gap_id,severity,domain,description,action,status}]
+  summary       String   @default("")
+  engine        String   @default("eis-rule-v1") // deterministic fail-closed engine
+  evaluatedSeqs Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+}
+model AuditReceipt {
+  id           String   @id @default(cuid())
+  auditId      String   @unique // aud_...
+  seqStart     Int
+  seqEnd       Int
+  eventCount   Int
+  genesisHash  String
+  terminalHash String
+  verdict      String // VERIFIED_UNBROKEN | TAMPER_DETECTED | EMPTY
+  receiptJson  String // full vvu-audit-receipt-v1 bundle
+  createdAt    DateTime @default(now())
+}
+model WorkflowItem {
+  id           String   @id @default(cuid())
+  stage        String   @default("INGESTED") // INGESTED | GAP_REVIEW_PENDING | REMEDIATION_REQUIRED | SEALED
+  claim        String
+  linkedSeqs   String // JSON number array
+  reviewId     String? // latest GapReview bound to this item
+  verdict      String? // latest verdict snapshot
+  notes        String   @default("[]") // JSON remediation log [{at,note,author}]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([stage])
+}
+model ContractVerdictLog {
+  id          String   @id @default(cuid())
+  contractId  String   @default("vvu.edge-event")
+  contractVer Int      @default(1)
+  verdict     String // SEALED | REJECTED | DRY_VALID | DRY_REJECTED
+  codes       String // JSON string array: ["OK"] or rejection codes
+  nodeId      String? // parsed node_id when envelope reached that stage
+  kind        String? // parsed kind when envelope reached that stage
+  issues      String   @default("[]") // JSON field-level diagnostics [{field,code,message}]
+  packetHash  String // sha256 of canonical packet (no secret material)
+  dryRun      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([verdict])
+}
+model EstateSetting {
+  key       String   @id // e.g. EDGE_INGEST_KEY
+  value     String
+  updatedAt DateTime @updatedAt
+}
