@@ -24,6 +24,7 @@ import {
   Vote,
   WifiOff,
 } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import type { LucideIcon } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { OnboardingFunnel } from '@/components/command-center/onboarding-funnel'
@@ -38,6 +39,13 @@ function zarFmt(v: number): string {
   return `R${Math.round(v).toLocaleString('en-ZA')}`
 }
 
+// The WebGL Spatial Twin (runner spec): client-only, lazy — never blocks SSR
+// or the widget grid's first paint. Fade-in via the shell's k-fade-in.
+const SpatialTwin3D = dynamic(() => import('@/components/kariega/spatial-twin-3d'), {
+  ssr: false,
+  loading: () => <div className="k-panel h-[344px] sm:h-[424px] grid place-items-center"><span className="k-label animate-pulse">INITIALIZING SPATIAL TWIN · WEBGL…</span></div>,
+})
+
 export function CommandCenterView() {
   const { role } = useCommandCenter()
   const { data: business, isLoading, isError, refetch } = useBusinessState()
@@ -45,9 +53,17 @@ export function CommandCenterView() {
   const isOperator = role === 'OPERATOR'
 
   // ── Day 0 → PROVISIONING: the dashboard IS the funnel (the spec's
-  // OnboardingFunnel + CTA-block doctrine). The widget grid replaces it only
-  // once the Constitution's terminal control state is reached. ────────────────
-  if (business?.isEmpty || business?.systemStatus === 'PROVISIONING') return <OnboardingFunnel />
+  // OnboardingFunnel + CTA-block doctrine) — with the wireframe twin as its
+  // Day-0 CTA surface ("upload CAD or connect OpenFreeMap"). The widget grid
+  // replaces it only once the terminal control state is reached. ──────────
+  if (business?.isEmpty || business?.systemStatus === 'PROVISIONING') {
+    return (
+      <div className="space-y-4 k-fade-in">
+        <SpatialTwin3D day0 />
+        <OnboardingFunnel />
+      </div>
+    )
+  }
 
   if (isLoading && !business) {
     return (
@@ -75,6 +91,9 @@ export function CommandCenterView() {
 
   return (
     <div className="space-y-4 k-fade-in">
+      {/* The WebGL Spatial Twin — hero of the COMMAND view (runner spec) */}
+      <SpatialTwin3D />
+
       {/* KPI strip */}
       <div className="k-panel p-4">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-3">

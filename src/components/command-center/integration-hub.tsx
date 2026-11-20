@@ -493,6 +493,15 @@ export function IntegrationHub(props: IntegrationHubProps) {
                       >
                         OPEN PERIMETER TWIN
                       </a>
+                      <a
+                        href="/surface-twin.html"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Kariega Mk-III Surface Intelligence Twin — parametric DTM · perception-layer attestation · N_ind participation ratio"
+                        className={cn(KBTN_BASE, KBTN_SKIN.secondary.base, KBTN_SKIN.secondary.hover, 'mt-2')}
+                      >
+                        OPEN SURFACE TWIN (MK-III)
+                      </a>
                     </div>
                   </div>
                 </article>
