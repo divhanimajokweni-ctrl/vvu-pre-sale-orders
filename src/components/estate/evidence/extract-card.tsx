@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Loader2, NotebookPen, ScanLine } from "lucide-react";
+import { useRef, useState } from "react";
+import { Eye, Loader2, NotebookPen, ScanLine } from "lucide-react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -42,6 +42,23 @@ export function ExtractCard({ onMutate }: { onMutate: () => void }) {
   const [summary, setSummary] = useState<SealSummary | null>(null);
   const [sealError, setSealError] = useState<string | null>(null);
 
+  // VLM image extraction state
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [vlmImage, setVlmImage] = useState<string | null>(null);
+  const [vlmName, setVlmName] = useState<string>("");
+  const [vlmExtracting, setVlmExtracting] = useState(false);
+  const [vlmResult, setVlmResult] = useState<{
+    title?: string | null;
+    source?: string | null;
+    category?: string | null;
+    summary?: string | null;
+    key_terms?: string[] | null;
+    raw?: string;
+  } | null>(null);
+  const [vlmError, setVlmError] = useState<string | null>(null);
+  const [vlmSealing, setVlmSealing] = useState(false);
+  const [vlmSealed, setVlmSealed] = useState<string | null>(null);
+
   function toggle(index: number) {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -57,6 +74,99 @@ export function ExtractCard({ onMutate }: { onMutate: () => void }) {
 
   function clearAll() {
     setSelected(new Set());
+  }
+
+  function onPickImage(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setVlmName(file.name);
+    setVlmResult(null);
+    setVlmError(null);
+    setVlmSealed(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      setVlmImage(typeof reader.result === "string" ? reader.result : null);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function runVlmExtract() {
+    if (!vlmImage) {
+      setVlmError("select a field-note image first");
+      return;
+    }
+    setVlmExtracting(true);
+    setVlmError(null);
+    setVlmResult(null);
+    setVlmSealed(null);
+    try {
+      const res = await postJson<{
+        ok: boolean;
+        error?: string;
+        detail?: string;
+        structured?: {
+          title?: string | null;
+          source?: string | null;
+          category?: string | null;
+          summary?: string | null;
+          key_terms?: string[] | null;
+        } | null;
+        raw?: string;
+      }>("/api/evidence/extract/vlm", { image: vlmImage });
+      if (!res.ok) {
+        setVlmError(
+          `${res.error ?? "VLM_ERROR"}${res.detail ? " — " + res.detail.slice(0, 120) : ""}`
+        );
+        return;
+      }
+      setVlmResult({ ...(res.structured ?? {}), raw: res.raw });
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setVlmError(err.reason ? `${err.code} — ${err.reason}` : err.code);
+      } else {
+        setVlmError("NETWORK_UNREACHABLE — VLM service offline");
+      }
+    } finally {
+      setVlmExtracting(false);
+    }
+  }
+
+  async function sealVlmAsNote() {
+    if (!vlmResult) return;
+    setVlmSealing(true);
+    setVlmSealed(null);
+    try {
+      const title = vlmResult.title ?? "(unparsed VLM extraction)";
+      const terms = Array.isArray(vlmResult.key_terms)
+        ? vlmResult.key_terms.filter(Boolean).slice(0, 8).join(", ")
+        : "";
+      const note = [
+        `VLM field-note extraction — ${vlmName || "image"}`,
+        `title: ${title}`,
+        vlmResult.source ? `source: ${vlmResult.source}` : "",
+        vlmResult.category ? `category: ${vlmResult.category}` : "",
+        terms ? `key_terms: ${terms}` : "",
+        vlmResult.summary ? `summary: ${vlmResult.summary}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      await sealEvent({
+        node_id: nodeId.trim() || "OPERATOR-01",
+        kind: "operator.note",
+        payload: { note },
+        source: "operator-extracted-note",
+      });
+      setVlmSealed("SEALED");
+      onMutate();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setVlmSealed(`REJECTED — ${err.code}`);
+      } else {
+        setVlmSealed("REJECTED — NETWORK_ERROR");
+      }
+    } finally {
+      setVlmSealing(false);
+    }
   }
 
   async function runExtract() {
@@ -321,6 +431,127 @@ export function ExtractCard({ onMutate }: { onMutate: () => void }) {
             })}
           </div>
         )}
+
+        {/* VLM image extraction */}
+        <div className="mt-2 rounded-lg border border-[var(--ground-line)] bg-[var(--ground-panel2)] p-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="vvu-label">VLM IMAGE EXTRACT</span>
+            <span className="vvu-chip vvu-chip-cyan">z-ai-web-dev-sdk</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
+              onChange={onPickImage}
+              className="hidden"
+              aria-label="select field-note image"
+            />
+            <button
+              type="button"
+              className="vvu-btn"
+              onClick={() => fileRef.current?.click()}
+              disabled={vlmExtracting || vlmSealing}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              {vlmImage ? "CHANGE IMAGE" : "SELECT IMAGE"}
+            </button>
+            {vlmName ? (
+              <span className="mono text-[11px] text-[var(--ground-text2)]">
+                {vlmName}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              className="vvu-btn vvu-btn-primary"
+              onClick={() => void runVlmExtract()}
+              disabled={!vlmImage || vlmExtracting}
+            >
+              {vlmExtracting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ScanLine className="h-3.5 w-3.5" />
+              )}
+              VLM EXTRACT
+            </button>
+            {vlmResult ? (
+              <button
+                type="button"
+                className="vvu-btn vvu-btn-primary"
+                onClick={() => void sealVlmAsNote()}
+                disabled={vlmSealing}
+              >
+                {vlmSealing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <NotebookPen className="h-3.5 w-3.5" />
+                )}
+                SEAL AS NOTE
+              </button>
+            ) : null}
+          </div>
+
+          {vlmError ? (
+            <div className="mt-2 rounded-md border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.06)] px-3 py-2">
+              <span className="vvu-chip vvu-chip-red">VLM ERROR</span>
+              <p className="mono mt-1.5 text-[11px] text-[var(--ground-text2)]">
+                {vlmError}
+              </p>
+            </div>
+          ) : null}
+
+          {vlmResult ? (
+            <div className="mt-2 space-y-1 rounded-md border border-[var(--ground-line)] bg-[var(--ground-panel)] px-3 py-2">
+              <div className="mono text-[12px] font-semibold text-[var(--ground-text)]">
+                {vlmResult.title ?? "(no title extracted)"}
+              </div>
+              {vlmResult.source ? (
+                <div className="mono text-[10.5px] text-[var(--ground-dim)]">
+                  source: {vlmResult.source}
+                </div>
+              ) : null}
+              {vlmResult.category ? (
+                <div className="mono text-[10.5px] text-[var(--ground-dim)]">
+                  category: {vlmResult.category}
+                </div>
+              ) : null}
+              {Array.isArray(vlmResult.key_terms) && vlmResult.key_terms.length ? (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {vlmResult.key_terms.slice(0, 10).map((t, i) => (
+                    <span key={`${t}-${i}`} className="vvu-chip vvu-chip-amber">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              {vlmResult.summary ? (
+                <p className="mono pt-1 text-[11px] leading-relaxed text-[var(--ground-text2)]">
+                  {vlmResult.summary}
+                </p>
+              ) : null}
+              {vlmSealed ? (
+                <div className="pt-1">
+                  <span
+                    className={
+                      vlmSealed.startsWith("SEALED")
+                        ? "vvu-chip vvu-chip-lime"
+                        : "vvu-chip vvu-chip-red"
+                    }
+                  >
+                    {vlmSealed}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <p className="mono mt-2 text-[10px] leading-relaxed text-[var(--ground-dim)]">
+            VLM extraction runs server-side via z-ai-web-dev-sdk. The model output
+            is operator-extracted, not hardware-attested — sealing it records the
+            extraction itself as evidence of an operator reading, never as a
+            sensor reading.
+          </p>
+        </div>
 
         <p className="mono text-[10px] leading-relaxed text-[var(--ground-dim)]">
           Extraction only detects quantities physically present in the note text.
