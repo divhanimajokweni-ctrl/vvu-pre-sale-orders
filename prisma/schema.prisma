@@ -1,0 +1,203 @@
+// KARIEGA MLOps C&C — Enterprise Industry Asset Monitoring & Management
+// Prisma schema: durable registry layer (the WORM chain lives in db/chain.json — a local file, per local-first doctrine)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ── Model registry (multi-tenant, offline-first) ─────────────────────────────
+model ModelVersion {
+  id         String   @id @default(cuid())
+  modelId    String // canonical model id, e.g. "yolov8n-surveillance"
+  name       String
+  version    Int @default(1)
+  taskType   String @default("detection") // detection | classification | forecasting | vlm
+  framework  String @default("ultralytics 8.3.77")
+  params     String @default("11.2M")
+  artifact   String @default("best.onnx") // best.pt -> best.onnx artifact gate
+  metrics    String @default("{}") // JSON: { mAP, precision, recall, fpRate, latencyMs }
+  baseline   String @default("{}") // JSON baseline metrics (drift reference)
+  driftScore Float @default(0)
+  driftTrend String @default("[]") // JSON recent drift scores
+  status     String @default("registered") // registered | training | deployed | archived
+  sites      String @default("") // CSV of site ids (multi-tenant scope)
+  chainSeq   Int? // registration receipt seq
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  deployments Deployment[]
+
+  @@index([modelId])
+  @@index([status])
+}
+
+// ── Edge deployments (kilo DEPLOY_MODEL guarded sends) ──────────────────────
+model Deployment {
+  id           String       @id @default(cuid())
+  modelVersion ModelVersion? @relation(fields: [modelVersionId], references: [id])
+  modelVersionId String?
+  modelId      String
+  version      Int
+  targetSite   String
+  targetAsset  String?
+  edgeAgent    String // e.g. "kilo://edge-trainer-07"
+  message      String @default("DEPLOY_MODEL:model=best.onnx")
+  status       String @default("active") // active | rolled_back
+  receiptSeq   Int?
+  deployedAt   DateTime @default(now())
+
+  @@index([modelId])
+  @@index([status])
+}
+
+// ── Six-phase YOLO pipeline runs (phase_N.status: started/ok/degraded/failed) ──
+model PipelineRun {
+  id            String    @id @default(cuid())
+  runNumber     Int
+  trigger       String @default("operator")
+  status        String @default("running") // running | ok | degraded | failed
+  phases        String @default("[]") // JSON phase status timeline
+  artifactChain String @default("[]") // JSON ["best.pt","best.onnx"]
+  startedAt     DateTime @default(now())
+  endedAt       DateTime?
+
+  @@index([runNumber])
+  @@index([status])
+}
+
+// ── CV surveillance events (ALARM SENT / SNIPPED @ 35% threshold) ───────────
+model CVEvent {
+  id         String   @id @default(cuid())
+  cameraId   String
+  assetId    String?
+  className  String // person | vehicle | forklift | intrusion | defect
+  confidence Float
+  threshold  Float @default(0.35)
+  outcome    String // ALARM_SENT | SNIPPED
+  merkleRoot String?
+  receiptSeq Int?
+  createdAt  DateTime @default(now())
+
+  @@index([outcome])
+  @@index([createdAt])
+}
+
+// ── Chain verification records (console + tamper-test runs) ────────────────
+model VerifyRecord {
+  id           String   @id @default(cuid())
+  ok           Boolean
+  entriesCount Int @default(0)
+  head         String @default("")
+  failureMode  String? // GENESIS_MISMATCH | SEQ_GAP | SOURCE_HASH_MISMATCH | CHAIN_LINK_BROKEN | SIG_INVALID | ANCHOR_HASH_MISMATCH
+  warnings     String @default("[]") // JSON array of warning strings
+  source       String @default("console") // console | tamper-test
+  verifiedAt   DateTime @default(now())
+
+  @@index([source])
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// COMMAND CENTER · business layer (Trust Gates, RBAC estate, integrations)
+// Day-0 doctrine: rows are seeded empty; every state transition appends a WORM
+// receipt via the engine. No DELETE endpoints exist anywhere (WORM doctrine).
+// ═════════════════════════════════════════════════════════════════════════════
+
+// ── Operator business identity (Gate 3A prep — ProofBridge verification) ────
+model OperatorProfile {
+  id          String   @id @default("founder") // singleton demo operator
+  company     String   @default("") // e.g. "Vaguely Vanity LLC (Pty) Ltd"
+  cipc        String   @default("") // e.g. "2026/259053/07"
+  bbbee       String   @default("") // e.g. "Level 1"
+  vat         String   @default("") // VAT registration status
+  cipcStatus  String   @default("UNVERIFIED") // UNVERIFIED | VERIFIED
+  vatStatus   String   @default("UNVERIFIED") // UNVERIFIED | VERIFIED
+  mrrTotal    Float    @default(0) // verified MRR accumulator (ZAR)
+  moiWeights  String   @default("{\"founder\":70,\"trust\":20,\"public\":10}") // JSON MOI voting algebra
+  spatialTwin Boolean  @default(false) // CAD/OpenFreeMap twin initialized
+  hasDossier  Boolean  @default(false) // capability statement generated
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ── Trust Gates 3A / 3B / 3C (the Kariega Protocol progression) ─────────────
+model TrustGate {
+  id        String   @id // "3A" | "3B" | "3C"
+  state     String   @default("LOCKED") // LOCKED | PENDING | CERTIFIED
+  progress  Float    @default(0) // 0..1
+  detail    String   @default("") // human-readable status line
+  updatedAt DateTime @updatedAt
+}
+
+// ── Business edge nodes (Gqeberha corridor — retired, never deleted) ────────
+model EdgeNode {
+  id           String   @id @default(cuid())
+  code         String   @unique // e.g. "GQE-N01"
+  name         String
+  site         String // pilot site (VSL / KANU / SEW-EURODRIVE)
+  status       String   @default("STEADY_STATE") // PENDING | STEADY_STATE | DEGRADED | RETIRED
+  steadySince  DateTime @default(now()) // 72h soak clock start
+  warpHours    Float    @default(0) // SIM drill fast-forward (SIM-tagged receipts only)
+  mrr          Float    @default(0) // ZAR monthly recurring contribution
+  consentBasis String   @default("NONE") // OPT_IN | EXISTING_CUSTOMER | NONE (POPIA lawful basis)
+  retired      Boolean  @default(false)
+  receiptSeq   Int? // provisioning WORM receipt seq
+  createdAt    DateTime @default(now())
+}
+
+// ── Integration registry (Payment rails, messaging, accounting/identity) ──
+model Integration {
+  id         String    @id // paystack | stitch | whatsapp | discord | xero | google
+  provider   String
+  category   String    // PAYMENTS | MESSAGING_ALERTS | ACCOUNTING_IDENTITY
+  status     String    @default("DISCONNECTED") // CONNECTED | DISCONNECTED | PENDING_TEMPLATE_APPROVAL | ACTIVE
+  config     String    @default("{}") // JSON (webhook url etc.)
+  lastSyncAt DateTime?
+  lastResult String    @default("") // last outbound/test result
+}
+
+// ── Verified payment ledger (idempotency key = provider eventId) ────────────
+model PaymentEvent {
+  id         String   @id @default(cuid())
+  provider   String // PAYSTACK | STITCH
+  eventId    String   @unique // idempotency key (webhook event id)
+  amount     Float // ZAR
+  currency   String   @default("ZAR")
+  trustGate  String   @default("") // metadata.trust_gate
+  nodeId     String?
+  receiptSeq Int?
+  createdAt  DateTime @default(now())
+
+  @@index([provider])
+}
+
+// ── Hydro-Gateway vertical: leak-detection evidence (WORM, append-only) ────
+model HydroEvent {
+  id            String   @id @default(cuid())
+  eventId       String   @unique // HYD-<epoch>-<rand>
+  triggeredAt   DateTime @default(now())
+  acousticDb    Float    // dB reading at trigger
+  pressureKpa   Float    // pressure deviation at trigger
+  posterior     Float    // Bayesian P(leak | acoustic, pressure)
+  threshold     Float    @default(0.62)
+  visualScores  String   @default("[]") // JSON: 3 frame scores from ROCm classifier
+  fusedScore    Float?   // posterior fused with median visual score
+  decision      String   @default("PENDING") // PENDING | ALERT | LOG_ONLY
+  sourceHash    String   // sha256 canonical JSON of evidence
+  chainHash     String   // sha256(prevChainHash + sourceHash)
+  createdAt     DateTime @default(now())
+
+  @@index([triggeredAt])
+}
+
+model HydroConfig {
+  id               String @id @default("singleton")
+  posteriorThreshold Float @default(0.62)
+  visualThreshold    Float @default(0.5)
+  captureFrames      Int    @default(3)
+  updatedAt          DateTime @updatedAt
+}

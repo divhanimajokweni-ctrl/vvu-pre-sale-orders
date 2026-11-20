@@ -1,0 +1,13 @@
+{
+  "name": "kariega-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KARIEGA MLOps C&C estate engine — fail-closed telemetry loop, WORM chain, six-phase YOLO pipeline, agent mesh",
+  "scripts": {
+    "dev": "bun --hot index.ts"
+  },
+  "dependencies": {
+    "canonicalize": "^2.0.0",
+    "socket.io": "^4.8.4"
+  }
+}
