@@ -9,7 +9,16 @@ import * as fs from 'node:fs'
 import { NextResponse } from 'next/server'
 import { readChainJsonl, readTailJson, readVerifyStatus, chainJsonlPath, legacyChainJsonPath, type TailFile, type VerifyStatusFile } from './chain'
 
-export const ENGINE_API = 'http://localhost:3012'
+/**
+ * Kariega engine API base.
+ *
+ * Configurable via KARIEGA_ENGINE_API so deployments can point at a remote
+ * engine host. Defaults to the loopback (http://localhost:3012) — never a
+ * private LAN address — so the engine is reachable when co-located with the
+ * Next.js app, and fail-closed (engineFetch returns null) when it is not.
+ */
+export const ENGINE_API =
+  process.env.KARIEGA_ENGINE_API || 'http://localhost:3012'
 
 /** Server-side proxy to the engine. Returns null when the engine is unreachable. */
 export async function engineFetch<T>(pathname: string, init?: RequestInit): Promise<T | null> {
