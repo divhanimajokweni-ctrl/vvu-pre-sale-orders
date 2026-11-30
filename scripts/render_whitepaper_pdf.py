@@ -27,6 +27,8 @@ styles = {
     "meta": ParagraphStyle("meta", fontName="Helvetica", fontSize=9.5, leading=13.5, textColor=DIM, spaceAfter=2),
     "cellh": ParagraphStyle("cellh", fontName="Helvetica-Bold", fontSize=9, leading=12, textColor=INK),
     "cell": ParagraphStyle("cell", fontName="Helvetica", fontSize=9, leading=12, textColor=INK),
+    "code": ParagraphStyle("code", fontName="Courier", fontSize=8.5, leading=11, textColor=DIM,
+                           leftIndent=8, spaceBefore=1, spaceAfter=1, backColor=None),
 }
 
 def esc(t: str) -> str:
@@ -89,6 +91,19 @@ while i < len(lines):
             ncols = len(rows[0])
             # subscription table (4 cols) gets full width via smaller font already
             story.append(Spacer(1, 3)); story.append(build_table(rows)); story.append(Spacer(1, 6))
+        continue
+    if s.startswith("```"):
+        flush()
+        code = []
+        i += 1
+        while i < len(lines) and not lines[i].strip().startswith("```"):
+            code.append(lines[i]); i += 1
+        i += 1  # closing fence
+        for cl in code:
+            story.append(Paragraph(
+                cl.strip().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace(" ", "&nbsp;"),
+                styles["code"]))
+        story.append(Spacer(1, 6))
         continue
     if s.startswith("# "):
         flush()

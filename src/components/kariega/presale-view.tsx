@@ -25,6 +25,7 @@ const TIERS = [
   { tier: 'DevOps / Software', price: 'R299/mo', annual: 'R2,990/yr', for: '1–5 Software Nodes, Discord agent, verified restart log' },
   { tier: 'Factory / Isuzu', price: 'R499/mo', annual: 'R4,990/yr', for: '1–5 Field Nodes, Telegram agent, MMR audit log' },
   { tier: 'VVU Net', price: 'R199/mo', annual: 'R1,990/yr', for: 'WiFi extender + VPN + WhatsApp controls, speed proof, guest codes', strong: true },
+  { tier: 'FibreTime Voucher', price: 'R5/day', annual: '—', for: '1 day of VVU Net WiFi — pay-as-you-go, 16-digit code on the Board 2 keypad, no contract, no bank account' },
 ]
 
 const KARIEGA = [
@@ -97,6 +98,8 @@ export function PreSaleView() {
             <p className="mt-2 text-[13px] leading-relaxed text-[var(--k-muted)]">
               WiFi / house / shop / school. Board 1 grabs fibre / LTE / public WiFi. Board 2 becomes your
               private WiFi + VPN + Agent. Public WiFi mode: 1 voucher, shared safely to the whole house.
+              No budget? <span className="text-[var(--k-text)]">FibreTime voucher — R5 buys 1 day.</span> Cash buys
+              WiFi, like airtime — no contract, no bank account.
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {COMMANDS.net.map((c) => <Chip key={c}>{c}</Chip>)}

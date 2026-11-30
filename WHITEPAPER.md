@@ -47,6 +47,7 @@ It can be:
 - A telemetry host that proves data to WhatsApp
 - A WiFi extender that re-broadcasts your private network
 - A VPN + Agent in one board
+- A Host Keypad Voucher Box — the pay-as-you-go terminal: type a 16-digit FibreTime voucher code on its 4x4 keypad and the WiFi turns on. No bank account. No app. No contract.
 
 *Together:* Ear hears truth. Mouth speaks truth. Agent proves it.
 
@@ -86,6 +87,18 @@ Agent commands:
 
 Public WiFi Mode: Buy 1 public WiFi voucher, share it safely to your whole house with VPN and agent watching it. Built for townships, schools, taxis, spazas.
 
+### The VVU Voucher Model — FibreTime, R5/Day Pay-As-You-Go
+
+Not everyone can afford R199/month. Nobody trusts a debit order. So VVU Net also runs on **FibreTime micro-vouchers: R5 buys one day of WiFi.**
+
+How it works:
+1. Customer buys a voucher (spaza, agent, or WhatsApp) — gets a **16-digit code**.
+2. Customer types the code on the **Board 2 keypad** (4x4, like a phone).
+3. The box verifies the code itself — hardware HMAC-SHA256, anti-replay — no server call needed.
+4. OLED shows "VOUCHER ACCEPTED — FibreTime R5/DAY: ON". WiFi turns on for the day.
+
+No contract. No bank account. No app. Cash buys WiFi, exactly like buying airtime — because that's the model every South African already understands.
+
 ## 4. How It Works — Signed Truth
 
 1. Field Node measures and signs the reading with its private key.
@@ -97,6 +110,33 @@ Public WiFi Mode: Buy 1 public WiFi voucher, share it safely to your whole house
 If data is tampered, signature fails. Agent says SUSPECT, not PASS.
 
 No screenshots. No "trust me." Proof.
+
+### The Firmware — Board 2 (Host Keypad Voucher Box) — `firmware/board2_voucher_host.cpp`
+
+Target MCU: ESP32-C3 SuperMini V2 @ 240 MHz. The voucher box is a self-contained verification engine — it trusts no server, no cloud, no phone.
+
+| Subsystem | Implementation |
+|---|---|
+| Keypad matrix ingest | 4x4 matrix, rows GPIO 0/1/2/3, columns GPIO 6/7/10/20; debounced scan; accepts 16-digit FibreTime R5/day micro-voucher codes |
+| Voucher verification | Hardware-accelerated HMAC-SHA256 (mbedTLS) against the pre-shared device secret; constant-time digest comparison — no timing side-channels |
+| Anti-replay | Monotonic sequence number check (`last_seen_seq`) — a stale or reused packet is rejected as `REPLAY_DETECTED` |
+| Peer-to-peer ingest | 2.4 GHz ESP-NOW receiver callback for Board 1 (Field Node) telemetry packets |
+| Status signaling | GPIO 8 green LED (Pass) / GPIO 9 red LED (Alarm) — hardware-visible verdict, no screen needed |
+| Display | 0.96" SSD1306 128x64 OLED, I2C on GPIO 4 (SDA) / GPIO 5 (SCL) — voucher prompts, FibreTime state, live readings |
+| Receipts | Driverless USB CDC-ACM streaming over native USB (/dev/ttyACM0) — canonical JSON, one receipt per verified packet |
+
+Verified receipt, exactly as it goes over the wire:
+
+```json
+{"verified":true,"node":"PIPE-01","seq":172,"p_bar":4.25,"temp_c":31.0,"vib_g":0.42,"status":"NOMINAL"}
+```
+
+And the fail-closed rejects — the box never invents a reading:
+
+```json
+{"verified":false,"error":"HMAC_MISMATCH","seq":173}
+{"verified":false,"error":"REPLAY_DETECTED","seq":172}
+```
 
 ## 5. Kariega V2 — Validation
 
@@ -133,6 +173,7 @@ Hardware is yours. No rental. If it breaks, replace the box.
 | DevOps / Software | R299/mo | R2,990/year | 1-5 Software Nodes, Discord agent, uptime, error alerts, verified restart log |
 | Factory / Isuzu | R499/mo | R4,990/year | 1-5 Field Nodes, Telegram agent, machine telemetry, shift summary, MMR audit log |
 | VVU Net | R199/mo | R1,990/year | WiFi extender + VPN + WhatsApp controls, speed proof, guest codes, blocking |
+| FibreTime Voucher | R5/day | — | 1 day of VVU Net WiFi for one house — pay-as-you-go, no contract, no bank account |
 
 ### 90-Day Shadow Pilot — Fixed Price
 

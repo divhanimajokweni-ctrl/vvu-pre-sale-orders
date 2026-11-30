@@ -19,6 +19,7 @@ If unsure, say: "Let me check with Divhani."
 | Spaza, shop, classroom, school, taxi rank WiFi | **VVU Net** |
 | Kids eating data, neighbours stealing WiFi, TikTok blocking | **VVU Net** |
 | Public WiFi voucher, share one voucher with the house | **VVU Net** |
+| "I can't afford R199/month" / no bank account / cash only / like airtime | **VVU Net — FibreTime voucher, R5/day** |
 
 One-liners:
 - **Telemetry:** "Your machine talks. We make it sign what it says. You get proof on WhatsApp."
@@ -59,6 +60,8 @@ V1 commands — keep it stupid simple:
 
 Public WiFi Mode: Board 1 connects to public WiFi as a client. Board 2 creates the customer's private WiFi + VPN on top. One public voucher, shared safely to the whole house. Built for townships, schools, taxis, spazas.
 
+**The VVU Voucher Model — FibreTime, R5/day pay-as-you-go.** Not everyone can afford R199/month; nobody trusts a debit order. The customer buys a 16-digit FibreTime code (spaza / agent / WhatsApp), types it on the Board 2 keypad (4x4), and the box verifies it on-device — hardware HMAC-SHA256 + anti-replay, no server call. OLED shows "VOUCHER ACCEPTED — FibreTime R5/DAY: ON". Sell it like airtime: cash buys a day of WiFi, no contract, no bank account, no app. Firmware of record: `firmware/board2_voucher_host.cpp` (ESP32-C3 SuperMini V2).
+
 Flow: Customer texts WhatsApp Business (Vaguely Vanity) -> VVU Agent -> Signed command -> Board 1 / Board 2 -> Board replies with proof: "Done. TikTok blocked. 3 devices connected. Speed now 18Mbps."
 
 ISP / WISP white-label pitch:
@@ -67,6 +70,7 @@ ISP / WISP white-label pitch:
 Prices (Net only):
 - VVU Net Bundle (same two boards): **R649 once-off**
 - VVU Net Agent: **R199/mo** (includes VPN, extender, WhatsApp controls, speed proof)
+- FibreTime Voucher: **R5/day pay-as-you-go** — 1 day of VVU Net WiFi, no contract, no bank account (16-digit code, typed on the Board 2 keypad)
 - 90-Day Net Pilot: **R1,499 fixed** (shop / school / house with dead WiFi)
 
 MVP path (do not build a custom router from scratch):
