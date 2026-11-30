@@ -1,0 +1,2733 @@
+STUDY · MISSION PROSPECTUS · VERSION 1.2
+
+The Witness
+and the Corpus
+A Unified Study of Edge MLOps, Digital Twins, and Evidence
+Integrity for Municipal Infrastructure Governance in
+Nelson Mandela Bay
+
+Mihle Iviwe Majokweni
+DIRECTOR AND CHIEF — VENTURE VISION UBUNTU · SOLE AUTHOR
+Prepared to work in tandem, hopefully soon, with Prof. Giovanni Poggi · Dr Ongama Mtimka
+Nelson Mandela University — Department of Political and Conflict Studies
+prospective — not yet engaged; no collaboration or endorsement claimed
+Prepared for Nelson Mandela Bay Water and Sanitation · Isuzu Struandale · Broubart Security
+Water Research Commission · Technology Innovation Agency · National Research Foundation
+
+GodsEye · VVU Spatial Twin · ProofBridge · SafeGrid · Ubuntu Data Bus
+The edge fleet: agent-dvr · vlops · ispy-agent — scoped across industries
+
+Kariega Command and Control
+
+29 November 2026 · Eastern Cape, South Africa
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+Contents
+Abstract
+
+4
+
+Document control
+
+5
+
+1 Introduction: The Pipe That Learned to Confess
+1.1 The three questions the system must answer . . . . . . . . . . . . . . . . . . . . .
+1.2 What the study claims . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+1.3 What the study refuses . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+5
+6
+6
+7
+
+2 Related Work: The Eight Studies, and What They Are Actually For
+2.1 ResNet (He et al., 2015) — the residual connection is the Validator . . . . . . . .
+2.2 Attention (Vaswani et al., 2017) — O = (P, F, A, T, H) . . . . . . . . . . . . . .
+2.3 BERT (Devlin et al., 2018) — mask the pipe and make it predict itself . . . . . .
+2.4 Scaling Laws (Kaplan et al., 2020) — scale buys you a prior, not a witness . . .
+2.5 GPT-3 (Brown et al., 2020) — in-context learning, or: the corridor learns itself .
+2.6 Diffusion (Ho et al., 2020; Song et al., 2021) — the narrowing from 10 km to 500
+m is literally a reverse diffusion . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+2.7 LoRA (Hu et al., 2021) — every pipe is different, and the model should admit it
+2.8 RLHF (Christiano et al., 2017; Ouyang et al., 2022) — the final layer is not a
+model, it is a human saying no . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+7
+7
+8
+9
+9
+9
+10
+10
+11
+
+3 The Institutional Frame: NMU, Poggi, Mtimka, and the Governance Problem 11
+3.1 The political-science frame . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+3.2 The alumni relationship . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+3.3 The correct geography . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+4 The Unified Architecture: Five Territories, One Witness
+13
+4.1 The five territories . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13
+4.2 The end-to-end flow . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14
+4.3 The five technical corrections, unified . . . . . . . . . . . . . . . . . . . . . . . . . 14
+5 The MLOps Fleet at the Edge: agent-dvr, vlops, ispy-agent
+15
+5.1 agent-dvr — the recorder . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15
+5.2 ispy-agent — the detector . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16
+5.3 vlops — the operator’s copilot . . . . . . . . . . . . . . . . . . . . . . . . . . . . 16
+5.4 The fleet across industries . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 17
+6 Kariega Command and Control: The Water Corridor
+18
+6.1 The corridor . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18
+6.2 The observation vector . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18
+6.3 The Hydro-Bayesian Kernel (HBK Mk-II) . . . . . . . . . . . . . . . . . . . . . . 18
+6.4 The finite state machine . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 19
+6.5 The WORM chain . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 19
+6.6 The VAE and the Validator: Sprint 1 evidence . . . . . . . . . . . . . . . . . . . 20
+
+1
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+7 The Doctrine: Three Laws and a Fleet
+
+23
+
+8 The Broubart Validation: LIVE 72 and the Four Gates
+24
+8.1 The four gates . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 24
+8.2 The illustrative evidence chain . . . . . . . . . . . . . . . . . . . . . . . . . . . . 24
+8.3 The capability matrix . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 25
+9 The 7-Day Pilot: VVU-PIL-BRB-001
+28
+9.1 Scope and success criteria . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 28
+9.2 The read-only principle . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 28
+9.3 POPIA . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 28
+9.4 The fee and the credit . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 28
+10 The Five-Phase Institutional Path
+
+29
+
+11 Non-Negotiables Before Any External Meeting
+
+30
+
+12 Kill and Pivot Criteria
+
+31
+
+13 The Next Fourteen Days
+
+31
+
+14 Conclusion: The Clean Shirt
+
+32
+
+References
+
+32
+
+A Sprint 1 Evidence Record
+
+33
+
+B The Illustrative Evidence Chain, in Full
+
+34
+
+C The MLOps Tooling Matrix
+
+36
+
+D The Capability Matrix, Simplified
+
+36
+
+E Provenance and Version Register
+
+38
+
+List of Figures
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+
+The paved road for the edge fleet: 23 tools, 7 domains, verdicts . . . . . . . . . .
+Sprint 1 severity sweep: error climbs from 0.04 to 263.63 across the threshold . .
+Where the healthy pipe lives: 100 SIM samples with severity probes . . . . . . .
+The machine’s discretion: six probes, one threshold, zero held-out false alarms . .
+The illustrative evidence chain by clock time . . . . . . . . . . . . . . . . . . . .
+The same morning in chain order . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Promise-keeping by verb, per event type . . . . . . . . . . . . . . . . . . . . . . .
+Composition and endings of the illustrative chain . . . . . . . . . . . . . . . . . .
+The hierarchy of the illustrative evidence chain . . . . . . . . . . . . . . . . . . .
+How the alarm bar was set . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+The distribution of training errors . . . . . . . . . . . . . . . . . . . . . . . . . .
+2
+
+15
+21
+21
+22
+25
+26
+26
+27
+27
+34
+35
+
+The Witness and the Corpus
+
+12
+
+Kariega Command and Control
+
+The SIM baseline envelope . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+
+35
+
+List of Tables
+1
+2
+3
+4
+
+5
+6
+7
+8
+9
+
+The five technical corrections and where each one lives. . . . . . . . . . . . . . . .
+The fleet across industries: same agents, same discipline, different downstream. .
+The five states of the corridor FSM. . . . . . . . . . . . . . . . . . . . . . . . . .
+Sprint 1 severity sweep, pipe-01, SIM telemetry. Pressure is reduced in steps from
+the 4.2 bar baseline; vibration is held at 1.2 mm/s and temperature at 68.0 ◦ C.
+Threshold θ = 6.2818. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+The five-phase path: moves, gates, and what each phase is forbidden to claim. . .
+The illustrative evidence chain (truncated hashes). Full 64-character values and
+the complete hash inputs are in the workbook’s Sample Evidence Log. . . . . . .
+The MLOps tooling matrix: 23 tools, 7 domains, verdicts and weighted scores.
+Source: Kariega Protocol — MLOps Pipeline Strategy v1.0 (2026-11-14). . . . .
+Simplified capability matrix: model registry roles against the four gates. (A =
+contributes to acceptance; – = no role.) . . . . . . . . . . . . . . . . . . . . . . .
+Provenance register for the quantitative and structural claims of this study. Section and appendix references in this table are printed unlinked by design. . . . .
+
+3
+
+14
+17
+19
+
+20
+29
+36
+37
+37
+38
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+Abstract
+We present a unified architecture — Kariega Command and Control — for the capture, corroboration, and cryptographically sealed presentation of infrastructure events across municipal
+water, industrial facilities, and security operations. The architecture is anchored in Nelson Mandela Bay, in the Eastern Cape, and in the institutional relationships that make that anchor
+meaningful: the author’s Nelson Mandela University alumni network (class of 2025), a prospective research tandem — prepared for, not yet begun — with the political-humanities scholars
+Prof. Giovanni Poggi and Dr. Ongama Mtimka, the Nelson Mandela Bay Water and Sanitation
+directorate, and the Isuzu Struandale plant. It unifies five product territories (GodsEye, VVU
+Spatial Twin, ProofBridge, SafeGrid, Ubuntu Data Bus) with a fleet of edge MLOps agents
+(agent-dvr, vlops, ispy-agent) deliberately scoped across industries rather than within one
+vertical, and with an evidence pipeline whose final arbiter is not a model but a human who is
+permitted to say no.
+The study traces the intellectual lineage of the system through eight foundational machinelearning results — ResNet, Attention, BERT, Scaling Laws, GPT-3, Diffusion, LoRA, RLHF —
+and shows, section by section, what each contributes to a system whose claims are deliberately
+smaller than the sum of its parts. It reports the first quantitative evidence from the Kariega
+pipe-01 anomaly detector: a deterministic variational autoencoder trained on simulated telemetry, whose reconstruction error climbs from 0.04 at 4.2 bar to 263.63 at a simulated 88 % pressure
+loss, whose alarm threshold of 6.2818 was derived exclusively from training data (3× the 95th
+percentile), and which produced zero false alarms on a 30-sample held-out set with all thirteen
+acceptance tests passing. Every one of those numbers is labelled what it is: simulation, not
+hardware. It then describes the four acceptance gates through which any incident must pass
+(Detection, Ingestion, Evidence, Operations) and the Incident Evidence Passport that emerges
+only when all four agree. It describes the 7-day Verified Event Pilot (VVU-PIL-BRB-001) with
+Broubart Security as the first customer-contributed validation scenario, and the illustrative
+hash-chained evidence chain prepared for it. It describes the five-phase institutional path from
+hardware-in-the-loop capture to a paid industrial pilot and a Water Research Commission concept note intended, once a scope is signed, for co-authorship with NMU. It describes the kill
+criteria, the non-negotiables, and the doctrine — No Invented Certainty, No Primitives, WORM
+Chain — that constrain what the system is allowed to say.
+The contribution is not a new model. The contribution is a discipline: a way of building
+infrastructure intelligence that does not lie about what it knows, does not invent certainty when
+the witnesses are missing, and does not let a machine — however educated — overrule an
+engineer, a regulator, or a court. The claim is modest. The consequences are not.
+
+4
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+Document control
+Title. The Witness and the Corpus: A Unified Study of Edge MLOps, Digital Twins, and Evidence
+Integrity for Municipal Infrastructure Governance in Nelson Mandela Bay.
+Author. Mihle Iviwe Majokweni — Director and Chief, Venture Vision Ubuntu, the company conducting this work; writing as convener of the Kariega Working Group, its technical bench. The
+authorship is his alone and is not shared.
+Prepared for. Nelson Mandela Bay Water and Sanitation; Isuzu Struandale; Broubart Security;
+the Water Research Commission; the Technology Innovation Agency; the National Research Foundation.
+Prospective research tandem — not yet engaged. Prof. Giovanni Poggi and Dr. Ongama
+Mtimka, Nelson Mandela University, Department of Political and Conflict Studies. The author
+has yet to work with either scholar; the tandem is prepared for and hoped for. No collaboration,
+endorsement, supervision, or aﬀiliation with NMU or with either scholar is claimed or implied by
+this document. Section 3 records what the tandem would be for and what written scope would
+govern it.
+Classification. Study / Mission Prospectus. Version. 1.2 — authorship corrected to the sole author; Sprint 1 (simulation) evidence incorporated; not yet validated in the field. Date. 29 November
+2026.
+Governing principle. Customer requirements determine what we test. Engineering determines
+how we test it. Evidence determines whether we pass. The customer determines whether the demonstrated value justifies a commercial commitment.
+
+1 Introduction: The Pipe That Learned to Confess
+There is a pipe under Neave that has been carrying water since before most of the people who
+now complain about it were born. It is DN300 uPVC, eleven-point-eight kilometres from the
+Bird Street headworks down through Korsten, past the Struandale manifold, out toward Kariega.
+Nobody has ever thanked it. Nobody has ever asked it how it is doing. It just lies there in the
+dark, doing the only thing it knows how to do, and every so often it clears its throat — a small
+pressure drop, a flow imbalance, an acoustic transient at fourteen hundred and eighty metres
+per second — and everyone pretends they did not hear it.
+That is the whole problem, really. Not the pipe. The pretending.
+Ndumiso Ngcobo would have understood this immediately [13]. He would not have called it
+a “digital twin.” He would have said: you have built a machine to listen to a pipe, because you
+are too busy blaming your ancestors to listen to it yourself. And then he would have gone back
+to his plate, because a man who tells the truth sideways does not need to wait for applause.
+The purpose of this study is to describe, in one place, the system that grew out of that
+observation. It is not a pitch. It is not a prospectus in the consultant’s sense — no bullet-points
+dressed as strategy, no “five key takeaways,” no promises about outcomes we have not measured.
+It is a description of a working method: how we build the witness, how we constrain it, how
+we prove that the evidence it produces is the evidence it says it is, and how we hand it to a
+municipality, an industrial customer, or a regulator without flinching.
+The system has several names because it lives in several worlds. In the water directorate it
+is Kariega Command and Control. In the security sector it is LIVE 72. In the MLOps
+5
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+register it is the agent fleet. In the academic register — the register of the WRC concept
+note that a signed NMU tandem would co-author — it is a study of evidence independence in
+municipal digital governance. All of these are the same system. This document is the unification.
+
+1.1 The three questions the system must answer
+The system is designed to answer three questions, in order, and to refuse to answer any of them
+if the previous one is unresolved. The ordering is not stylistic. It is the difference between an
+instrument and a rumour mill, and every component described in this study exists to enforce
+one of the three transitions between them.
+1. Is the observation real? A sensor reading, a camera detection, a guard’s acknowledgement. Is the thing we are looking at a measurement of the world, or a measurement of a
+fault in our own apparatus?
+2. Is the observation corroborated? A pressure drop alone is a rumour. A pressure drop
+with an acoustic transient and a flow imbalance at the same chainage is a hypothesis. A
+hypothesis with an independent human acknowledgement is a fact.
+3. Is the evidence of the observation intact? Can an outsider — an insurer, a regulator,
+a court — re-run the verification and reach the same conclusion as we did, without trusting
+us?
+These three questions map onto three of the product territories (GodsEye for observation,
+SafeGrid for corroboration, ProofBridge for integrity) and onto the three doctrines of the system (No Invented Certainty, No Primitives, WORM Chain, Section 7). They are the spine of
+everything that follows, and every claim in this document can be traced back to one of them.
+
+1.2 What the study claims
+The study makes four claims, each of which is a claim about a discipline rather than a claim
+about a model. This distinction matters more than any benchmark number in the pages that
+follow, because disciplines survive contact with customers and benchmarks usually do not.
+• C1 (Architectural). A five-territory architecture (GodsEye, VVU Spatial Twin, ProofBridge, SafeGrid, Ubuntu Data Bus) can carry an incident through four independent
+acceptance gates (Detection, Ingestion, Evidence, Operations) such that the failure of any
+one gate prevents the emergence of a customer-facing claim, while still recording the failure
+in a hash-chained ledger.
+• C2 (Epistemic). A single-witness anomaly must remain a candidate, not a verified
+event, until an independent witness arrives; and a missing sensor must produce the state
+SENSOR_ABSENT, not an interpolated estimate. This is enforceable in code, not merely
+aspirational.
+• C3 (Institutional). The governance of municipal water assets is a political-science problem as much as an engineering problem; the research partner of record should therefore
+be a political-humanities department (NMU), not a water-engineering consultancy, and
+the framing of the work should be digital governance and evidence independence, not leak
+detection.
+
+6
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+• C4 (Commercial). A 7-day Verified Event Pilot, priced at a fixed fee and credited
+against the first annual subscription, is the correct commercial instrument for converting
+a prospective validation partner into a customer, because it produces a Verified Evidence
+Pack — a re-runnable chain-verification report — rather than a slide deck.
+The study does not claim that the VAE detects leaks with a given recall in the field. It does
+not claim that the Bayesian kernel localises a leak to five hundred metres in the field. It does
+not claim that the system is insurer-ready. These are claims that will be earned — or refused
+— in the phases described in Section 10.
+
+1.3 What the study refuses
+The study refuses, in writing and in advance, four things, and adds a fifth of its own. The
+refusals are recorded because the difference between an engineering company and a liability is
+usually the sentence somebody was too polite to write down.
+• It refuses to describe YOLO outputs as verified threats. They are detections requiring
+further assessment (Correction 1, Appendix of the Broubart specification).
+• It refuses to describe WORM as establishing the truth of an observation. WORM establishes integrity — that the observation is the one that was recorded, and not another
+(Correction 2).
+• It refuses to describe the customer-facing PDF as insurer-ready. It is an Incident Evidence
+Passport, and insurance benefits, admissibility, and regulatory suitability require separate
+validation (Correction 3).
+• It refuses to conflate the ESP32-C3 and the Jetson. The C3 is scoped to sensor telemetry;
+the Jetson handles computer vision (Correction 4).
+• It refuses to scope the MLOps fleet to a single vertical. The same agents that watch a
+pipe watch a fence and watch a plant floor, and the evidence discipline is one discipline
+(Correction 5, Section 5).
+
+2 Related Work: The Eight Studies, and What They Are Actually For
+The intellectual lineage of Kariega Command and Control is not water engineering. It is machine
+learning, and specifically eight results that were invented for reasons that had nothing to do
+with pipes, and that now do quiet, unglamorous work in a corridor in the Eastern Cape. The
+purpose of this section is to name each of them, state what they actually did, and state what
+they contribute here — because a system that does not know its ancestors is a system that does
+not know what it is for.
+
+2.1 ResNet (He et al., 2015) — the residual connection is the Validator
+He, Zhang, Ren, and Sun were trying to train a 152-layer network and the gradients kept dying
+on the way down [1]. Their solution was an identity skip path — a line that jumps over the deep
+layers and carries the signal straight to the output. It won ImageNet in 2015, and it quietly
+became the shape of every serious model since. The insight was not that deep networks are
+7
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+good; it was that a network which cannot preserve what it already knows will learn nothing at
+all.
+We did the same thing, but we did it with policy. The Validator is a residual connection
+made of a municipal engineer’s spine. When the sensor says FAIL, the truth skips past the
+VAE, skips past the Bayesian kernel, skips past every clever layer in the stack, and arrives at
+the output unchanged. The machine can shout SUSPECT all night. The old man folds his arms
+and says: the sensor says FAIL. Sit down. That is a skip connection. It is the one line in the
+network that cannot be averaged away.
+Formally, the Validator takes two inputs, validator _status ∈ {PASS, FAIL} and vae_ﬂag ∈
+{NORMAL, SUSPECT}, and returns state ∈ {PASS, SUSPECT, FAIL} under the rule
+
+
+FAIL
+if validator _status = FAIL,
+
+
+
+state = SUSPECT if validator _status = PASS ∧ vae_ﬂag = SUSPECT,
+(1)
+
+
+
+PASS
+otherwise.
+The rule is total, monotone in FAIL, and has no learned parameters. It is the residual path.
+It is the thing that makes the rest of the system safe to build, and the evidence test test_
+validator_still_blocks exists purely to prove that no training run, however successful, can
+ever change Equation (1).
+
+2.2 Attention (Vaswani et al., 2017) — O = (P, F, A, T, H)
+Vaswani and colleagues introduced self-attention: every token looks at every other token and
+decides, on its own, what to believe [2]. No recurrence, no fixed window, just weights that
+say this matters here, that does not. The mechanism was built to parse sentences, but it is
+really a general theory of corroboration: whom to believe, in what proportion, given what just
+happened.
+Our observation vector is five witnesses — pressure P, flow F, acoustic A, temperature T,
+hydraulic context H — and attention is the mechanism by which the twin decides which witness
+to believe at which chainage. A pressure drop alone means nothing. A pressure drop with an
+acoustic transient at 1,480 m/s and a flow imbalance downstream means a position. Attention
+is not a metaphor for corroboration. Attention is corroboration, written in linear algebra.
+The observation vector is sampled at 1 Hz and is defined as
+(
+)
+O(t) = P (t), F (t), A(t), T (t), H(t) ,
+
+(2)
+
+where H(t) is the hydraulic context — the current state of the corridor as described by the
+neighbouring nodes, the last pump-cycle, the last rain event, the current draw profile. The
+vector is the input to the Hydro-Bayesian Kernel (Section 6.3), and the attention weights over
+the five components are the system’s stated answer to the question which witness do we believe
+here, and why.
+
+8
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+2.3 BERT (Devlin et al., 2018) — mask the pipe and make it predict itself
+Devlin and colleagues hid 15 % of the words in a sentence and asked the model to fill them in [3].
+The act of filling in taught the model what language is. It was the cheapest supervision ever
+invented, because the world labels itself, and the teacher is the gap.
+The VAE is the same trick in miniature, resting on the older observation of Kingma and
+Welling that a learned compressed representation can be made to reconstruct its own input [4].
+We train it on the corridor’s normal envelope, then we ask it to reconstruct what it is seeing,
+and the reconstruction error is the confession. The pipe tells you where it hurts by how badly
+it fails to be itself. A healthy pipe reconstructs to a small number. A dying pipe reconstructs
+to a large one. We did not teach the model to detect leaks. We taught it what not leaking looks
+like, and then we measured the distance.
+The VAE architecture is small on purpose — three inputs, a 16–8 encoder, a two-dimensional
+latent, an 8–3 decoder — and it is deterministic at inference: we take the mean latent z = µ, not
+a sample, so that the same input always produces the same error, digit for digit. The reconstruction error is the evidence. The threshold is the 95th percentile of the training reconstruction
+error multiplied by three (Equation 6), a margin that is deliberately conservative because a false
+alarm at 3 a.m. costs more than a missed anomaly that a second witness will catch.
+
+2.4 Scaling Laws (Kaplan et al., 2020) — scale buys you a prior, not a witness
+Kaplan and colleagues showed that loss falls as a power law in parameters, data, and compute [5].
+The result is beautiful, clean, true, and completely indifferent to whether the thing you scaled
+has ever heard the Neave hub at three in the morning. A power law tells you how much better
+your model gets as it grows. It tells you nothing about whether it has met your pipe.
+We carry 250 particles in the Hydro-Bayesian Kernel, not 250 billion. That is not because
+we could not afford more. It is because the right 250 — born from this corridor’s geometry,
+this water’s speed of sound, this pressure regime’s variance — outperform a hundred thousand
+generic ones. A very large model that has never met your pipe is a very educated stranger. You
+do not hand a stranger the keys to the pump house.
+This is the scaling law in our voice: scale buys a prior, not a witness. The prior is
+the shape of the problem. The witness is the corridor. The system is designed to keep the two
+separate, and every phase gate in Section 10 is, at bottom, a test of whether we have kept them
+separate.
+
+2.5 GPT-3 (Brown et al., 2020) — in-context learning, or: the corridor learns
+itself
+Brown and colleagues released a 175-billion-parameter model, and the interesting part was not
+the parameters [6]. It was that you could show the model three examples and it would infer the
+task. Few-shot. In-context. The model was not retrained; the prompt was the training.
+Kariega does not get a bespoke fine-tune for every municipality. It gets a prompt: here is
+the last 72 hours, here is what the neighbouring nodes did, here is the last rain event, here is the
+last time Struandale drew hard. The corridor learns its own baseline in context. Two different
+corridors do not need different brains. They need the same brain, reading different contexts,
+honestly. The prompt format is part of the specification; every inference call to the twin is
+accompanied by a structured context block naming the corridor, its nodes, its recent telemetry,
+9
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+and its recorded events, and the model is never shown a “leak detection task” — only a corridor
+and a context and the instruction to reconstruct.
+
+2.6 Diffusion (Ho et al., 2020; Song et al., 2021) — the narrowing from 10
+km to 500 m is literally a reverse diffusion
+Ho and colleagues learned to add noise, then learned to remove it, and the removal is the
+generation [7]. Song and colleagues made the same observation in the score-based framework [8].
+What both understood is that finding a signal in noise and generating a signal from noise are
+the same computation run in opposite directions.
+Our Hydro-Bayesian Kernel starts with a posterior that is almost pure noise — a leak
+somewhere in eleven kilometres of pipe — and denoises it, witness by witness, particle by particle,
+until the cloud collapses onto a chainage. The search radius falls from ten thousand metres to
+under five hundred. That is not a metaphor for diffusion. It is a sequential Monte Carlo
+sampler [12] whose score function is the pressure residual and whose noise schedule is the acoustic
+arrival-time residual. The pipe is denoised into a location.
+The denoising schedule is the search-radius schedule. The credible radius is computed from
+the posterior variance of the particle cloud,
+r95 = 1.96
+
+√∑
+
+(
+)2
+wi xi − x̄ × 1000
+
+[metres],
+
+(3)
+
+i
+
+and the transition CORROBORATING → VERIFIED_LEAK fires when r95 ≤ 500 m and the leak rate
+is at least 1.0 L/s. That threshold is not arbitrary: it is the smallest radius at which a dispatch
+to a specific chainage is operationally meaningful, and the smallest rate at which a dispatch is
+worth the fuel.
+
+2.7 LoRA (Hu et al., 2021) — every pipe is different, and the model should
+admit it
+Hu and colleagues froze the base weights and bolted on a low-rank adapter, training 0.1 % of
+the parameters and getting 99 % of the behaviour [9], because the base model already knows
+the general shape of the problem and the adapter only needs to know this instance of it. It is
+the engineering formalisation of a very old humility: the general and the particular are different
+quantities, and pretending otherwise makes you bad at both.
+This is the humility layer. The base VAE knows what a normal pipe looks like. The LoRA
+adapter knows what this pipe looks like — the Struandale industrial draw, the Korsten night
+flow, the Bird Street pressure head after a pump swap. We do not retrain the brain for each
+corridor. We bolt on a small honest correction and we leave the base alone.
+The adapter is also the commercial unit. When a new municipality subscribes, we do not
+retrain. We collect two to four weeks of normal data, fit a low-rank correction, and deploy. The
+base model is the same; the adapter is theirs. This is why Phase 1 of the institutional path
+(Section 10) collects baseline data before it makes any detection claim whatsoever: without the
+corridor’s own context, there is nothing honest to adapt.
+
+10
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+2.8 RLHF (Christiano et al., 2017; Ouyang et al., 2022) — the final layer is
+not a model, it is a human saying no
+Christiano and colleagues learned a reward model from human preferences [10]; Ouyang and
+colleagues optimised a policy against that reward model [11]. The alignment is not to “good” in
+the abstract. It is to what a human, asked to choose, actually chooses — and the entire industry
+that followed exists because a model aligned to an abstraction will cheerfully do the wrong thing
+at scale.
+Our reward model is a municipal engineer at four in the morning who has been doing this for
+thirty years. The machine proposes SUSPECT. The engineer says FAIL. The system learns which
+voice outranks which. We did not align the human to the machine. We aligned the machine to
+the human. And we made that alignment structural, not statistical — the Validator does not
+learn to defer to FAIL, it cannot do otherwise (Equation 1). That is the difference between a
+reward model and a spine.
+
+3 The Institutional Frame: NMU, Poggi, Mtimka, and the Governance Problem
+The system described in this study does not live in a vacuum. It lives in Nelson Mandela
+Bay, in the Eastern Cape, in a metropolitan municipality that has been under water-stress
+administration, in a province whose industrial base is contracting, and in a country whose water
+infrastructure is, by the admission of its own Department of Water and Sanitation, in crisis. A
+system that does not name this is a system that is not serious. An engineering answer to a
+governance question is not an answer; it is a category error wearing a hard hat.
+
+3.1 The political-science frame
+The frame we adopt — and the frame a signed NMU tandem would co-author — is not “leak
+detection.” It is evidence independence in municipal digital governance. The questions
+are these. Who decides what counts as a fact in a municipal water system? What institutional
+arrangements allow an external party — a regulator, a funder, a court — to verify a municipal
+claim without requiring the municipality to trust the verifier? And how does a municipality
+build the capability to hold its own evidence, rather than renting that capability from a vendor
+forever?
+These are political-science questions. They are the questions Prof. Giovanni Poggi’s work
+on state formation and institutional change prepares one to ask, and the questions Dr. Ongama
+Mtimka’s work on African political economy and state capacity prepares one to answer. They are
+not questions a water-engineering consultancy is equipped to ask, because a water-engineering
+consultancy is paid to solve a water-engineering problem, and the governance of evidence is
+not a water-engineering problem. A vendor who owns the municipality’s evidence owns the
+municipality’s memory, and a democracy that rents its memory has a governance problem before
+it has a single leak.
+The NMU tandem is therefore not a courtesy. It is the research spine of the work. It is
+also, at the date of this version, a preparation rather than a fact, and this study registers it as
+such: nothing here should be read as NMU engagement. The deliverables, once a written scope
+
+11
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+exists, are concrete: a co-authored WRC concept note on evidence independence in municipal
+water governance, framed as a discovery and co-design question rather than an outcomes claim;
+an independent evaluation report produced by NMU of the Kariega evidence pipeline, including
+— if the evidence supports it — a critical assessment of the claims the system makes and the
+claims it refuses to make; and a simple memorandum of agreement or letter of intent recording
+the scope, the deliverables, and the boundary between the technical work (the Kariega Working
+Group, convened by Venture Vision Ubuntu) and the research work (NMU).
+
+3.2 The alumni relationship
+The NMU alumni relationship is the operational substrate. It is the difference between “we
+would like to speak to the municipality” and “we have a meeting.” It is the difference between
+“we are looking for a research partner” and “we have a research partner, and here is the scope.”
+It is the difference between a pitch and a proposal.
+This is not a small thing. In the South African municipal sector, access is the rate-limiting
+step. A system that is technically excellent but institutionally invisible will not be deployed. A
+system that is institutionally visible but technically hollow will be deployed and will fail. The
+NMU alumni relationship — anchored in the author’s class of 2025 and in a prospective tandem
+with Prof. Giovanni Poggi and Dr. Ongama Mtimka that has yet to begin — is what we intend
+to make us both visible and honest: to walk into the water directorate with a governance frame
+and a working prototype, and to walk out with a pilot scope rather than a polite thank-you.
+Status, stated plainly, because a study about evidence cannot blur its own. The
+author of this study is Mihle Iviwe Majokweni, Director and Chief of Venture Vision Ubuntu,
+the company conducting this work, and a graduate of Nelson Mandela University, class of 2025.
+He has yet to work with Prof. Poggi or Dr. Mtimka. The tandem described in this section is
+a preparation, not a relationship: the questions are read, the scope is drafted, the meeting is
+not yet booked. Until a written scope exists, their names confer nothing on this work, and
+this work claims nothing from their names — no collaboration, no endorsement, no supervision,
+no aﬀiliation. The discipline this study applies to pipes and models applies with equal force to
+people: a witness is not a witness until it is on the stand, and a collaborator is not a collaborator
+until the scope is signed.
+
+3.3 The correct geography
+A note on geography, because previous drafts of this study got it wrong and the correction
+matters. Kariega (formerly Uitenhage) and Struandale are in the Nelson Mandela Bay
+Metropolitan Municipality. They are not in eThekwini. They are not in Steynsburg. They
+are in NMBM. The local water utility is Nelson Mandela Bay Water and Sanitation —
+a directorate of the metro, not a separate entity. The industrial partner is the Isuzu Struandale plant — the vehicle assembly facility that anchors the Struandale industrial area. The
+prospective research partner is Nelson Mandela University — specifically the Department
+of Political and Conflict Studies, through Prof. Giovanni Poggi and Dr. Ongama Mtimka.
+The proximity matters. A solo builder can run this. The site is a day’s drive, not a flight.
+The geography is an existing fact; the institutional relationships are a mix — the author’s alumni
+standing exists, the research tandem does not yet, and this study says which is which. One metro,
+one site, one industrial customer is a credible story; a national rollout is not, and this study does
+
+12
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+not claim one. Every document in the programme has been re-pointed to Nelson Mandela Bay,
+and the Steynsburg references have been removed except where a specific engineering reason
+retains them.
+
+4 The Unified Architecture: Five Territories, One Witness
+The architecture is the unification of five product territories — GodsEye, VVU Spatial
+Twin, ProofBridge, SafeGrid, Ubuntu Data Bus — with a fleet of edge MLOps agents —
+agent-dvr, vlops, ispy-agent — and with the evidence pipeline described in Section 6. The
+purpose of this section is to state, territory by territory, what each component does, what it does
+not do, and how the boundaries between them are enforced. Boundaries that are not enforced
+are decorations, and decorated systems fail at the seams.
+
+4.1 The five territories
+GodsEye. The operator-facing spatial visualisation. In the water corridor, it is the 3D twin of
+Nelson Mandela Bay and the Kariega trunk: the surveyed massing of Central PE, the extruded
+buildings in amber and cyan and coral, the pipeline threaded through the terrain like a vein, the
+Bayesian particles swarming over the chainage where the pipe is lying. In the security scenario,
+it is the 3D map on which incidents, guards, and assets are plotted. GodsEye does not assert
+threat; it displays the state of the observation and the state of its corroboration, and it renders
+a detection with the word detection until a human clicks Dispatch.
+VVU Spatial Twin. The site and asset representation — the geometric and semantic
+model of each monitored site. For water, it is the DN300 uPVC corridor with its five nodes, its
+chainages, its elevation profile, its acoustic velocity. For a security site, it is the perimeter, the
+fence line, the camera positions, the guard posts. The Twin is a model of the site, not a model
+of the incident; it is the geometry onto which the incident is plotted, and it is where the claim
+“this is where it happened” gets its coordinates. When a primary channel goes dark, the Twin
+is the component that goes grey — desaturated wireframe, stopped flow pulses, quarter-opacity
+context — because grey is the honest colour of not knowing.
+ProofBridge. The evidence integrity layer. ProofBridge hashes the JSON payload together
+with the associated video clip or telemetry window, writes the hash to the WORM ledger, and
+returns a receipt. ProofBridge does not assert truth; it asserts integrity — that the payload is the
+payload that was recorded, and not another. This is Correction 2, and it is the most important
+correction of the five, because it is the one that prevents the system from overclaiming. A receipt
+says this is what was seen, unchanged; it does not say what was seen was real.
+SafeGrid. The operational security and infrastructure coordination layer. SafeGrid manages dispatch, guard tracking, disconnected-device handling, and voice challenge. It is operatordriven, not auto-dispatch. SafeGrid does not decide that an incident is real; it decides what
+to do about an incident that has already been corroborated by a human. The day SafeGrid
+dispatches a guard without a human in the loop is the day the system stops being an instrument
+and becomes a liability.
+Ubuntu Data Bus. The event transport and orchestration layer. The MQTT broker and
+schema-validated message bus that carries events from the edge to the backend. The topic
+structure is fixed,
+
+13
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+vvv/{customer}/{site}/{device_class}/{device_id}/{event_class},
+and events published to a non-conforming topic are rejected at ingestion. The bus enforces QoS 1
+for all event classes except heartbeat (QoS 0) and dispatch (QoS 2), and retained messages are
+not permitted on any topic. The bus is boring on purpose: boring infrastructure is trustworthy
+infrastructure.
+
+4.2 The end-to-end flow
+The flow, as preserved from the Broubart specification with the five technical corrections applied,
+is the following. A sensor at a site detects a change — motion, pressure, flow, acoustic — and
+reports it. The local edge processor, a Jetson device running YOLOv8 for computer vision or an
+ESP32-C3 for telemetry, produces a detection that requires further assessment (Correction
+1). Detections that meet the configured confidence threshold are serialised as a JSON payload
+and transported over MQTT to the VVU backend via the Ubuntu Data Bus. The VVU ingestion layer validates device identity, timestamp, and event schema, then drops a pin on the
+GodsEye map. ProofBridge hashes the JSON payload together with the associated 10-second
+video clip (for CV) or the 60-second telemetry window (for water) and writes the hash to the
+WORM ledger — this establishes evidence integrity, not the truth of the original observation (Correction 2). The operator sees the alert, clicks the pin, views the evidence, and clicks
+Dispatch. Dispatch is a human action, not an automatic one. The customer receives an Incident Evidence Passport via a secure link, and the Passport is not described as insurer-ready
+(Correction 3).
+
+4.3 The five technical corrections, unified
+The Broubart specification records four corrections; this study adds a fifth. Together they
+are the architectural commitments that prevent the system from overclaiming, and they are
+restated here in one place because commitments scattered across documents are commitments
+that evaporate.
+Table 1: The five technical corrections and where each one lives.
+#
+
+Correction
+
+Where it lives
+
+1
+
+YOLO produces detections requiring further
+assessment, not verified threats
+WORM establishes evidence integrity, not the
+truth of the original observation
+The customer-facing PDF is an Incident
+Evidence Passport, not an insurer-ready
+document
+ESP32-C3 is scoped to sensor telemetry; Jetson
+handles CV separately
+The MLOps fleet is scoped across industries,
+not to a single vertical
+
+ispy-agent output schema; GodsEye display
+
+2
+3
+
+4
+5
+
+14
+
+ProofBridge; WORM chain
+Passport template; pilot agreement
+
+Edge device split; agent-dvr / ispy-agent
+This study, Section 5
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+5 The MLOps Fleet at the Edge: agent-dvr, vlops, ispy-agent
+The MLOps fleet is the layer that does the robotic work in the back room — shuffling tensors and
+thresholds like clerks in a municipal oﬀice — while the human story walks out front in a clean
+shirt and tells the truth without stuttering. The fleet is deliberately scoped across industries —
+water, security, industrial facilities, municipal operations — because the same agents that watch
+a pipe can watch a fence, and the same evidence discipline that a water directorate needs is the
+one a security company needs. This is Correction 5, and it is the reason the fleet is specified as
+a fleet rather than as three unrelated products.
+The fleet runs on a paved road, and the road is chosen. The tooling strategy evaluates twentythree tools across seven domains — container build, CI and orchestration, GitOps delivery, ML
+pipelines, model and data versioning, model serving, and registry with supply-chain security —
+and issues each a verdict: twelve Adopt, three Trial, six Assess, two Hold. The verdicts and the
+paved road they define are summarised in Figure 1; the full weighted matrix sits in Appendix C.
+The point of the ranking is not fashion. The point is that a fleet scoped across industries cannot
+afford three ways of building a container image, and a solo builder cannot afford even one wrong
+way of shipping a model to a site with no internet.
+
+23 tools, 7 domains, one paved road
+
+Verdicts: 12 Adopt · 3 Trial · 6 Assess · 2 Hold · full 23-tool matrix in Appendix C
+
+The verdicts, counted:
+Adopt
+Trial
+Assess
+Hold
+
+uild
+er B
+
+Con
+
+KARIEGA
+ng
+MLOps v1.0
+eline
+
+D
+
+ML Pip
+
+CI
+
+ps C
+GitO
+
+el
+Mod 23 tools
+
+Adopt (12)
+Trial (3)
+
+Seven domains, one paved road. The full 23-tool matrix
+with weighted scores sits in Appendix C of the study.
+
+tain
+
+ry
+
+el S
+ervi
+
+Regist
+
+Mod
+
+12 tools
+3 tools
+6 tools
+2 tools
+
+Assess (6)
+Hold (2)
+
+Source: MLOps Pipeline Strategy v1.0, Tooling Matrix
+
+2026-11-29 · SIM telemetry (Sprint 1)
+
+not hardware
+
+Figure 1: The paved road for the edge fleet: twenty-three tools across seven MLOps domains, each
+with a verdict (Adopt / Trial / Assess / Hold). The base of the figure carries the provenance: the
+Kariega Protocol MLOps Pipeline Strategy v1.0 (2026-11-14). The full weighted matrix is reproduced in
+Appendix C.
+
+5.1 agent-dvr — the recorder
+agent-dvr is the edge digital video recorder agent. It runs on the Jetson device (or on a compatible edge node), and it is responsible for four things and nothing else. It performs continuous
+segment capture: video from the site cameras is recorded in fixed-length segments, typically
+ten seconds to match the ProofBridge clip window, with a ring buffer that holds at least 24 hours
+
+15
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+of footage locally. It performs segment hashing: for every completed segment it computes a
+hash of the segment bytes before the segment is eligible for upload, and the hash is written to a
+local spool and forwarded to ProofBridge. It performs retention management: a configurable
+policy, by default thirty days local and indefinite in ProofBridge for incident-linked segments,
+and it does not delete a segment that has been linked to an incident receipt. And it performs
+clip retrieval: it serves the clip associated with a detection to ProofBridge on demand, and it
+refuses to serve a clip whose hash does not match the receipt.
+agent-dvr does not run computer vision. It does not classify. It does not decide what is
+an incident. It records, hashes, retains, and serves. The separation is the point: a failure in
+agent-dvr does not produce a false positive; it produces a missing segment, and a missing
+segment is a SENSOR_ABSENT condition, not a SUSPECT one. The recorder is the one component
+whose failure mode is silence, and silence in an evidence system is a state, not an absence.
+
+5.2 ispy-agent — the detector
+ispy-agent is the edge computer-vision agent. It runs on the Jetson device alongside agent-dvr,
+and it is responsible for the expensive looking. It runs a motion gate: a lightweight motion detector on the camera feed that decides which frames deserve the expensive inference. On frames
+that pass the gate it runs YOLOv8 inference (or the configured model) and produces detections with a confidence score and a bounding box. It applies the model-specific confidence
+threshold — the thresholds are not interchangeable between models, and the configuration
+carries the model name with the threshold so that nobody can silently transplant one — and
+emits only detections above threshold. It then performs serialisation and publication: the
+detection is serialised as a JSON payload and published to the Ubuntu Data Bus on the topic
+vvv/{customer}/{site}/camera/{device_id}/intrusion.
+ispy-agent does not assert threat. It asserts detection. The output schema includes the
+field "classification": "detection_requiring_assessment", and the GodsEye UI renders
+the pin with the word detection — not threat — until a human clicks Dispatch. A camera at
+three in the morning sees shapes in the dark; it does not see intentions, and the schema is not
+allowed to pretend otherwise.
+
+5.3 vlops — the operator’s copilot
+vlops (visual-language operations) is the LLM/VLM agent that sits between the raw detections
+and the human operator. It performs incident summarisation: it generates a natural-language
+summary of an incident from its constituent events — detections, acknowledgements, dispatch,
+voice challenge, closure — for inclusion in the Incident Evidence Passport, and the summary
+is marked as machine-generated and is not the evidence; it is a navigation aid. It performs
+operator Q&A: it answers questions about the incident (“what did the guard say at 02:14?”;
+“was there a previous detection on this fence in the last seven days?”) by querying the WORM
+ledger and the site’s event history. And it performs evidence-passport drafting: it drafts
+the customer-facing Passport from the ledger records, under the constraint that every factual
+claim in the draft must cite a ledger entry by sequence number and hash.
+vlops does not decide state. It does not override the Validator. It does not dispatch. It is a
+copilot, and the operator is the pilot. This is the RLHF discipline (Section 2.8) applied to the
+operator interface: the machine proposes, the human disposes, and any summary that cannot
+
+16
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+cite its ledger entries is deleted rather than forgiven. A language model that writes fluent prose
+about an incident it did not verify is a liability with good grammar.
+
+5.4 The fleet across industries
+The same three agents are the fleet for water, security, and industrial facilities, with different
+configurations and different downstream pipelines. The point of the scoping is that the evidence
+discipline is the same in all three. The Validator is the same. The WORM chain is the same.
+The Incident Evidence Passport format is the same. What changes is the configuration, the
+model, and the downstream consumer — and that change is small enough that a single team
+can maintain it, and large enough that it is genuinely useful. Table 2 states the deployment
+matrix in full.
+Table 2: The fleet across industries: same agents, same discipline, different downstream.
+Industry
+
+agent-dvr
+
+ispy-agent
+
+vlops
+
+Water
+
+Records pump-station video
+
+Security
+
+Records perimeter video
+
+Detects intrusion, vandalism
+at the corridor asset
+Detects perimeter intrusion
+
+Industrial
+
+Records plant video
+
+Summarises incidents for
+the water directorate
+Drafts the Incident
+Evidence Passport for the
+security client
+Drafts incident reports for
+the plant manager
+
+Detects safety-zone breaches,
+PPE violations
+
+The downstream pipelines differ by sector: water flows to the Kariega twin, the HBK, and
+the Validator; security flows to ProofBridge, SafeGrid, and the LIVE 72 gates; industrial flows
+to the VAE (vibration, pressure, temperature) and the Validator. The point is not that the
+agents are reused — any vendor can claim that. The point is that the evidence discipline is
+reused: the same receipt format, the same chain, the same refusal to let a model overrule a
+sensor, whether the asset is a trunk main, a fence, or a compressor.
+
+17
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+6 Kariega Command and Control: The Water Corridor
+The water corridor is the first full deployment of the unified architecture. It is described here
+in its own section because it is the deployment with the most detailed technical specification
+— the 3D twin, the HBK, the FSM, the WORM chain — and because it is the deployment to
+which the NMU research frame is anchored. It is also the deployment that has produced the
+first quantitative evidence, in Sprint 1, and that evidence is reported here with its provenance
+in capital letters: SIMULATED TELEMETRY, NOT HARDWARE.
+
+6.1 The corridor
+The corridor is the DN300 uPVC trunk from the Bird Street headworks (Node N1, km 0.00,
+4.80 bar, 42.0 L/s, 24.0 dB) through Richmond Hill (N2, km 2.45), Neave/Korsten (N3, km 6.10,
+4.25 bar, 34.0 L/s, 28.0 dB), Struandale South (N4, km 9.65), and Struandale/Kariega (N5, km
+11.80, 3.70 bar, 22.0 L/s, 29.0 dB). It is eleven-point-eight kilometres long, it operates at roughly
+four bar, and it is the water supply for a corridor that includes the Isuzu Struandale plant. These
+are the corridor’s design parameters as represented in the twin; they are not yet field-surveyed
+values, and Phase 1 exists to replace them with measured ones.
+The corridor is represented in the twin as a Catmull-Rom spline through the five node
+positions, elevated twelve metres above the terrain for unobstructed legibility and for visibility
+from below — the twin can be orbited from −88◦ to +88◦ , and a subsurface pipe deserves to be
+seen from below as well as above. A subsurface trench conduit line runs 26 metres beneath the
+spline and is visible when the camera is below the equator. Sixteen animated flow pulses travel
+the trunk at a rate proportional to the corridor’s nominal flow.
+
+6.2 The observation vector
+At 1 Hz, the corridor produces the observation vector of Equation (2): pressure in bar, flow in
+L/s, acoustic level in dB, temperature in ◦ C, and hydraulic context. The vector is available
+at every node, and it is the input to the Hydro-Bayesian Kernel. The five channels can be
+individually toggled off in the operator UI. When any channel is off, the FSM transitions to
+SENSOR_ABSENT, the pipeline mesh desaturates to grey wireframe, the flow pulses stop, and the
+context buildings fade to a quarter opacity. This is the No-Primitives Law (Section ??): a
+missing sensor is not interpolated, not inferred, not “probably fine.” It is grey, because grey is
+the honest colour of not knowing.
+
+6.3 The Hydro-Bayesian Kernel (HBK Mk-II)
+The HBK is the localisation engine. It is a 250-particle sequential importance resampling (SIR)
+filter in the lineage of Gordon, Salmond, and Smith [12], and it is the diffusion process of
+Section 2.6 made literal. The true leak position xtrue (simulated in the twin, measured in the
+field) and the leak rate q (L/s) generate a pressure residual and an acoustic transient; the particle
+weights are computed from a Gaussian pressure likelihood plus a Poisson-decaying acoustic term,
+(
+)
+(
+)
+d2
+di
+wi ∝ 0.65 exp − 2σi2 + 0.35 exp − 0.65
+,
+(4)
+
+18
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+where di is the distance in kilometres between particle i and the residual’s inferred position. The
+posterior mean and the 95 % credible radius follow from the weighted cloud (Equation (3)), and
+systematic resampling on every step prevents particle degeneracy.
+The kernel’s output is the pair (x̂, r95 ). When r95 ≤ 500 m and q ≥ 1.0 L/s, the FSM transitions to VERIFIED_LEAK. Otherwise it remains in CORROBORATING — or in CANDIDATE_ANOMALY
+if only one witness has fired. The kernel does not guess its way to a dispatch. It earns one,
+witness by witness, and if the witnesses disagree it says so in the variance.
+
+6.4 The finite state machine
+The FSM has five states, and its transition table is small enough to print on one page, which is
+exactly the point. A state machine you can print is a state machine you can audit. The states
+are given in Table 3.
+Table 3: The five states of the corridor FSM.
+State
+
+Meaning
+
+Transition trigger
+
+NOMINAL
+
+Corroborated baseline; all channels
+green
+One witness has fired; awaiting
+independent corroboration
+HBK converging; multi-modal fusion
+in progress
+Two or more witnesses; r95 ≤ 500 m;
+q ≥ 1.0 L/s
+At least one primary channel is down;
+estimation halted
+
+Default state; restored by operator
+reset
+Single-witness spike
+
+CANDIDATE_ANOMALY
+CORROBORATING
+VERIFIED_LEAK
+SENSOR_ABSENT
+
+HBK step with r95 > 500 m
+HBK step with r95 ≤ 500 m
+Any channel toggle off
+
+The transitions are recorded in the WORM chain with a state label, an epistemic label
+(VERIFIED / CANDIDATE / UNDEFINED), and a note. The chain is the audit trail, and the audit
+trail is the product.
+
+6.5 The WORM chain
+Every state transition — and every dispatch, acknowledgement, closure, and receipt — is written
+to a write-once read-many hash chain. The chain is built as
+(
+)
+hn = H sn ∥ tn ∥ σn ∥ en ∥ hn−1 ∥ ηn ,
+
+(5)
+
+where sn is the sequence number, tn the timestamp, σn the state, en the epistemic label, hn−1
+the previous head, and ηn a free-text note, and it is exported on demand as .jsonl. The chain
+is what makes the evidence re-runnable by a third party: an insurer, a regulator, or a court can
+take the .jsonl, recompute the hashes with any SHA-256 tool, and confirm that no entry has
+been altered, inserted, or removed. The chain establishes integrity, not truth (Correction 2).
+The same construction, applied at pilot scale to a security operations desk, is demonstrated in
+the illustrative evidence chain of Section 8: twelve receipts, each hash the SHA-256 of its full
+row input, each linked to the previous, the first linked to a genesis of sixty-four zeros.
+
+19
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+6.6 The VAE and the Validator: Sprint 1 evidence
+The VAE is the anomaly detector. It is a small deterministic autoencoder (Section 2.3) trained
+on the corridor’s normal envelope, and its reconstruction error is the signal. The training loss is
+reconstruction plus a Kullback–Leibler term at weight β = 0.1; the latent is taken at the mean,
+z = µ, so the same input always produces the same error. The threshold is
+(
+)
+θ = 3 × q0.95 Etrain ,
+
+(6)
+
+derived exclusively from the training set so that no held-out or test information can leak into
+the alarm bar.
+Sprint 1 (28 November 2026) ran the full pipeline on one hundred rows of simulated telemetry
+for pipe-01: ingest, clean, plot, train, evidence tests, full suite, and an independent recomputation of every plotted value through the serving layer. The run is documented in the log excerpt
+in Appendix A, and its numbers are these. Training errors over seventy samples: median 0.5044,
+mean 0.7899, 95th percentile 2.0939, 99th percentile 3.1681, maximum 4.4216 — a maximum-tomedian ratio of 8.8×, which is the sound of a healthy envelope with a tail. The threshold settled
+at 6.2818. On the thirty-sample held-out set, the detector produced zero false alarms (0.0 %,
+which at one sample per minute is 0.00 per day). All thirteen tests passed: the four evidence
+tests (held-out false-alarm rate, severity sweep, determinism, validator integrity), the three flag
+tests, the three validator tests, and the three API tests, with determinism confirmed twice —
+once inside the test suite and once by the independent chart-generation pass, which recomputed
+every sweep value digit for digit.
+Table 4: Sprint 1 severity sweep, pipe-01, SIM telemetry. Pressure is reduced in steps from the 4.2 bar
+baseline; vibration is held at 1.2 mm/s and temperature at 68.0 ◦ C. Threshold θ = 6.2818.
+Probe
+normal
+tiny −10%
+small −20%
+moderate −35%
+large −50%
+leak −88%
+
+Pressure (bar)
+
+Error (MSE)
+
+vs. θ
+
+4.2
+3.8
+3.4
+2.7
+2.1
+0.5
+
+0.04
+3.46
+12.96
+44.20
+85.80
+263.63
+
+0.006 θ
+0.55 θ
+2.06 θ
+7.04 θ
+13.66 θ
+41.97 θ
+
+Flag
+NORMAL
+NORMAL
+SUSPECT
+SUSPECT
+SUSPECT
+SUSPECT
+
+The severity sweep (Table 4) is the one that matters. It demonstrates that the reconstruction
+error monotonically increases as the pipe moves from healthy to leaking — from 0.04 at baseline
+to 263.63 at an 88 % pressure loss, a climb of more than six thousand fold — and that the alarm
+bar sits where the machine’s discretion should sit: below a 10 % bruise, above a 20 % cut. The
+machine does not cry wolf at a bruise, and it does not sleep through a burst. Figure 2 shows
+the climb on a logarithmic axis against the threshold; Figure 3 shows where the healthy cloud
+lives and the road the probes walk away from it; Figure 4 shows the verdict split and the quiet
+pie.
+The Validator is the residual connection (Section 2.1). It takes the VAE flag and the sensor’s
+own validator_status and returns a state under Equation (1). The Validator cannot be
+overridden by the VAE; the VAE can only raise a PASS to a SUSPECT, never lower a FAIL. The
+evidence tests for the VAE live in tests/test_vae_evidence.py and include a held-out falsealarm rate test, the severity sweep, a determinism test, and a validator-integrity test. In Sprint
+1 all four passed, and the full suite of thirteen passed with them. What Sprint 1 does not show
+20
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+From bruise to burst error climbs 6,432x
+Reconstruction error (MSE, normalized)
+
+Severity sweep from 4.2 bar · vibration 1.2 mm/s, temperature 68.0 C · deterministic VAE
+
+102
+
+263.63
+
+SUSPECT
+a human
+looks(q95 x 3)
+alarmzone
+threshold
+= 6.2818
+NORMAL probe
+SUSPECT probe
+
+85.80
+
+44.20
+
+12.96
+ALARM THRESHOLD 6.2818 (q95 x 3)
+
+101
+
+3.46
+
+100
+10 1
+
+0.04
+
+NORMAL
+
+normal
+4.2 bar
+
+-10%
+3.8 bar
+
+-20%
+3.4 bar
+
+-35%
+2.7 bar
+
+the machine stays quiet
+
+-50%
+2.1 bar
+
+leak -88%
+0.5 bar
+
+Severity probe (line pressure reduced from 4.2 bar)
+
+Source: recomputed via serve_vae.py · threshold.txt
+
+2026-11-29 · SIM telemetry (Sprint 1)
+
+not hardware
+
+Figure 2: Sprint 1 severity sweep (SIM telemetry): reconstruction error climbs from 0.04 at 4.2 bar
+to 263.63 at 0.5 bar, crossing the alarm threshold of 6.2818 between a 10 % and a 20 % pressure loss.
+Recomputed through the serving layer after the test run; values matched the run digit for digit.
+
+Where the healthy pipe lives, and how it dies
+
+100 SIM samples · colour = reconstruction error · stars = severity probes · threshold 6.2818
+2.5
+
+Vibration (mm/s)
+
+2.0
+
+102
+
+1.5
+1.0
+0.5
+0.0
+
+101
+
+severity probes · vibration 1.2 mm/s, 68 C:
+4.2 normal
+3.4 -20%
+3.8 -10%
+2.7 -35%
+2.1 -50%
+0.5 leak
+0
+
+1
+
+2
+
+Line pressure (bar)
+
+100
+
+VAE reconstruction error (MSE, log scale)
+
+SIM telemetry 100 samples
+Severity probes (68.0 C, 1.2 mm/s)
+
+10 1
+
+3
+
+Source: factory_pipe_normal.csv (SIM) · vae_factory.pt
+
+4
+
+2026-11-29 · SIM telemetry (Sprint 1)
+
+not hardware
+
+Figure 3: Where the healthy pipe lives: 100 SIM samples (Sprint 1) in the pressure–vibration plane,
+coloured by reconstruction error on a log scale, with the six severity probes marked as stars. The normal
+cloud sits at 4.21 ± 0.13 bar and 1.24 ± 0.28 mm/s (scaler statistics from the run); the probes walk left as
+the pipe is throttled toward failure.
+
+21
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+The machine's discretion six probes, one threshold
+Severity sweep verdicts · threshold 6.2818 · deterministic VAE · SIM telemetry (Sprint 1)
+
+What the machine did with its discretion:
+
+6
+
+NORMAL
+33% 2 probes
+
+probes
+one threshold
+
+SUSPECT 67%
+4 probes
+
+-10% bruise: err 3.46 below the bar.
+It stays quiet.
+-20%: err 12.96 above the bar.
+It calls a human.
+-35%: err 44.20 -50%: err 85.80
+leak -88%: err 263.63
+Detection begins between 10% and 20%
+pressure loss no crying wolf at a
+bruise, no sleeping through a burst.
+Held-out false alarms: 0 of 30 (0.0%)
+the quiet pie stays whole.
+
+Source: sweep via serve_vae.py · heldout_normal.csv
+
+2026-11-29 · SIM telemetry (Sprint 1)
+
+not hardware
+
+Figure 4: The machine’s discretion: six probes, one threshold. Two probes stay NORMAL, four go
+SUSPECT, and the held-out set produced zero false alarms — the quiet pie stays whole. Every value on
+the figure is recomputed through the deterministic serving layer, and the SIM provenance is printed on
+the plate.
+
+is field data; the sensors have not yet met a real pipe, and the study says so on every figure and
+in every table where the numbers appear.
+
+22
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+7 The Doctrine: Three Laws and a Fleet
+The system is governed by three laws, and they are laws in the old sense — not guidelines, not
+best practice, not the sort of thing a consultant puts on slide nine. They are stated here, they
+are restated in the operator UI, and they are enforced in code. A law that is not enforced in
+code is a mood.
+Law One — No Invented Certainty
+A single-source anomaly is a CANDIDATE, not a leak, until an independent witness arrives.
+One acoustic spike in an empty corridor is a rumour. Two witnesses within five hundred
+metres is a confession. The FSM has five states and it will not skip a step, no matter how
+impatient the dashboard is. The transition NOMINAL → VERIFIED_LEAK does not exist in
+the transition table; the path must pass through CANDIDATE_ANOMALY and CORROBORATING
+with a converged posterior. The dashboard can display whatever it likes; the FSM does
+not lie.
+Law Two — No Primitives
+If a primary sensor drops, the state is SENSOR_ABSENT. Not interpolated. Not inferred.
+Not “probably fine.” The three-dimensional viewport goes grey — the pipeline wireframe
+desaturates, the flow pulses stop, the context buildings fade to a quarter opacity — because
+grey is the honest colour of not knowing, and a municipal engineer deserves to see it. The
+law is enforced at the sensor layer: the observation function returns UNDEFINED for any
+channel that is off, and the HBK’s first step is to check the channel flags and halt. There
+is no code path that produces a number from a missing sensor.
+Law Three — WORM Chain
+Every state transition is hashed and chained to the one before it, anchored at a genesis
+head. You cannot edit the past. You can export it as .jsonl and hand it to a regulator.
+This is the ancestor system, but honest — we stopped blaming ghosts and started hashing
+them. The law is enforced by the chain-construction function, which refuses to write an
+entry whose previous hash does not match the current head, and by the export function,
+which produces a file an independent verifier can re-run. The verifier is a deliverable of the
+7-day pilot, not a promise.
+
+23
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+8 The Broubart Validation: LIVE 72 and the Four Gates
+The LIVE 72 validation is the security-sector instantiation of the unified architecture. It is
+described in the Broubart Customer Validation Specification (VVU-LIVE72-BRB-001), and it
+is summarised here because it is the first end-to-end test of the four-gate model, and because
+the pilot workbook prepared for it — the meeting aid and scorecard uploaded alongside this
+study — contains the illustrative evidence chain that demonstrates the WORM construction at
+desk scale.
+
+8.1 The four gates
+Every incident must pass through four independent acceptance gates, and the independence is
+the design. A gate that can be satisfied by another gate’s success is not a gate; it is a rubber
+stamp with delusions.
+Gate 1 — Detection. A sensor (camera, ESP32-C3, or guard) produces a detection that
+meets the configured threshold. The gate fails if the detection is below threshold or if the sensor
+is offline. Gate 2 — Ingestion. The VVU ingestion layer validates device identity, timestamp,
+and event schema, and drops a pin on the GodsEye map. The gate fails if the device is not
+recognised, if the timestamp is outside the acceptable window (sixty seconds by default), or if
+the schema does not match. Gate 3 — Evidence. ProofBridge hashes the payload and the
+associated clip, and writes the receipt to the WORM ledger. The gate fails if the hash cannot be
+computed, if the clip cannot be retrieved, or if the ledger write fails. Gate 4 — Operations.
+A human operator acknowledges the alert, dispatches, and closes. The gate fails if the operator
+does not acknowledge within the SLA, if the dispatch cannot be delivered to the guard, or if the
+closure is not recorded.
+An incident that passes all four gates emerges as an Incident Evidence Passport. An
+incident that fails any gate is recorded in the WORM ledger with its failure reason, and it does
+not emerge. The Sankey figure in the Broubart specification shows the flow of one hundred
+baseline incidents through the gates: forty-six survive as customer-ready Passports, and fiftyfour are recorded as failures with named reasons. The fifty-four are not waste. They are the
+proof that the gates bite.
+
+8.2 The illustrative evidence chain
+The pilot workbook’s Sample Evidence Log is an invented example — the workbook says so on
+its own face — of one operator station’s morning: twelve receipts across three incidents, every
+receipt hash computed as SHA-256 over the row input seq | event time | event type |
+station | operator token | source event ID | previous receipt hash, every link verified OK, the first receipt chained to a genesis of sixty-four zeros. It exists so that a Broubart
+decision-maker can hold the mechanism in their hands before signing anything, and so that the
+study can show the shape of a provable response without claiming a single operational fact.
+Figures 5–9 present that illustrative chain from four angles, and the provenance label —
+ILLUSTRATIVE, not Broubart data — travels with every one of them. Figure 5 shows the
+morning by clock time: three incident clusters, twelve receipts, every latency between 7 and
+15 seconds against a placeholder 60-second SLA envelope. Figure 6 shows the same morning
+in chain order, coloured by event type, with the three incidents as bands. Figure 7 shows the
+
+24
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+promise-keeping by verb — alert, acknowledge, escalate, dispatch, close — with means between
+8.7 and 13.0 seconds. Figure 8 shows the composition of the chain and how the three mornings
+ended: one dispatched with closure outside the sample window, one closed as a false alarm by a
+human, one closed resolved. Figure 9 shows the whole hierarchy in one plate: one chain, three
+incidents, every receipt in its place.
+
+Three incidents, twelve receipts, one chain
+
+Latency by clock time · colour = incident · SLA 60 s · observed 7 15 s · links 12/12 OK
+70
+
+Receipt latency (s)
+
+60
+
+SLA envelope 60 s (placeholder, Schedule A3)
+
+Incident
+SRC-1001 · 4
+SRC-1002 · 3
+SRC-1003 · 5
+
+50
+40
+
+closed
+closed
+
+30
+20
+10
+0
+
+1 34
+2
+
+09:00
+
+56
+
+09:15
+
+7
+
+09:30
+
+resolved
+
+false alarm
+8
+
+10
+9 11
+
+09:45
+
+12
+
+10:00
+
+Event time, 10 November 2026
+
+Source: Broubart Pilot Workbook · ILLUSTRATIVE, not Broubart data
+
+10:15
+
+10:30
+
+2026-11-29 · Kariega Command and Control
+
+Figure 5: The illustrative evidence chain by clock time: three incidents, twelve receipts, latencies 7–15 s
+against the placeholder 60 s SLA envelope. Source: the uploaded pilot workbook’s Sample Evidence Log
+— invented example events, not Broubart operational data.
+
+8.3 The capability matrix
+The capability matrix in the Broubart specification shows which inference models and which
+product territories contribute to each gate. The model registry — DTC, Prithvi-EO-2.0-600M,
+MSFMamba-TINY, IRIDE NIMBUS, and the Vision Foundation Models survey — is recorded
+with roles but no live inference in the pilot; the matrix is the artifact that prevents “auto-pass”:
+even if every model fires correctly, the Operations gate can still fail if SafeGrid cannot reach the
+dispatched guard. The matrix is reproduced in simplified form in Appendix D, and its lesson
+belongs in the body: models are contributors to gates, never owners of them.
+
+25
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+A provable morning, receipt by receipt
+
+Receipt latency in chain order · 09:00 10:05 · bands = incidents · every link OK
+70
+
+Receipt latency (s)
+
+60
+
+SRC-1001
+
+SRC-1002
+
+SLA 60 s (placeholder)
+
+SRC-1003
+
+50
+
+Alert received
+Operator acknowledged
+Escalated to supervisor
+Dispatch sent
+Alert closed (false alarm)
+Alert closed (resolved)
+SLA placeholder 60 s
+
+40
+30
+20
+
+12
+
+10
+0
+
+1
+
+9
+2
+
+14
+
+3
+
+11
+
+4
+
+8
+
+10
+
+5
+
+6
+
+15
+
+13
+
+7
+7
+
+8
+
+9
+
+Receipt sequence (chain order)
+
+12
+
+10
+
+9
+
+11
+
+11
+
+12
+
+Source: Broubart Pilot Workbook · ILLUSTRATIVE, not Broubart data
+
+2026-11-29 · Kariega Command and Control
+
+Figure 6: The same morning in chain order: receipt latency by sequence, coloured by event type, the
+three incidents as background bands, every link verified OK. The chain is quick and it is honest, and one
+of its incidents was a false alarm it did not hide.
+
+How fast each kind of promise is kept
+
+The five verbs of a provable response · 12 receipts · worst single receipt 15 s
+70
+SLA envelope 60 s
+
+Mean receipt latency (s)
+
+60
+
+every promise kept with room to spare
+
+50
+40
+30
+20
+10
+0
+
+11.7 s
+(n = 3)
+Alert
+received
+
+8.7 s
+(n = 3)
+Operator
+acknowledged
+
+13.0 s
+(n = 2)
+
+10.0 s
+(n = 2)
+
+Escalated to
+supervisor
+
+Dispatch
+sent
+
+Source: Broubart Pilot Workbook · ILLUSTRATIVE, not Broubart data
+
+13.0 s
+(n = 1)
+
+11.0 s
+(n = 1)
+
+Closed
+false alarm
+
+Closed
+resolved
+
+2026-11-29 · Kariega Command and Control
+
+Figure 7: Promise-keeping by verb: mean receipt latency per event type across the illustrative chain.
+The five verbs of a provable response — alert, acknowledge, escalate, dispatch, close — each kept inside
+fifteen seconds.
+
+26
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+Twelve receipts, every one a promise with a hash on it
+Composition of the illustrative evidence chain by event type
+Alert closed (resolved)
+1
+Alert closed (false alarm)
+8%
+1
+8%
+Dispatch sent
+2
+
+12
+
+25%
+
+17%
+
+receipts
+one chain
+
+Alert received
+3
+
+How the three mornings ended:
+SRC-1001 dispatched 09:03; closure
+outside the sample window.
+SRC-1002 closed 09:28, a human called
+it a false alarm.
+SRC-1003 closed 10:05, resolved.
+
+17%
+
+One incident in three was a false alarm
+and the chain remembers that too.
+25%
+A log that only flatters you is a
+Operator acknowledged
+brochure, not a log.
+3
+
+Escalated to supervisor
+2
+
+Chain integrity: 12 of 12 links OK.
+Each receipt hash is SHA-256 of the
+full row input recompute it yourself.
+Source: Broubart Pilot Workbook · ILLUSTRATIVE, not Broubart data
+2026-11-29 · Kariega Command and Control
+
+Figure 8: Composition of the illustrative evidence chain by event type, with the three endings: dispatched (closure outside the window), closed false alarm by a human, closed resolved. A log that only
+flatters you is a brochure, not a log.
+
+One chain, three incidents, every receipt in its place
+Inner ring = incident · outer ring = event type · 12 of 12 receipts accounted for
+
+Inner ring the incidents. Outer the receipts.
+
+SRC-1
+
+Alert received
+Operator acknowledged
+Escalated to supervisor
+Dispatch sent
+Alert closed (false alarm)
+Alert closed (resolved)
+Every receipt links to the previous one by hash; the first
+links to a genesis of 64 zeros. Tamper with one row and
+every later hash breaks.
+
+1
+
+12 -100
+
+003receiptsSRC
+
+3
+3
+2
+2
+1
+1
+
+one chain
+
+002
+
+SRC-1
+
+Source: Broubart Pilot Workbook · ILLUSTRATIVE, not Broubart data
+
+2026-11-29 · Kariega Command and Control
+
+Figure 9: One chain, three incidents, every receipt in its place: the hierarchy of the illustrative evidence
+log. Tamper with one row and every later hash breaks — that is the whole product, drawn as a circle.
+
+27
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+9 The 7-Day Pilot: VVU-PIL-BRB-001
+The 7-day Verified Event Pilot is the commercial instrument that converts a prospective validation partner into a customer. It is described in the Pilot Agreement (VVU-PIL-BRB-001), and
+it is summarised here because it is the template for every subsequent pilot in every sector. Its
+scorecard — with live formulas over the yellow input cells — is the second sheet of the uploaded
+workbook, waiting for real Day-7 figures to overwrite the examples.
+
+9.1 Scope and success criteria
+The pilot runs on one (1) iCentre operator station, and it captures alert, acknowledgement,
+escalation, dispatch, and closure events. It issues tamper-evident, hash-chained receipts to the
+WORM ledger, and it produces a Verified Evidence Pack on Day 7. The pilot succeeds if it
+meets at least two of three criteria, measured from ledger data against the client’s own log.
+First, latency: at least 95 % of in-scope events are received within sixty seconds of the source
+event timestamp. Second, reconciliation: 100 % of sampled events in the client’s own log have a
+matching receipt. Third, independent verification: the client’s staff re-run chain verification
+successfully on their own machine. Client-side outages, denied access, or data gaps extend
+the pilot day-for-day and are not a VVU failure. Meeting the criteria creates no obligation to
+subscribe — the credit structure does the persuading, not the paperwork.
+
+9.2 The read-only principle
+The VVU component is passive and read-only. It does not write to, control, alarm, dispatch, or
+alter any client system. The evidence layer is supplementary and does not replace any existing
+system of record or operating procedure. This is a non-negotiable: a customer who is told “we
+will not touch your systems” is a customer who can say yes. The meeting sheet in the workbook
+makes the same point from the other side — the first questions in the room are about what the
+iCentre runs on and what can be exported, because without a read-only export the seven-day
+timeline is unrealistic, and a pilot that starts on a false timeline ends on a false report.
+
+9.3 POPIA
+The client is the Responsible Party and VVU is the Operator under the Protection of Personal
+Information Act [14]. VVU processes personal information only on the client’s written instructions and under appropriate security safeguards (POPIA ss. 19–21). No personal information is
+in scope: no video, images, number plates, or biometric data. Operator identities are replaced
+by pseudonymous tokens. Anything further requires the client’s written confirmation of lawful
+basis and a signed amendment. Processing location: South Africa only. Security compromise is
+notified within 48 hours of awareness.
+
+9.4 The fee and the credit
+The pilot fee is a fixed amount excluding VAT, payable before commencement. If the client
+signs an Annual Subscription within 14 days after Day 7, 100 % of the pilot fee is credited
+to the first invoice. Cancellation before commencement: refund less documented costs. After
+commencement: non-refundable. The fee is deliberately fixed and deliberately small, because
+28
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+the pilot’s job is not revenue — it is to replace a conversation about trust with a re-runnable
+artifact.
+
+10 The Five-Phase Institutional Path
+The technical work is necessary but not suﬀicient. The institutional work — the meetings, the
+scopes, the NDAs, the pilots, the concept notes — is what converts a working system into a
+deployed one. The path is five phases, each with a gate, and each with a kill criterion that is
+stated in advance. Table 5 states the skeleton; the paragraphs below give the meat.
+Table 5: The five-phase path: moves, gates, and what each phase is forbidden to claim.
+Phase
+
+Window
+
+Move
+
+Gate
+
+0
+
+Now – mid-Dec 2026
+
+1
+
+Dec 2026 – Feb 2027
+
+2
+
+Feb – Apr 2027
+
+Hardware-in-the-loop: both
+boards, one sensor chain, fault test
+A1 Evidence Package: 2–4 weeks
+of normal data on an NMB asset
+Three discovery tracks: Isuzu,
+NMB W&S, NMU scope
+
+3
+
+Apr – Jun 2027
+
+4
+
+Jun – Sep 2027
+
+5
+
+Sep – Dec 2027
+
+Real measurements on hardware,
+tagged SOURCE: HARDWARE
+Data labelled real / simulated /
+missing; no detection claim
+Named problem + budget owner;
+asset + procurement path; signed
+scope
+Signed purchase order, or a
+documented no
+Concept note accepted for
+proposal
+Prototype passes the A1 test again
+
+Paid pilot offer: fixed price, 90
+days, baseline + characterisation
+WRC / TIA / NRF concept note,
+co-written with NMU once scoped
+Manufacturing pilot: enclosure,
+PCB, firmware, calibration
+
+Phase 0 (now to mid-December 2026) — hardware-in-the-loop. Both boards, one
+real sensor chain, timestamped logs, a short fault test. The deliverables are one measurement
+chain (sensor → ESP32-C3 → MQTT → Twin) working on both boards; timestamped data with
+provenance tags SOURCE: HARDWARE; and a short fault-injection test — a pressure spike, say —
+to validate fault detection on real signals. The gate is real measurements captured on hardware,
+not simulation. Sprint 1 was the machine learning to hear; Phase 0 is the machine meeting the
+world.
+Phase 1 (December 2026 to February 2027) — the A1 Evidence Package. Two
+to four weeks of normal data collected on-site at a Nelson Mandela Bay water asset — a pump
+station or a metering zone — with sensor characterisation against a reference instrument, and
+provenance tags SOURCE: REAL, SOURCE: SIMULATED, SOURCE: MISSING on everything. The
+gate is that the data is labelled real, simulated, or missing, and the report states baseline and
+characterisation — this is what the pipe sounds like when it is healthy, on this site, measured by
+this instrument, on these dates — and nothing more. No anomaly-detection claim appears
+in the A1 report. The discipline that produced a zero-false-alarm SIM result is the same
+discipline that refuses to call it a field result.
+Phase 2 (February to April 2027) — three parallel discovery tracks. Track A, Isuzu
+Struandale: identify a named operational problem with a budget owner — pump-station utility
+monitoring, compressed-air leakage, coolant monitoring, wastewater systems — and confirm
+the budget owner in engineering, facilities, or supplier development. The gate is one named
+problem plus one budget owner, or the track is dropped. Track B, Nelson Mandela Bay Water
+and Sanitation: speak with the technical staff, identify an asset or metering zone suitable for
+29
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+a Kariega Hydro Node, and understand the current smart-metering and data-logger initiatives
+and where Kariega could fit. The gate is one named asset problem plus an understanding
+of procurement constraints, or the track shifts to a university-led study. Track C, NMU: a
+written collaboration scope with Prof. Poggi or Dr. Mtimka — the first such conversation, not a
+continuation — covering research questions on evidence independence, independent validation,
+and the digital governance of water assets; deliverables in the form of a co-authored WRC
+concept note and an independent evaluation report; and a simple MoA or letter of intent. The
+gate is a signed scope, even if informal.
+Phase 3 (April to June 2027) — the paid pilot offer. To whichever industrial prospect
+has a real problem: a fixed price, ninety days, baseline data collection and sensor characterisation
+deliverables, and no anomaly-detection performance claims. The gate is a signed purchase order
+or a documented no. A documented no is a fine outcome; it converts an infinite maybe into a
+finite one.
+Phase 4 (June to September 2027) — the funder track. Check the open calls at
+the time — WRC, TIA, NRF — and use the written NMU scope from Track C to frame the
+concept note, with the framing as discovery and co-design, not promised outcomes. The gate is
+a concept note accepted for proposal, or a move to the next call. Funders in the water sector
+have heard a decade of dashboards that were going to save everything; what they have not heard
+is a proposal that measures itself by what it refuses to claim.
+Phase 5 (September to December 2027) — the manufacturing pilot. The Hydro
+Node enclosure and the first locally assembled prototype, produced for the pilot: a 3D-printed
+enclosure (FDM), PCB design and assembly outsourced initially and brought in-house as volume
+grows, firmware programming, sensor calibration, and testing. The gate is that the prototype
+passes the A1 test again and is ready for deployment. Local manufacture is not decoration; it
+is the difference between a capability and an import, and it is half of what a municipality or a
+development funder is actually buying.
+
+11 Non-Negotiables Before Any External Meeting
+Three things must exist before any external meeting in which hardware, architecture, or cryptographic work is shown. The first is IP protection and NDAs: a provisional patent filing
+covering the architecture and the cryptographic work, and NDAs signed before anything is
+shown to Isuzu, the municipality, or NMU. The second is a costed pilot: a bill of materials,
+labour hours, and an indicative price. Without it, every meeting is a conversation, not an offer, and conversations do not survive procurement cycles. The third is evidence limits, in
+writing: the V2 VAE is trained on factory simulation and is not field-validated; the Evidence
+Independence Specification’s first question remains open; and independent validation is a design
+intention, not a result. A meeting in which these three documents do not exist is a meeting in
+which the project can be quoted accurately by people who mean it no good.
+
+30
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+12 Kill and Pivot Criteria
+The kill criteria are stated in advance because the alternative is to state them afterwards, when
+they are called excuses. If there is no named operational problem by April 2027, the Isuzu track
+stops, and the effort moves to the municipal track or a second industrial site. If the municipality’s
+procurement path requires a formal tender, the informal-access pilot stops, and the effort moves
+to a university-led or research-led study that does not require installing equipment on municipal
+assets. And if A1 shows sensor noise or drift that cannot be fixed within scope, the manufacturing
+spend halts, and the sensor stage is redesigned before anything else moves. Killing a track is not
+failure; it is the system applied to itself — a claim that cannot pass its gate does not emerge,
+and a project that cannot pass its gates should not either.
+
+13 The Next Fourteen Days
+The study ends its operational half with a list, because a mission without a Monday-morning
+task is a mission without a mission. Within the next fourteen days: re-point every document
+from eThekwini to Nelson Mandela Bay, and remove any Steynsburg reference unless a specific
+engineering reason retains it. Trace each external figure in every document to its primary source,
+and remove any that cannot be traced. Book the first conversation with Prof. Giovanni Poggi or
+Dr. Ongama Mtimka on a written collaboration scope. Identify the Isuzu Struandale engineering
+or facilities contact and the operational problem worth investigating. Draft the NDA and file
+the provisional patent — or get a quote for the filing this week. And capture the first real sensor
+measurement on Board 01, so that the next version of this study carries at least one number
+tagged SOURCE: HARDWARE.
+
+31
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+14 Conclusion: The Clean Shirt
+The machine can say 263.63. It can say the error climbed six thousand fold between a bruise
+and a burst, and that the alarm bar was set by the pipe’s own healthy voice, and that on a
+held-out morning it cried wolf zero times in thirty. It can say all of that, and in Sprint 1 —
+on simulation, honestly labelled — it did. What the machine cannot do is stand in front of a
+municipal engineer, a funder, or a court and be believed. Believing is a human transaction, and
+it runs on a different chain than SHA-256.
+That is the division of labour this study has been building toward. The agents run the back
+room: agent-dvr records and hashes, ispy-agent looks and does not claim, vlops drafts and
+cites, the VAE reconstructs, the kernel denoises, the chain remembers. And a person walks out
+front in a clean shirt and tells the truth without stuttering — about what was measured and
+what was simulated, about what passed and what failed, about the one incident in three that
+was a false alarm and is in the ledger anyway. The municipality does not need a prophet. It
+needs a witness it can cross-examine.
+The claim of this study is modest, and it is the last sentence, so it has been earned: we can
+build infrastructure intelligence that does not lie about what it knows, in Nelson Mandela Bay,
+with allies who are real, on a corridor that exists, under laws that are enforced in code. The
+consequences of doing that — for a metro that cannot afford its water losses, for a university that
+wants governance research that bites, for an industrial base that needs something to assemble
+— are not modest at all.
+
+References
+[1] He, K., Zhang, X., Ren, S., and Sun, J. Deep Residual Learning for Image Recognition.
+arXiv:1512.03385, 2015.
+[2] Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., Kaiser, Ł.., and
+Polosukhin, I. Attention Is All You Need. arXiv:1706.03762, 2017.
+[3] Devlin, J., Chang, M.-W., Lee, K., and Toutanova, K. BERT: Pre-training of Deep Bidirectional
+Transformers for Language Understanding. arXiv:1810.04805, 2018.
+[4] Kingma, D. P. and Welling, M. Auto-Encoding Variational Bayes. arXiv:1312.6114, 2013.
+[5] Kaplan, J., McCandlish, S., Henighan, T., et al. Scaling Laws for Neural Language Models.
+arXiv:2001.08361, 2020.
+[6] Brown, T., Mann, B., Ryder, N., et al. Language Models are Few-Shot Learners. arXiv:2005.14165,
+2020.
+[7] Ho, J., Jain, A., and Abbeel, P. Denoising Diffusion Probabilistic Models. arXiv:2006.11239, 2020.
+[8] Song, Y., Sohl-Dickstein, J., Kingma, D. P., Kumar, A., Ermon, S., and Poole, B. Score-Based
+Generative Modeling through Stochastic Differential Equations. arXiv:2011.13456, 2021.
+[9] Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., and Chen, W. LoRA:
+Low-Rank Adaptation of Large Language Models. arXiv:2106.09685, 2021.
+[10] Christiano, P. F., Brown, Z., Leike, J., Legg, T., and Amodei, D. Deep Reinforcement Learning
+from Human Preferences. arXiv:1706.03741, 2017.
+
+32
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+[11] Ouyang, L., Wu, J., Jiang, X., et al. Training language models to follow instructions with human
+feedback. arXiv:2203.02155, 2022.
+[12] Gordon, N. J., Salmond, D. J., and Smith, A. F. M. Novel approach to nonlinear/non-Gaussian
+Bayesian state estimation. IEE Proceedings F (Radar and Signal Processing), 140(2):107–113, 1993.
+[13] Ngcobo, N. Eat, Drink & Blame the Ancestors. Two Dogs, Times Media Books, 2014. (Sunday
+Times columns, 2009–2014.)
+[14] Republic of South Africa. Protection of Personal Information Act, Act 4 of 2013. Government
+Gazette, 2013.
+
+A Sprint 1 Evidence Record
+This appendix records the Sprint 1 run of 28 November 2026 in full, so that every number in
+Section 6.6 can be traced to a command. The environment: Python 3.12.16, PyTorch 2.15.0
+(CPU), pandas, scikit-learn, matplotlib, FastAPI, pytest 9.0.2, Linux x86_64, run in SAST. The
+project: the Kariega pipe-01 repository, spec V2, copied exactly, no code patches. The data:
+one hundred rows of SIM telemetry generated by the ingest step — SIM is not hardware, and
+every number below comes from that run and from nowhere else.
+The run sequence and its outputs were as follows. python3 src/ingest/fetch_telemetry.py
+wrote 100 rows to data/raw/telemetry_raw.csv. python3 src/clean/clean_telemetry.py
+passed 100 of 100 rows to data/clean/factory_pipe_normal.csv. python3 src/viz/plot_
+pressure.py saved the pressure plot. python3 mlops/train_vae.py trained the deterministic
+VAE for 100 epochs (Adam, learning rate 10−3 , reconstruction loss plus 0.1×KL) on 70 rows
+with 30 held out, and reported:
+Train errors: median 0.5044 · mean 0.7899 · max 4.4216 · q95 2.0939 · q99 3.1681 → threshold
+(q95 × 3) = 6.2818.
+Scalers — pressure: mean 4.2084, std 0.1324 · temperature: mean 67.9829, std 2.0544 · vibration:
+mean 1.2380, std 0.2806.
+
+pytest tests/test_vae_evidence.py -v -s then produced: held-out 30 rows, false alarms 0
+(0.0 %), 0.00 false alarms per day at one sample per minute; the severity sweep of Table 4; and
+passes on all four evidence tests. pytest tests/-v passed all thirteen tests: three API (health;
+twin normal; twin FAIL never flipped), four evidence (held-out false-alarm rate; severity sweep;
+determinism; validator still blocks), three flag (normal is normal; leak is suspect; deterministic),
+and three validator (FAIL never flipped; PASS normal; PASS suspect). After the run, the
+severity sweep and held-out scoring were recomputed a second time through mlops/serve_
+vae.py for chart generation: identical values, digit for digit. Determinism, confirmed twice.
+Three environmental notes were recorded without changing any code: data/processed/
+does not exist in the spec’s run sequence and had to be created before the plot step; httpx is
+required by FastAPI’s TestClient and is not in the spec’s pip line; and the torch wheel installs
+as CPU-only, which is suﬀicient because the model is a small linear VAE that trains in seconds.
+The artifacts of the run — the runnable, trained, zipped project; the evidence workbook; the
+charts; and the reproducible chart scripts — accompany this study as separate deliverables.
+
+33
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+Figures 10 and 11 complete the Sprint 1 evidence in visual form: how the alarm bar was set
+from the training distribution, and what that distribution looks like. Figure 12 shows the raw
+material itself — the simulated healthy envelope the VAE learned to call normal.
+
+The healthy pipe calibrates its own alarm
+Reconstruction error (MSE, normalized)
+
+70 train samples · median 0.5044 · q95 2.0939 · threshold 6.2818 = q95 x 3 · max 4.4216 never reaches it
+the alarm bar
+
+7
+
+6.2818
+
+6
+5
+4
+
+3.1681
+
+3
+
+2.0939
+
+2
+1
+0
+
+0.5044
+median
+
+0.7899
+mean
+
+q95
+
+Source: train_errors.npy · threshold.txt
+
+q99
+
+threshold
+(q95 x 3)
+
+2026-11-29 · SIM telemetry (Sprint 1)
+
+not hardware
+
+Figure 10: How the alarm bar was set: the training-error statistics and the threshold at 3× q95. The
+healthy pipe calibrates its own alarm; the maximum training error (4.4216) never reaches the bar (6.2818).
+
+B The Illustrative Evidence Chain, in Full
+Table 6 reproduces the twelve illustrative receipts from the pilot workbook’s Sample Evidence
+Log, with the hash values truncated to their first ten hexadecimal characters for layout. The
+workbook’s own words travel with the table: ILLUSTRATIVE SAMPLE: invented events and
+station codes, not Broubart data. Receipt times are example values. Hashes computed by script;
+recompute with any SHA-256 tool to verify. The chain-link column was computed by formula in
+the workbook and reads OK for all twelve entries.
+The construction rule, stated once more because it is the product: the receipt hash is SHA256 over the text of the row’s hash input — sequence, event time, event type, station, operator
+token, source event ID, and the previous receipt hash — and row 1 links to a genesis value of
+sixty-four zeros. Anyone with any SHA-256 tool can recompute any receipt from the published
+inputs, and anyone who alters a single character of any row breaks every hash that follows it.
+That is the entire security argument, and it fits in a paragraph, which is why it will survive a
+procurement conversation.
+
+34
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+The sound of a healthy pipe train errors
+
+70 train samples · red line = alarm bar (3 x q95) · no healthy sample reaches it · held-out 0/30
+20.0
+
+median 0.504
+
+17.5
+
+max 4.422
+
+q95 2.094
+
+15.0
+
+Samples (of 70)
+
+Max/Median 8.8x
+
+q99 3.168
+
+12.5
+
+alarm threshold 6.282 (q95 x 3)
+
+10.0
+7.5
+5.0
+2.5
+0.0
+
+0
+
+1
+
+2
+
+3
+
+4
+
+Reconstruction error (MSE, normalized)
+
+Source: train_errors.npy · threshold.txt
+
+5
+
+6
+
+2026-11-29 · SIM telemetry (Sprint 1)
+
+not hardware
+
+Figure 11: The sound of a healthy pipe: the distribution of training reconstruction errors (70 samples),
+with the median, q95, q99, and the alarm threshold marked. No healthy sample reaches the bar.
+
+The raw material the healthy pipe in simulation
+100 SIM samples · pressure 4.2 +/- 0.15 bar Gaussian · the envelope the VAE calls normal
+4.5
+
+Line pressure (bar)
+
+4.4
+
+1 std (0.1324)
+
+4.3
+
+mean 4.208 bar
+
+4.2
+4.1
+4.0
+0
+
+20
+
+40
+
+60
+
+SIM sample (1 Hz)
+
+Source: factory_pipe_normal.csv (SIM) · mlops/scalers.json
+
+80
+
+2026-11-29 · SIM telemetry (Sprint 1)
+
+100
+
+not hardware
+
+Figure 12: The raw material: 100 SIM pressure samples at 4.2 ± 0.15 bar (Gaussian), the envelope the
+VAE learned to call normal. When Board 01 delivers its first real measurement, this figure is the one
+that gets replaced.
+
+35
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+Table 6: The illustrative evidence chain (truncated hashes). Full 64-character values and the complete
+hash inputs are in the workbook’s Sample Evidence Log.
+#
+
+Event time
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+
+09:00:00
+09:00:35
+09:02:20
+09:03:30
+09:25:00
+09:25:20
+09:28:20
+09:48:20
+09:48:45
+09:50:10
+09:51:40
+10:05:00
+
+Event type
+
+Src
+
+Lat. (s)
+
+Prev
+
+Alert received
+Operator acknowledged
+Escalated to supervisor
+Dispatch sent
+Alert received
+Operator acknowledged
+Alert closed (false alarm)
+Alert received
+Operator acknowledged
+Escalated to supervisor
+Dispatch sent
+Alert closed (resolved)
+
+1001
+1001
+1001
+1001
+1002
+1002
+1002
+1003
+1003
+1003
+1003
+1003
+
+12
+9
+14
+11
+8
+10
+13
+15
+7
+12
+9
+11
+
+00000000..
+cafe918d..
+80339f77..
+37727dd0..
+bbcd145a..
+13c0f2ff..
+13fdbbd3..
+793bc5db..
+c078331c..
+bfa873ca..
+1551feb9..
+18e9b5dc..
+
+Receipt
+cafe918dc9
+80339f7747
+37727dd0db
+bbcd145a09
+13c0f2ff29
+13fdbbd340
+793bc5db8e
+c078331cb2
+bfa873cad7
+1551feb943
+18e9b5dc2e
+de34dcd372
+
+C The MLOps Tooling Matrix
+The paved road of Section 5 is defined by the Tooling Evaluation Matrix of the Kariega Protocol
+MLOps Pipeline Strategy v1.0 (2026-11-14). Each tool carries a weighted score — 25 % scalability, 20 % integration, 20 % MLOps fit, 20 % edge fit, 15 % simplicity — and a verdict. The
+full matrix is reproduced in Table 7 with scores to two decimals. The verdicts are decisions, not
+opinions: Adopt means it is on the paved road, Trial means it is on a side road we are watching,
+Assess means it is in the register for the next review, and Hold means we are actively walking
+away.
+Two readings of the matrix are worth stating out loud. First, the two Hold verdicts are
+the two tools that most organisations reach for first — hand-written Dockerfiles and Jenkins —
+because familiarity is not the same as fit, and a fleet that must ship to edge sites with intermittent
+connectivity cannot afford builds that depend on a hero’s keyboard. Second, the highest score
+in the matrix (Argo CD, 4.45) and the lowest (Jenkins, 2.45) sit two domains apart, which
+is the arithmetic way of saying that the road is paved in one direction: declarative, GitOps,
+reproducible. The agents described in Section 5 are only as trustworthy as the road they were
+shipped on.
+
+D The Capability Matrix, Simplified
+The Broubart specification’s capability matrix (its §2.4) records which inference models and
+product territories contribute to each of the four gates. Table 8 reproduces its structure in
+simplified form. The model registry — DTC, Prithvi-EO-2.0-600M, MSFMamba-TINY, IRIDE
+NIMBUS, and the Vision Foundation Models survey — is recorded with roles but no live inference
+in the pilot. The matrix exists to prevent “auto-pass”: even if every model fires correctly, the
+Operations gate can still fail if SafeGrid cannot reach the dispatched guard, and no quantity of
+model quality can repair a guard who never got the message.
+
+36
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+Table 7: The MLOps tooling matrix: 23 tools, 7 domains, verdicts and weighted scores. Source: Kariega
+Protocol — MLOps Pipeline Strategy v1.0 (2026-11-14).
+Domain
+
+Tool
+
+Score
+
+Verdict
+
+Container Build
+Container Build
+Container Build
+Container Build
+
+Manual Dockerfiles (status quo)
+Cloud Native Buildpacks
+kpack
+Buildah / Kaniko
+
+3.45
+3.40
+3.70
+3.45
+
+Hold
+Adopt
+Assess
+Adopt
+
+CI & Orchestration
+CI & Orchestration
+CI & Orchestration
+CI & Orchestration
+
+Tekton Pipelines
+GitHub Actions
+GitLab CI
+Jenkins
+
+4.10
+4.20
+3.60
+2.45
+
+Adopt
+Trial
+Assess
+Hold
+
+GitOps CD
+GitOps CD
+GitOps CD
+
+Argo CD
+Flux CD
+Argo Rollouts
+
+4.45
+4.05
+3.90
+
+Adopt
+Assess
+Adopt
+
+ML Pipeline
+ML Pipeline
+ML Pipeline
+
+Argo Workflows
+Kubeflow Pipelines
+ZenML
+
+4.10
+3.40
+3.40
+
+Adopt
+Assess
+Assess
+
+Model & Data Versioning
+Model & Data Versioning
+Model & Data Versioning
+
+MLflow
+DVC
+Weights & Biases
+
+3.95
+3.20
+4.40
+
+Adopt
+Adopt
+Assess
+
+Model Serving
+Model Serving
+Model Serving
+Model Serving
+
+KServe
+BentoML
+NVIDIA Triton
+Ollama
+
+4.10
+4.00
+3.95
+3.70
+
+Adopt
+Trial
+Trial
+Adopt
+
+Registry & Supply Chain
+Registry & Supply Chain
+
+Harbor
+Sigstore Cosign
+
+4.30
+3.65
+
+Adopt
+Adopt
+
+Table 8: Simplified capability matrix: model registry roles against the four gates. (A = contributes to
+acceptance; – = no role.)
+
+DTC
+Prithvi-EO-2.0-600M
+MSFMamba-TINY
+IRIDE NIMBUS
+VFM survey
+GodsEye / Spatial Twin
+ProofBridge / WORM
+SafeGrid
+Ubuntu Data Bus
+
+Gate 1
+Detection
+
+Gate 2
+Ingestion
+
+Gate 3
+Evidence
+
+Gate 4
+Operations
+
+A
+A
+A
+A
+registry only
+
+–
+–
+–
+–
+–
+
+–
+–
+–
+–
+–
+
+–
+–
+–
+–
+–
+
+A
+–
+–
+–
+
+A
+A
+–
+A
+
+–
+A
+–
+A
+
+A
+A
+A
+–
+
+37
+
+The Witness and the Corpus
+
+Kariega Command and Control
+
+E Provenance and Version Register
+This study is itself an evidence artifact, and it submits to its own doctrine. Table 9 registers
+the provenance of every quantitative claim in the document. Where a number is simulated,
+the register says simulated. Where a number is illustrative, the register says invented example.
+Where a claim is prospective, the register says prospective. Nothing in the register is flattering,
+and that is the point.
+Table 9: Provenance register for the quantitative and structural claims of this study. Section and
+appendix references in this table are printed unlinked by design.
+Claim
+
+Source
+
+Status
+
+VAE statistics, threshold,
+severity sweep, held-out false
+alarms (Sec. 6.6, App. A)
+Thirteen passing tests,
+determinism (Sec. 6.6)
+Broubart illustrative chain: 12
+receipts, 3 incidents, latencies
+7–15 s, links 12/12 (Sec. 8.2,
+App. B)
+Pilot KPI scorecard 3/3 (Sec. 9)
+
+Sprint 1 run artifacts,
+2026-11-28
+
+SIM — not hardware
+
+Sprint 1 pytest logs
+
+SIM — not hardware
+
+Uploaded pilot workbook,
+Sample Evidence Log
+
+ILLUSTRATIVE — invented
+example, not Broubart data
+
+Uploaded pilot workbook, Pilot
+KPIs sheet
+Broubart specification, baseline
+model
+MLOps Pipeline Strategy v1.0,
+2026-11-14
+Twin design specification
+
+EXAMPLE values pending
+Day-7 real figures
+Modelled baseline — not
+operational data
+Strategy document — verdicts
+are decisions, not measurements
+Design values — not
+field-surveyed
+Prospective — commitments,
+not results
+PROSPECTIVE — not yet
+begun; not yet a signed scope
+
+Gate funnel 100 → 46 (Sec. 8.1)
+MLOps tooling matrix (Sec. 5,
+App. C)
+Corridor parameters, N1–N5
+(Sec. 6.1)
+Five-phase plan, gates, kill
+criteria (Secs. 10–12)
+NMU research tandem (Sec. 3)
+
+This study
+Author’s NMU alumni standing
+(class of 2025); no work yet done
+with Prof. Poggi or Dr. Mtimka
+
+The register closes the loop that the abstract opened. A study about evidence independence
+that did not register its own provenance would be a pamphlet with a bibliography. This one
+keeps a register, updates it at every sprint, and expects to be cross-examined on it — by NMU,
+by the water directorate, by a funder, or by whoever comes after us and inherits the corridor,
+the chain, and the clean shirt.
+
+38
+
+

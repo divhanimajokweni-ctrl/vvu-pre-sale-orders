@@ -1,0 +1,25 @@
+# build / runtime
+node_modules/
+.next/
+out/
+*.log
+dev.log
+.env
+.env.*
+!.env.example
+
+# agent workspace (not product)
+agent-ctx/
+tool-results/
+download/
+upload/
+.zscripts/
+screenshots/.DS_Store
+
+# os
+.DS_Store
+Thumbs.db
+
+# misc
+tsconfig.tsbuildinfo
+next-env.d.ts

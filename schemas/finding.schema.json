@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vvu:schema:finding:0.1.0",
+  "title": "Finding",
+  "description": "A single evidence-bound finding in the exploration graph. Phase 1 of the evidence-first rebuild: nothing reaches the immutable chain unless it validates here AND satisfies the chain-eligibility rule.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "finding_id",
+    "schema_version",
+    "claim",
+    "asset_anchor",
+    "artifact",
+    "method",
+    "observer",
+    "timestamp",
+    "status",
+    "provenance"
+  ],
+  "properties": {
+    "finding_id": {
+      "type": "string",
+      "pattern": "^f_[a-f0-9]{32}$",
+      "description": "Unique identifier, prefixed f_ + 32 hex chars."
+    },
+    "schema_version": { "const": "0.1.0" },
+
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statement", "scope"],
+      "properties": {
+        "statement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "The assertion being made. Must be falsifiable."
+        },
+        "scope": {
+          "type": "string",
+          "description": "What this claim is bounded to (asset, time window, condition)."
+        }
+      }
+    },
+
+    "asset_anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset_id", "asset_type"],
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Reference into the shared asset graph."
+        },
+        "asset_type": {
+          "type": "string",
+          "enum": [
+            "water_meter", "energy_meter", "camera", "gate",
+            "supplier", "vehicle", "tank", "pump", "other"
+          ]
+        },
+        "location": {
+          "type": "string",
+          "description": "Human-readable location for audit context."
+        }
+      }
+    },
+
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hash", "hash_algorithm", "content_type", "size_bytes"],
+      "properties": {
+        "hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 of the raw captured artifact."
+        },
+        "hash_algorithm": { "const": "sha256" },
+        "content_type": {
+          "type": "string",
+          "description": "MIME type of the artifact (e.g. application/json, image/jpeg)."
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Byte length of the raw artifact."
+        },
+        "storage_ref": {
+          "type": "string",
+          "description": "Opaque pointer to where the raw artifact is stored. Never inline."
+        }
+      }
+    },
+
+    "method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "description"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "direct_measurement",
+            "cross_check",
+            "agent_reproduction",
+            "third_party_verification",
+            "manual_inspection"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "tool_id": {
+          "type": "string",
+          "description": "Identifier of the tool or device that produced the artifact."
+        },
+        "tool_firmware": {
+          "type": "string",
+          "description": "Firmware or software version of the producing tool."
+        }
+      }
+    },
+
+    "observer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "type"],
+      "properties": {
+        "identity": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Key ID or agent ID of the observer. Must be resolvable to a trusted principal."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["device", "agent", "human", "service"]
+        },
+        "key_id": {
+          "type": "string",
+          "description": "Public key identifier used to verify the observer's signature on this finding."
+        }
+      }
+    },
+
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC time the observation was made (not when the finding was recorded)."
+    },
+
+    "status": {
+      "type": "string",
+      "enum": ["candidate", "captured", "reproduced", "failed"],
+      "description": "Lifecycle state. Only 'reproduced' findings are eligible for chain commit."
+    },
+
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_type", "environment"],
+      "properties": {
+        "source_type": {
+          "type": "string",
+          "enum": ["simulated", "measured", "attested", "reproduced"],
+          "description": "Provenance label. 'simulated' findings are never eligible for chain commit."
+        },
+        "environment": {
+          "type": "string",
+          "enum": ["production", "staging", "test", "simulation"],
+          "description": "Only 'production' is eligible for chain commit."
+        },
+        "attestation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "device_key_id": { "type": "string" },
+            "firmware_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "signed_payload": {
+              "type": "string",
+              "description": "Base64-encoded signature over the artifact hash by the device key."
+            },
+            "verification_result": {
+              "type": "string",
+              "enum": ["valid", "invalid", "unverifiable"]
+            }
+          }
+        },
+        "cross_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Required for status='reproduced'. Records the independent verification.",
+          "required": ["retest_observer", "retest_timestamp", "result"],
+          "properties": {
+            "retest_observer": { "type": "string" },
+            "retest_timestamp": { "type": "string", "format": "date-time" },
+            "result": {
+              "type": "string",
+              "enum": ["reproduced", "not_reproduced", "partial"]
+            },
+            "retest_artifact_hash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        }
+      }
+    },
+
+    "personal_data_ref": {
+      "type": "string",
+      "description": "Opaque pointer to associated personal data (stored off-chain, deletable - POPIA). Never contains PII inline."
+    },
+
+    "reproduction": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Populated when status transitions to 'reproduced'.",
+      "required": ["reproduced_by", "reproduced_at"],
+      "properties": {
+        "reproduced_by": { "type": "string" },
+        "reproduced_at": { "type": "string", "format": "date-time" },
+        "reproduction_artifact_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  },
+
+  "allOf": [
+    {
+      "if": {
+        "properties": { "status": { "const": "reproduced" } }
+      },
+      "then": {
+        "properties": {
+          "provenance": {
+            "required": ["cross_check"],
+            "properties": {
+              "source_type": { "enum": ["measured", "attested", "reproduced"] },
+              "environment": { "const": "production" }
+            }
+          }
+        },
+        "required": ["reproduction"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provenance": {
+            "properties": { "source_type": { "const": "simulated" } }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "status": { "enum": ["candidate"] }
+        }
+      }
+    }
+  ]
+}

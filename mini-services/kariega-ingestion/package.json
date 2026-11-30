@@ -1,0 +1,15 @@
+{
+  "name": "kariega-ingestion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KARIEGA edge ingestion — MQTT broker (:1883) + subscriber + telemetry.jsonl batcher + socket.io fan-out (:3013) + alarm->WORM bridge",
+  "scripts": {
+    "dev": "bun --hot index.ts",
+    "start": "bun index.ts"
+  },
+  "dependencies": {
+    "aedes": "^1.2.0",
+    "mqtt": "^5.10.0",
+    "socket.io": "^4.7.0"
+  }
+}

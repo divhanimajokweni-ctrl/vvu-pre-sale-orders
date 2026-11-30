@@ -1,0 +1,5 @@
+# PHASE 3 WATER METER SLICE - Python runtime requirements
+# The sandbox Python 3.12 already provides fastapi/uvicorn/cryptography.
+fastapi>=0.110
+uvicorn>=0.29
+cryptography>=42

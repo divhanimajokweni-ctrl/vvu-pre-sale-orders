@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "entriesCount": 28706,
+  "head": "63b45538d0d25313947241b1e99eb9825a92953cede7fe1acb2f974c12981f1e",
+  "warnings": [
+    "NO TSA ANCHOR — chain verifies cryptographically; temporal anchoring is advisory"
+  ],
+  "verifiedAt": "2026-11-23T09:12:06.347Z"
+}

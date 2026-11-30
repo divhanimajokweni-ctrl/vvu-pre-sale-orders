@@ -1,0 +1,5682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0c10" />
+<title>VVU Sandbox IDE · IMSAf Digital Twin Ops</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+/* =========================================================================
+   ROOT
+   ========================================================================= */
+:root {
+  --bg: #0b0c10;
+  --panel: #12141c;
+  --panel-hi: #1a1d28;
+  --panel-hi2: #212536;
+  --border: #2a2e3d;
+  --border-hi: #3a4056;
+  --text: #e2e8f0;
+  --muted: #8b92a5;
+  --faint: #5a6178;
+
+  --amber: #f59e0b;
+  --blue: #3b82f6;
+  --green: #10b981;
+  --red: #ef4444;
+  --cyan: #06b6d4;
+  --purple: #a78bfa;
+  --rose: #e77aa8;
+
+  --amber-t: rgba(245,158,11,.14);
+  --blue-t: rgba(59,130,246,.14);
+  --green-t: rgba(16,185,129,.14);
+  --red-t: rgba(239,68,68,.14);
+  --cyan-t: rgba(6,182,212,.14);
+  --purple-t: rgba(167,139,250,.14);
+  --rose-t: rgba(231,122,168,.14);
+
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --sidebar-l: 250px;
+  --sidebar-r: 330px;
+  --topbar-h: 52px;
+  --statusbar-h: 28px;
+  --tabs-h: 44px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button { font-family: inherit; color: inherit; border: none; background: none; cursor: pointer; }
+input, textarea, select { font-family: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 2px; }
+::selection { background: var(--amber); color: #000; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* =========================================================================
+   LAYOUT
+   ========================================================================= */
+.app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.topbar {
+  height: var(--topbar-h);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  z-index: 50;
+}
+.topbar .icon-btn {
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  border-radius: 6px;
+  color: var(--muted);
+  transition: background .15s, color .15s;
+  flex-shrink: 0;
+}
+.topbar .icon-btn:hover { background: var(--panel-hi); color: var(--text); }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+}
+.brand-mark {
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--amber), #b45309);
+  display: grid; place-items: center;
+  color: #000;
+  font-size: 13px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.brand-sub {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 11px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+  margin-left: 4px;
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-spacer { flex: 1; }
+
+.topbar-pills {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+.t-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--panel-hi);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.t-pill.on {
+  border-color: rgba(16,185,129,.35);
+  color: var(--green);
+  background: var(--green-t);
+}
+.t-pill .dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.t-pill.on .dot { animation: pulse 1.8s infinite; }
+.t-pill-label { display: none; }
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  flex-shrink: 0;
+  overflow: hidden;
+  min-height: 0;
+}
+.left-sidebar {
+  width: var(--sidebar-l);
+  border-right: 1px solid var(--border);
+  display: none;
+}
+.right-sidebar {
+  width: var(--sidebar-r);
+  border-left: 1px solid var(--border);
+  display: none;
+}
+
+.center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tab-bar {
+  height: var(--tabs-h);
+  flex-shrink: 0;
+  display: flex;
+  gap: 2px;
+  padding: 0 6px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  align-items: stretch;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color .15s, border-color .15s;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active {
+  color: var(--amber);
+  border-bottom-color: var(--amber);
+}
+.tab-btn .tab-icon { width: 14px; height: 14px; flex-shrink: 0; }
+.tab-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--amber);
+  color: #000;
+  font-size: 9px;
+  font-weight: 700;
+  margin-left: 4px;
+  line-height: 1.4;
+}
+
+.workbench {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+}
+.panel {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  flex-direction: column;
+}
+.panel.active { display: flex; }
+
+.statusbar {
+  height: var(--statusbar-h);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.statusbar::-webkit-scrollbar { display: none; }
+.statusbar .sb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.statusbar .sb-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+.statusbar .sb-spacer { flex: 1; }
+.statusbar .sb-btn {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.statusbar .sb-btn:hover { color: var(--amber); background: var(--panel-hi); }
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  z-index: 100;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+.backdrop.show { opacity: 1; pointer-events: auto; }
+
+/* =========================================================================
+   LEFT SIDEBAR
+   ========================================================================= */
+.sb-header {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.sb-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+.sb-icon-btn {
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
+  border-radius: 4px;
+  color: var(--muted);
+  transition: background .15s, color .15s;
+}
+.sb-icon-btn:hover { background: var(--panel-hi); color: var(--text); }
+
+.tree {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 0;
+  -webkit-overflow-scrolling: touch;
+}
+.tree-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  border-left: 2px solid transparent;
+  transition: background .1s, color .1s;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+.tree-item:hover { background: var(--panel-hi); color: var(--text); }
+.tree-item.active {
+  background: var(--panel-hi);
+  color: var(--amber);
+  border-left-color: var(--amber);
+}
+.tree-item.folder { color: var(--text); font-weight: 500; }
+.tree-item .tree-icon {
+  width: 14px; height: 14px;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+.tree-item.folder .tree-icon { color: var(--amber); }
+.tree-item.file .tree-icon { color: var(--muted); }
+.tree-item.active .tree-icon { color: var(--amber); }
+.tree-children { display: none; }
+.tree-children.open { display: block; }
+.tree-item .caret {
+  width: 12px; height: 12px;
+  transition: transform .15s;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.tree-item.folder.open .caret { transform: rotate(90deg); }
+
+/* =========================================================================
+   HOME — HERO / LANDING
+   ========================================================================= */
+.home-wrap {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg);
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  padding: 26px 20px 6px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: 1.05fr 0.95fr;
+    padding: 40px 28px 12px;
+    align-items: center;
+    gap: 34px;
+  }
+}
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 14px;
+}
+.hero-kicker .live-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 1.8s infinite;
+  flex-shrink: 0;
+}
+.hero-title {
+  font-size: clamp(27px, 4.4vw, 44px);
+  line-height: 1.06;
+  letter-spacing: -1.1px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+.hero-title br { display: none; }
+@media (min-width: 700px) { .hero-title br { display: block; } }
+.hero-title em { color: var(--amber); font-style: normal; }
+.hero-sub {
+  font-size: 14px;
+  line-height: 1.62;
+  color: var(--muted);
+  max-width: 56ch;
+  margin-bottom: 20px;
+}
+.hero-sub strong { color: var(--text); font-weight: 600; }
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.btn-hero {
+  padding: 10px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--panel-hi);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.btn-hero:hover { border-color: var(--border-hi); background: var(--panel-hi2); }
+.btn-hero.primary { background: var(--amber); color: #000; border-color: var(--amber); }
+.btn-hero.primary:hover { background: #fbbf24; }
+
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  max-width: 480px;
+}
+.stat {
+  padding: 10px 10px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+}
+.stat-val {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.stat-label {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Perry twin card */
+.twin-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+.twin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-hi);
+}
+.twin-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: .08em;
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.twin-title .live-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse 1.8s infinite;
+  flex-shrink: 0;
+}
+.twin-badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .06em;
+  color: var(--green);
+  background: var(--green-t);
+  border: 1px solid rgba(16,185,129,.3);
+  padding: 2px 7px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+#perry-mount {
+  position: relative;
+  width: 100%;
+  height: 286px;
+  background: #070a0f;
+  overflow: hidden;
+}
+@media (min-width: 900px) { #perry-mount { height: 352px; } }
+#perry-mount canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.perry-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 14px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .06em;
+  color: var(--muted);
+  background: rgba(7,10,15,.9);
+  pointer-events: none;
+  transition: opacity .35s ease;
+  z-index: 2;
+}
+.perry-status .ps-label {
+  display: block;
+  color: var(--amber);
+  font-weight: 700;
+  margin-bottom: 6px;
+  letter-spacing: .1em;
+}
+.perry-status.hidden { opacity: 0; }
+.perry-status.blocked {
+  color: #ffb1b1;
+  background: rgba(28,8,8,.94);
+}
+.perry-status.blocked .ps-label { color: var(--red); }
+
+.twin-telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+  background: #0a0d13;
+}
+.tt-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .06em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.tt-item b {
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.tt-item .tt-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 5px var(--green);
+  flex-shrink: 0;
+  animation: pulse 1.8s infinite;
+}
+
+.twin-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: .05em;
+  color: var(--faint);
+}
+.twin-worm { color: var(--green); }
+
+/* Floor */
+.floor {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 6px 20px 34px;
+}
+@media (min-width: 900px) { .floor { padding: 6px 28px 40px; } }
+.floor-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+  margin: 20px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.floor-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.floor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 8px;
+}
+.floor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  transition: all .15s;
+}
+.floor-card:hover { border-color: var(--amber); background: var(--panel-hi); }
+.floor-card .fc-icon { width: 16px; height: 16px; color: var(--amber); margin-bottom: 4px; }
+.floor-card .fc-name { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.floor-card .fc-desc {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--muted);
+  letter-spacing: .02em;
+  line-height: 1.45;
+}
+
+/* =========================================================================
+   PLANT / UTILITY / HOLDING YARD
+   ========================================================================= */
+.plant-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+}
+.plant-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.plant-card-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plant-card-title .live-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse 1.8s infinite;
+}
+.plant-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.tank-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+}
+.tank-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: .06em;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+}
+.tank-bar {
+  height: 18px;
+  background: var(--panel-hi2);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+  margin-bottom: 4px;
+}
+.tank-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  transition: width .6s ease;
+}
+.tank-val {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--cyan);
+  text-align: right;
+}
+.fsm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border: 1px solid;
+}
+.fsm-badge.locked { color: var(--green); border-color: rgba(16,185,129,.4); background: var(--green-t); }
+.fsm-badge.warn { color: var(--amber); border-color: rgba(245,158,11,.4); background: var(--amber-t); }
+.fsm-badge.fail { color: var(--red); border-color: rgba(239,68,68,.4); background: var(--red-t); }
+
+.yard-wrap {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  background: #050a0c;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.yard-wrap canvas { width: 100%; height: 100%; display: block; }
+.yard-gate {
+  position: absolute;
+  bottom: 8px; left: 8px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  background: rgba(0,0,0,.6);
+  padding: 4px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+}
+.yard-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* =========================================================================
+   SUPPLY CHAIN
+   ========================================================================= */
+.supply-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+}
+.supply-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.supply-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 10px;
+  margin-top: 10px;
+}
+.supply-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 8.5px;
+}
+.supply-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(42,46,61,.55);
+  color: var(--text);
+}
+.supply-table tr:last-child td { border-bottom: none; }
+.supply-table .level-1 { color: var(--green); }
+.supply-table .level-2 { color: var(--cyan); }
+.supply-table .level-3 { color: var(--amber); }
+.supply-table .level-4 { color: var(--red); }
+.supply-table .worm-hash { color: var(--green); font-size: 9px; }
+.supply-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.kanu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.kanu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.kanu-item .k-vin { color: var(--text); font-weight: 600; min-width: 120px; }
+.kanu-item .k-hash { color: var(--green); flex: 1; word-break: break-all; }
+.kanu-item .k-status { color: var(--green); flex-shrink: 0; }
+
+/* =========================================================================
+   ESG / GRI
+   ========================================================================= */
+.esg-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+}
+.gri-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.gri-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+}
+.gri-val {
+  font-family: var(--mono);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -.02em;
+  line-height: 1.1;
+}
+.gri-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.gri-hash {
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--faint);
+  margin-top: 8px;
+  word-break: break-all;
+}
+.gri-hash b { color: var(--green); font-weight: 600; }
+.gri-trend {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--green);
+  margin-top: 6px;
+}
+.esg-audit {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+}
+.esg-audit h4 {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.esg-audit-row {
+  display: flex;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(42,46,61,.55);
+}
+.esg-audit-row:last-child { border-bottom: none; }
+.esg-audit-row .ea-ts { color: var(--faint); flex-shrink: 0; }
+.esg-audit-row .ea-hash { color: var(--green); flex-shrink: 0; }
+.esg-audit-row .ea-text { color: var(--muted); }
+
+/* =========================================================================
+   ROFA CORRIDOR
+   ========================================================================= */
+.rofa-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+}
+.corridor-map {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  background: #050a0c;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.corridor-map svg { width: 100%; height: 100%; display: block; }
+.rofa-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.rofa-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  animation: fadeIn .3s;
+}
+.rofa-item .r-truck { color: var(--text); font-weight: 600; min-width: 100px; }
+.rofa-item .r-node { color: var(--cyan); min-width: 80px; }
+.rofa-item .r-hash { color: var(--green); flex: 1; word-break: break-all; }
+.rofa-item .r-status { color: var(--green); flex-shrink: 0; }
+
+/* =========================================================================
+   EDITOR
+   ========================================================================= */
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.editor-toolbar::-webkit-scrollbar { display: none; }
+.file-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: all .12s;
+  flex-shrink: 0;
+}
+.file-tab:hover { background: var(--panel-hi); color: var(--text); }
+.file-tab.active {
+  background: var(--panel-hi2);
+  color: var(--text);
+  border-color: var(--border-hi);
+}
+.file-tab .dirty-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  flex-shrink: 0;
+}
+.file-tab .close-x {
+  width: 14px; height: 14px;
+  border-radius: 2px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.file-tab .close-x:hover { background: var(--border-hi); color: var(--text); }
+
+.editor-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.btn-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid var(--border);
+  background: var(--panel-hi);
+  color: var(--muted);
+  transition: all .12s;
+  white-space: nowrap;
+}
+.btn-sm:hover { border-color: var(--border-hi); color: var(--text); }
+.btn-sm.primary {
+  background: var(--amber);
+  color: #000;
+  border-color: var(--amber);
+}
+.btn-sm.primary:hover { background: #fbbf24; }
+
+.editor-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: #0d1017;
+  position: relative;
+  overflow: hidden;
+}
+.gutter {
+  width: 44px;
+  flex-shrink: 0;
+  padding: 12px 8px 12px 0;
+  background: #0a0d13;
+  border-right: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--faint);
+  text-align: right;
+  user-select: none;
+  overflow: hidden;
+  white-space: pre;
+}
+.code-area {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.code-area textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+  resize: none;
+  caret-color: var(--amber);
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* =========================================================================
+   TERMINAL
+   ========================================================================= */
+.terminal-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #05070a;
+}
+.terminal-output {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--text);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.t-line { margin-bottom: 2px; white-space: pre-wrap; word-break: break-word; }
+.t-line .t-prompt { color: var(--green); }
+.t-line .t-cmd { color: var(--text); }
+.t-line .t-out { color: var(--muted); }
+.t-line .t-err { color: var(--red); }
+.t-line .t-ok { color: var(--green); }
+.t-line .t-amber { color: var(--amber); }
+.t-line .t-cyan { color: var(--cyan); }
+.t-line .t-purple { color: var(--purple); }
+.t-line .t-worm { color: var(--green); }
+.t-line.new { animation: slideIn .25s ease-out; }
+
+.terminal-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: #0a0d13;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.t-prompt-sym { color: var(--green); flex-shrink: 0; }
+.t-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  caret-color: var(--amber);
+  min-width: 0;
+}
+
+/* =========================================================================
+   PREVIEW
+   ========================================================================= */
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  flex-shrink: 0;
+}
+.preview-url {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.preview-frame-wrap {
+  flex: 1;
+  min-height: 0;
+  background: #fff;
+  position: relative;
+}
+.preview-frame-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+.preview-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 30px;
+  text-align: center;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--bg);
+}
+
+/* =========================================================================
+   CHAT
+   ========================================================================= */
+.chat-panel-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+}
+.chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+.msg {
+  display: flex;
+  gap: 10px;
+  animation: fadeIn .3s ease-out;
+}
+.msg-avatar {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12px;
+  color: #000;
+  flex-shrink: 0;
+  font-family: var(--mono);
+}
+.msg-body { flex: 1; min-width: 0; }
+.msg-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 3px;
+  flex-wrap: wrap;
+}
+.msg-name { font-weight: 600; font-size: 12px; }
+.msg-role {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--panel-hi);
+  border: 1px solid var(--border);
+}
+.msg-role.agent {
+  color: var(--purple);
+  border-color: rgba(167,139,250,.3);
+  background: var(--purple-t);
+}
+.msg-time {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--faint);
+  margin-left: auto;
+}
+.msg-text {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.msg-text code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 1px 5px;
+  background: var(--panel-hi);
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  color: var(--amber);
+}
+.msg-text .mention {
+  color: var(--cyan);
+  font-weight: 600;
+}
+.msg.worm-note { justify-content: center; }
+.msg.worm-note .worm-chip {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--green);
+  padding: 3px 10px;
+  border: 1px solid rgba(16,185,129,.3);
+  background: var(--green-t);
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.msg.worm-note .worm-chip::before {
+  content: '';
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.chat-input-row {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+  flex-shrink: 0;
+  align-items: flex-end;
+}
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  max-height: 120px;
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: var(--font);
+  outline: none;
+  resize: none;
+  line-height: 1.45;
+  transition: border-color .15s;
+}
+.chat-input:focus { border-color: var(--amber); }
+.chat-send {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--amber);
+  color: #000;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+  transition: background .15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.chat-send:hover { background: #fbbf24; }
+
+/* =========================================================================
+   INBOX
+   ========================================================================= */
+.inbox-wrap {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+.inbox-list {
+  width: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--bg);
+}
+.inbox-compose-row {
+  display: flex;
+  padding: 2px 2px 4px;
+}
+.email-item {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.email-item:hover { border-color: var(--border-hi); background: var(--panel-hi); }
+.email-item.unread { border-left: 3px solid var(--amber); }
+.email-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+  align-items: baseline;
+}
+.email-from {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.email-time {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+  flex-shrink: 0;
+}
+.email-subj {
+  font-size: 12px;
+  color: var(--text);
+  font-weight: 500;
+  margin-bottom: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.email-prev {
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-reader {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--panel);
+  -webkit-overflow-scrolling: touch;
+  display: none;
+}
+.inbox-reader.open { display: block; }
+.reader-head {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+}
+.reader-subj {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+.reader-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.reader-body {
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+.reader-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.compose-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.8);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 300;
+  padding: 0;
+}
+.compose-modal.open { display: flex; }
+.compose-box {
+  background: var(--panel);
+  border: 1px solid var(--border-hi);
+  border-radius: 12px 12px 0 0;
+  width: 100%;
+  max-width: 720px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp .25s ease-out;
+}
+@keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.compose-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.compose-title { font-weight: 600; font-size: 14px; }
+.compose-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow-y: auto;
+}
+.compose-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.compose-field label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  width: 50px;
+  flex-shrink: 0;
+}
+.compose-field input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: var(--text);
+  min-width: 0;
+}
+.compose-textarea {
+  flex: 1;
+  min-height: 200px;
+  padding: 14px 18px;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13.5px;
+  color: var(--text);
+  font-family: var(--font);
+  resize: none;
+  line-height: 1.6;
+}
+.compose-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+  align-items: center;
+}
+.compose-foot-hint {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+  letter-spacing: 0.04em;
+}
+
+/* =========================================================================
+   TEAMS
+   ========================================================================= */
+.teams-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.groups-scroll {
+  flex-shrink: 0;
+  overflow-x: auto;
+  padding: 10px;
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  scrollbar-width: none;
+}
+.groups-scroll::-webkit-scrollbar { display: none; }
+.group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all .15s;
+  cursor: pointer;
+}
+.group-chip:hover { border-color: var(--border-hi); color: var(--text); }
+.group-chip.active {
+  background: var(--amber-t);
+  border-color: var(--amber);
+  color: var(--amber);
+  font-weight: 600;
+}
+.group-chip .group-count {
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--panel-hi2);
+  color: var(--muted);
+}
+.group-chip.active .group-count { background: rgba(245,158,11,.2); color: var(--amber); }
+
+.group-members-bar {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.group-members-bar::-webkit-scrollbar { display: none; }
+.member-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-family: var(--mono);
+}
+.member-mini .mini-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+  flex-shrink: 0;
+}
+.member-mini.agent {
+  border-color: rgba(167,139,250,.3);
+  background: var(--purple-t);
+}
+.member-mini.agent .mini-dot { background: var(--purple); box-shadow: 0 0 4px var(--purple); }
+.member-mini.offline .mini-dot { background: var(--faint); }
+
+.teams-chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.teams-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* =========================================================================
+   SOCIAL
+   ========================================================================= */
+.social-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+}
+.social-section-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 10px;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.social-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.social-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.person-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color .15s;
+}
+.person-card:hover { border-color: var(--border-hi); }
+.person-card.agent {
+  background: linear-gradient(160deg, var(--panel) 0%, rgba(167,139,250,.06) 100%);
+  border-color: rgba(167,139,250,.22);
+}
+.person-head {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.person-avatar {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: #000;
+  flex-shrink: 0;
+  font-family: var(--mono);
+  position: relative;
+}
+.person-avatar .status-dot {
+  position: absolute;
+  bottom: -1px; right: -1px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  border: 2px solid var(--panel);
+}
+.person-avatar .status-dot.off { background: var(--faint); }
+.person-name {
+  font-weight: 600;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.person-name .type-chip {
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 1px 5px;
+  border-radius: 2px;
+  text-transform: uppercase;
+}
+.person-name .type-chip.human { background: var(--blue-t); color: var(--blue); }
+.person-name .type-chip.agent { background: var(--purple-t); color: var(--purple); }
+.person-role {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.person-skills { display: flex; flex-wrap: wrap; gap: 4px; }
+.skill-tag {
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--panel-hi);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  letter-spacing: 0.02em;
+}
+.person-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.person-actions .btn-sm { flex: 1; justify-content: center; }
+.person-actions .btn-sm.connected {
+  background: var(--green-t);
+  color: var(--green);
+  border-color: rgba(16,185,129,.3);
+}
+
+/* =========================================================================
+   AUDIO
+   ========================================================================= */
+.audio-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+}
+.audio-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.audio-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.audio-head .audio-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+.audio-channels { display: flex; gap: 4px; flex-wrap: wrap; }
+.audio-ch {
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  letter-spacing: .04em;
+}
+.audio-ch.active { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-t); }
+#audio-wave {
+  width: 100%;
+  height: 120px;
+  display: block;
+  background: #070a0f;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.audio-dets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+.audio-det {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: 10px;
+  animation: fadeIn .3s;
+}
+.audio-det .ad-name { color: var(--text); font-weight: 600; min-width: 118px; }
+.audio-det .ad-bar {
+  flex: 1;
+  height: 4px;
+  background: var(--panel-hi2);
+  border-radius: 2px;
+  overflow: hidden;
+  min-width: 50px;
+}
+.audio-det .ad-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+}
+.audio-det .ad-conf { color: var(--cyan); flex-shrink: 0; }
+.audio-det.low .ad-fill { background: linear-gradient(90deg, var(--amber), var(--red)); }
+.audio-det.low .ad-conf { color: var(--amber); }
+.audio-empty {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+  font-style: italic;
+  padding: 6px 0;
+}
+
+/* =========================================================================
+   INFERENCE
+   ========================================================================= */
+.inference-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--bg);
+  -webkit-overflow-scrolling: touch;
+}
+.inference-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.inference-card-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inference-card-title .live-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse 1.8s infinite;
+}
+.model-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.model-card {
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all .15s;
+  text-align: left;
+}
+.model-card:hover { border-color: var(--border-hi); }
+.model-card.active {
+  border-color: var(--rose);
+  background: var(--rose-t);
+}
+.model-name {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.model-meta {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.model-card.active .model-name { color: var(--rose); }
+
+.verify-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--green-t);
+  color: var(--green);
+  border: 1px solid rgba(16,185,129,.35);
+  flex-shrink: 0;
+  line-height: 1.4;
+}
+.verify-badge svg { width: 8px; height: 8px; }
+
+.verify-panel {
+  background: var(--bg);
+  border: 1px solid rgba(16,185,129,.28);
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 12px;
+  animation: fadeIn .25s ease-out;
+}
+.verify-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.verify-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.verify-verdict {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 3px;
+  color: var(--green);
+  background: var(--green-t);
+  border: 1px solid rgba(16,185,129,.35);
+  white-space: nowrap;
+}
+.digest-line {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  padding: 7px 9px;
+  background: #0a0d13;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  word-break: break-all;
+  line-height: 1.55;
+}
+.digest-line b { color: var(--text); font-weight: 600; }
+.digest-line .digest-val { color: var(--cyan); }
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 10px;
+}
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(42,46,61,.55);
+}
+.check-row:last-child { border-bottom: none; }
+.check-row .check-name {
+  color: var(--text);
+  font-weight: 600;
+  min-width: 108px;
+  flex-shrink: 0;
+  line-height: 1.5;
+}
+.check-row .check-status {
+  font-weight: 700;
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+  padding: 1px 5px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  line-height: 1.5;
+  margin-top: 1px;
+}
+.check-row .check-status.pass { color: var(--green); background: var(--green-t); }
+.check-row .check-status.warn { color: var(--amber); background: var(--amber-t); }
+.check-row .check-status.fail { color: var(--red); background: var(--red-t); }
+.check-row .check-detail {
+  color: var(--muted);
+  flex: 1;
+  min-width: 0;
+  line-height: 1.55;
+  word-break: break-word;
+}
+.int8-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  background: #0a0d13;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.int8-row .int8-label { color: var(--text); font-weight: 600; flex-shrink: 0; }
+.int8-bar {
+  flex: 1;
+  height: 4px;
+  background: var(--panel-hi2);
+  border-radius: 2px;
+  overflow: hidden;
+  min-width: 60px;
+}
+.int8-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--green), var(--cyan));
+  border-radius: 2px;
+}
+.int8-row .int8-vals { flex-shrink: 0; color: var(--cyan); font-variant-numeric: tabular-nums; }
+.verify-event {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--faint);
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  word-break: break-all;
+  line-height: 1.55;
+}
+.verify-event b { color: var(--green); font-weight: 600; }
+
+.param-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.param-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  min-width: 90px;
+  flex-shrink: 0;
+}
+.param-slider {
+  flex: 1;
+  min-width: 100px;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--panel-hi2);
+  outline: none;
+  cursor: pointer;
+}
+.param-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--amber);
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px rgba(245,158,11,.2);
+}
+.param-slider::-moz-range-thumb {
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--amber);
+  border: none;
+  cursor: pointer;
+}
+.param-val {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--amber);
+  min-width: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.prompt-row textarea {
+  width: 100%;
+  min-height: 80px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+  font-family: var(--font);
+  resize: vertical;
+  outline: none;
+  line-height: 1.5;
+}
+.prompt-row textarea:focus { border-color: var(--amber); }
+.inference-run-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.run-meta {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+  letter-spacing: 0.04em;
+}
+.run-btn {
+  padding: 10px 20px;
+  border-radius: 6px;
+  background: var(--rose);
+  color: #000;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background .15s;
+  flex-shrink: 0;
+}
+.run-btn:hover { background: #f092bf; }
+.run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.inference-output {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text);
+  min-height: 60px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  position: relative;
+}
+.inference-output.empty {
+  color: var(--faint);
+  font-style: italic;
+}
+.inference-output.streaming::after {
+  content: '▊';
+  color: var(--rose);
+  animation: pulse 0.9s infinite;
+}
+.inference-output .out-meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  letter-spacing: 0.04em;
+}
+.inference-output .out-meta b { color: var(--rose); }
+.inference-output .out-meta .verified { color: var(--green); }
+
+/* =========================================================================
+   ORCHESTRATOR SIDEBAR
+   ========================================================================= */
+.orchestrator-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scrollbar-width: thin;
+}
+.master-card {
+  background: linear-gradient(160deg, var(--panel-hi) 0%, var(--panel) 100%);
+  border: 1px solid var(--amber);
+  border-radius: 8px;
+  padding: 12px;
+  position: relative;
+  overflow: hidden;
+}
+.master-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--amber);
+}
+.master-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.master-mark {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  background: var(--amber-t);
+  border: 1px solid var(--amber);
+  display: grid;
+  place-items: center;
+  color: var(--amber);
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.master-name {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.master-sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+  margin-top: 1px;
+}
+.master-status {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: var(--green);
+  background: var(--green-t);
+  border: 1px solid rgba(16,185,129,.3);
+  white-space: nowrap;
+}
+.master-status.paused {
+  color: var(--amber);
+  background: var(--amber-t);
+  border-color: rgba(245,158,11,.3);
+}
+.master-controls {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+}
+.mc-btn {
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.mc-btn:hover { border-color: var(--border-hi); color: var(--text); }
+.mc-btn.primary { color: var(--amber); border-color: rgba(245,158,11,.3); }
+.mc-btn.primary:hover { background: var(--amber-t); border-color: var(--amber); }
+.mc-btn.wide { grid-column: span 2; }
+.rb-section-title {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+  padding: 4px 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rb-section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.agent-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+  transition: border-color .15s;
+}
+.agent-card:hover { border-color: var(--border-hi); }
+.agent-card.offline { opacity: 0.6; }
+.agent-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.agent-avatar {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-weight: 800;
+  font-size: 10px;
+  color: #000;
+  flex-shrink: 0;
+  position: relative;
+}
+.agent-avatar .agent-dot {
+  position: absolute;
+  bottom: -2px; right: -2px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--panel);
+  background: var(--green);
+}
+.agent-avatar .agent-dot.off { background: var(--faint); }
+.agent-avatar .agent-dot.busy { background: var(--amber); animation: pulse 1.2s infinite; }
+.agent-info { flex: 1; min-width: 0; }
+.agent-name {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-role {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-version {
+  font-family: var(--mono);
+  font-size: 8px;
+  color: var(--faint);
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: var(--panel-hi);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.agent-desc {
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.agent-perms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.perm-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+  cursor: pointer;
+  transition: all .15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.perm-toggle.on {
+  color: var(--green);
+  background: var(--green-t);
+  border-color: rgba(16,185,129,.35);
+}
+.perm-toggle .p-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.agent-actions { display: flex; gap: 5px; }
+.agent-btn {
+  flex: 1;
+  padding: 5px 8px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  transition: all .15s;
+  white-space: nowrap;
+}
+.agent-btn:hover { border-color: var(--border-hi); color: var(--text); }
+.agent-btn.upgrade { color: var(--amber); border-color: rgba(245,158,11,.3); }
+.agent-btn.upgrade:hover { background: var(--amber-t); border-color: var(--amber); }
+
+.dvr-mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.dvr-mini {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #050a0c;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.dvr-mini canvas { width: 100%; height: 100%; display: block; }
+.dvr-mini-label {
+  position: absolute;
+  top: 3px; left: 4px;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(0,0,0,.6);
+  padding: 1px 4px;
+  border-radius: 2px;
+  letter-spacing: 0.04em;
+}
+.dvr-mini-rec {
+  position: absolute;
+  top: 3px; right: 4px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--red);
+  animation: pulse 1.4s infinite;
+}
+.mlops-stages { display: flex; flex-direction: column; gap: 6px; }
+.mlops-stage {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 8px;
+}
+.mlops-stage-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+  align-items: baseline;
+}
+.mlops-stage-name {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mlops-stage-status {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1px 4px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.mlops-stage-status.ok { color: var(--green); background: var(--green-t); }
+.mlops-stage-status.warn { color: var(--amber); background: var(--amber-t); }
+.mlops-stage-bar {
+  height: 2px;
+  background: var(--panel-hi2);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.mlops-stage-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--purple), var(--cyan));
+  transition: width .6s ease;
+}
+.vlm-log {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.55;
+  max-height: 130px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-width: thin;
+}
+.vlm-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 6px;
+  border-left: 2px solid var(--purple);
+  color: var(--muted);
+  animation: slideIn .3s ease-out;
+}
+.vlm-entry .v-ts { color: var(--faint); font-size: 8px; letter-spacing: 0.03em; }
+.vlm-entry .v-text b { color: var(--purple); font-weight: 600; }
+.audit-log {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.55;
+  max-height: 120px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.audit-entry {
+  display: flex;
+  gap: 6px;
+  color: var(--muted);
+  animation: slideIn .3s ease-out;
+  font-size: 9px;
+}
+.audit-entry .a-ts { color: var(--faint); flex-shrink: 0; }
+.audit-entry .a-hash { color: var(--green); flex-shrink: 0; }
+.audit-entry .a-text { color: var(--muted); }
+
+/* =========================================================================
+   TOAST
+   ========================================================================= */
+.toast {
+  position: fixed;
+  bottom: 44px;
+  left: 50%;
+  transform: translate(-50%, 20px);
+  opacity: 0;
+  background: var(--panel-hi);
+  border: 1px solid var(--amber);
+  color: var(--text);
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  box-shadow: 0 8px 24px rgba(0,0,0,.6);
+  transition: opacity .25s, transform .25s;
+  z-index: 500;
+  pointer-events: none;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast .t-accent { color: var(--amber); font-weight: 700; }
+
+/* =========================================================================
+   RESPONSIVE
+   ========================================================================= */
+@media (min-width: 640px) {
+  .t-pill-label { display: inline; }
+  .brand-sub { display: inline; }
+  .msg-avatar { width: 36px; height: 36px; font-size: 13px; }
+}
+@media (min-width: 900px) {
+  .left-sidebar { display: flex; }
+  .inbox-wrap { flex-direction: row; }
+  .inbox-list { width: 320px; flex-shrink: 0; border-right: 1px solid var(--border); }
+  .inbox-reader { display: block; }
+  .compose-modal { align-items: center; }
+  .compose-box { border-radius: 12px; }
+}
+@media (min-width: 1200px) {
+  .right-sidebar { display: flex; }
+}
+@media (max-width: 899px) {
+  .left-sidebar,
+  .right-sidebar {
+    position: fixed;
+    top: var(--topbar-h);
+    bottom: var(--statusbar-h);
+    z-index: 110;
+    transform: translateX(-100%);
+    transition: transform .25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 0 40px rgba(0,0,0,.5);
+    display: flex;
+    width: min(320px, 85vw);
+  }
+  .right-sidebar {
+    right: 0;
+    left: auto;
+    transform: translateX(100%);
+    border-left: 1px solid var(--border);
+    border-right: none;
+  }
+  .left-sidebar.open,
+  .right-sidebar.open { transform: translateX(0); }
+}
+@media (max-width: 1199px) and (min-width: 900px) {
+  .right-sidebar {
+    position: fixed;
+    top: var(--topbar-h);
+    bottom: var(--statusbar-h);
+    right: 0;
+    z-index: 110;
+    transform: translateX(100%);
+    transition: transform .25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 0 40px rgba(0,0,0,.5);
+    display: flex;
+    width: min(340px, 85vw);
+  }
+  .right-sidebar.open { transform: translateX(0); }
+}
+@media (min-width: 900px) { #btn-left-drawer { display: none; } }
+@media (min-width: 1200px) { #btn-right-drawer { display: none; } }
+@media (hover: none) {
+  .tree-item { padding: 8px 12px; }
+  .email-item { padding: 14px; }
+  .btn-sm { padding: 8px 12px; }
+  .tab-btn { padding: 0 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <button class="icon-btn" id="btn-left-drawer" aria-label="Toggle files">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+    <div class="brand">
+      <div class="brand-mark">V</div>
+      <span>VVU IDE</span>
+      <span class="brand-sub">IMSAf digital twin ops · vvu-sandbox-01</span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-pills">
+      <span class="t-pill on">
+        <span class="dot"></span>
+        <span class="t-pill-label">SANDBOX</span>
+      </span>
+      <span class="t-pill on" id="pill-inference">
+        <span class="dot"></span>
+        <span class="t-pill-label">TWIN</span>
+      </span>
+    </div>
+    <button class="icon-btn" id="btn-right-drawer" aria-label="Toggle agents">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 10v6m11-11h-6M7 12H1m16.95-6.95-4.24 4.24m0 5.42 4.24 4.24m-9.9-9.9-4.24 4.24m0 5.42 4.24-4.24"/></svg>
+    </button>
+  </header>
+
+  <div class="body">
+
+    <aside class="sidebar left-sidebar" id="left-sidebar">
+      <div class="sb-header">
+        <span class="sb-title">Explorer</span>
+        <button class="sb-icon-btn" id="btn-new-file" title="New file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+      <div class="tree" id="file-tree"></div>
+    </aside>
+
+    <main class="center">
+      <nav class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="home" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Home
+        </button>
+        <button class="tab-btn" data-tab="plant" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22V8l10-6 10 6v14"/><path d="M2 22h20"/><path d="M6 18h4v4H6z"/><path d="M14 18h4v4h-4z"/></svg>
+          Plant
+        </button>
+        <button class="tab-btn" data-tab="supply" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          Supply
+        </button>
+        <button class="tab-btn" data-tab="esg" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          ESG
+        </button>
+        <button class="tab-btn" data-tab="rofa" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          ROFA
+        </button>
+        <button class="tab-btn" data-tab="editor" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Editor
+        </button>
+        <button class="tab-btn" data-tab="terminal" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Terminal
+        </button>
+        <button class="tab-btn" data-tab="preview" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          Preview
+        </button>
+        <button class="tab-btn" data-tab="chat" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Agent Chat
+        </button>
+        <button class="tab-btn" data-tab="audio" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          Audio
+        </button>
+        <button class="tab-btn" data-tab="inbox" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          Inbox
+          <span class="tab-badge" id="badge-inbox">3</span>
+        </button>
+        <button class="tab-btn" data-tab="teams" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Teams
+        </button>
+        <button class="tab-btn" data-tab="social" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          Social
+        </button>
+        <button class="tab-btn" data-tab="inference" role="tab">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Inference
+        </button>
+      </nav>
+
+      <div class="workbench">
+
+        <!-- ============ HOME ============ -->
+        <div class="panel active" data-panel="home">
+          <div class="home-wrap">
+            <section class="hero">
+              <div class="hero-left">
+                <div class="hero-kicker"><span class="live-dot"></span> VVU × IMSAf · GQEBERHA</div>
+                <h1 class="hero-title">Prove every asset is OK —<br><em>before</em> the audit.</h1>
+                <p class="hero-sub">
+                  The Kariega Protocol for Isuzu Motors South Africa. Edge-AI digital twins,
+                  B-BBEE/ESD verification, and a live WORM ledger — embedded across every drop
+                  of water, every truck exported, and every Rand of ESD spend. <strong>Perry</strong>
+                  is the twin; the floor is the immutable verification layer.
+                </p>
+                <div class="hero-actions">
+                  <button class="btn-hero primary" data-goto="plant">Open Plant Twin</button>
+                  <button class="btn-hero" data-goto="supply">Verify Suppliers</button>
+                  <button class="btn-hero" data-goto="esg">Live GRI</button>
+                  <button class="btn-hero" data-goto="rofa">ROFA Corridor</button>
+                </div>
+                <div class="hero-stats">
+                  <div class="stat"><div class="stat-val">6</div><div class="stat-label">agents online</div></div>
+                  <div class="stat"><div class="stat-val">8/8</div><div class="stat-label">channels nominal</div></div>
+                  <div class="stat"><div class="stat-val" id="hero-seq">4,821</div><div class="stat-label">WORM seq</div></div>
+                  <div class="stat"><div class="stat-val">0.00</div><div class="stat-label">drift</div></div>
+                </div>
+              </div>
+              <div class="hero-right">
+                <div class="twin-card">
+                  <div class="twin-head">
+                    <div class="twin-title"><span class="live-dot"></span> PERRY · DIGITAL TWIN</div>
+                    <div class="twin-badge" id="twin-conf">CONF 98.2%</div>
+                  </div>
+                  <div id="perry-mount">
+                    <div id="perry-status" class="perry-status">
+                      <div>
+                        <span class="ps-label">LOADING HEAD SCAN</span>
+                        robert_n_car_designer_sprue_objects.glb · uploaded
+                      </div>
+                    </div>
+                  </div>
+                  <div class="twin-telemetry">
+                    <span class="tt-item"><span class="tt-dot"></span>HR <b id="twin-hr">73</b></span>
+                    <span class="tt-item">HYD <b id="twin-hyd">0.82</b></span>
+                    <span class="tt-item">BP <b id="twin-bp">106/62</b></span>
+                  </div>
+                  <div class="twin-foot">
+                    <span>telemetry → twin → confidence bands</span>
+                    <span class="twin-worm" id="twin-worm">WORM 0x…</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="floor">
+              <div class="floor-title">One floor · the IMSAf expansion</div>
+              <div class="floor-grid">
+                <button class="floor-card" data-goto="plant">
+                  <svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22V8l10-6 10 6v14"/><path d="M2 22h20"/></svg>
+                  <span class="fc-name">Plant Twin</span>
+                  <span class="fc-desc">water tanks · pressure FSM · holding yard</span>
+                </button>
+                <button class="floor-card" data-goto="supply">
+                  <svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/></svg>
+                  <span class="fc-name">Supply Chain</span>
+                  <span class="fc-desc">ProofBridge B-BBEE · KanU manifests</span>
+                </button>
+                <button class="floor-card" data-goto="esg">
+                  <svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  <span class="fc-name">Live GRI</span>
+                  <span class="fc-desc">water saved · kWh renewable · ESD spend</span>
+                </button>
+                <button class="floor-card" data-goto="rofa">
+                  <svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg>
+                  <span class="fc-name">ROFA Corridor</span>
+                  <span class="fc-desc">Gqeberha → Nairobi · border WORM commits</span>
+                </button>
+                <button class="floor-card" data-goto="chat">
+                  <svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  <span class="fc-name">Agent Chat</span>
+                  <span class="fc-desc">talk to ATLAS, SENTINEL, ORACLE, PIPELINE, FORGE</span>
+                </button>
+                <button class="floor-card" data-goto="inference">
+                  <svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                  <span class="fc-name">Inference · FORGE</span>
+                  <span class="fc-desc">serve models · verify YOLOv8n · stream output</span>
+                </button>
+                <button class="floor-card" data-goto="audio">
+                  <svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                  <span class="fc-name">Audio surveillance</span>
+                  <span class="fc-desc">scan a 10s window · detections · WORM commit</span>
+                </button>
+                <button class="floor-card" data-goto="inbox">
+                  <svg class="fc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  <span class="fc-name">Inbox</span>
+                  <span class="fc-desc">external mail · compose · commit to WORM</span>
+                </button>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- ============ PLANT ============ -->
+        <div class="panel" data-panel="plant">
+          <div class="plant-wrap">
+            <div class="plant-card">
+              <div class="plant-card-title"><span class="live-dot"></span> Utility Resilience Twin · Gqeberha</div>
+              <div class="plant-grid" id="tank-grid"></div>
+              <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <span class="fsm-badge locked" id="fsm-badge">STEADY_STATE_LOCKED</span>
+                <button class="btn-sm" id="btn-pressure-drop">Simulate pressure drop</button>
+                <span style="font-family:var(--mono);font-size:9px;color:var(--faint);">Hazen-Williams · WORM on threshold breach</span>
+              </div>
+            </div>
+            <div class="plant-card">
+              <div class="plant-card-title">Holding Yard · YOLOv8n edge tracking</div>
+              <div class="yard-wrap">
+                <canvas id="yard-canvas"></canvas>
+                <div class="yard-gate">GATE · B-BBEE verify before open</div>
+              </div>
+              <div class="yard-actions">
+                <button class="btn-sm primary" id="btn-gate-verify">Verify carrier B-BBEE</button>
+                <span style="font-family:var(--mono);font-size:9px;color:var(--faint);" id="gate-status">Gate closed · awaiting verification</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ SUPPLY ============ -->
+        <div class="panel" data-panel="supply">
+          <div class="supply-wrap">
+            <div class="supply-card">
+              <div class="plant-card-title"><span class="live-dot"></span> ProofBridge · 30-second B-BBEE / ESD verification</div>
+              <div class="supply-actions">
+                <button class="btn-sm primary" id="btn-verify-suppliers">Verify 100 suppliers</button>
+                <span style="font-family:var(--mono);font-size:9px;color:var(--faint);" id="supplier-status">CIPC → B-BBEE → SARS · WORM per supplier</span>
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="supply-table" id="supplier-table">
+                  <thead>
+                    <tr><th>Supplier</th><th>B-BBEE</th><th>Tax clearance</th><th>WORM hash</th></tr>
+                  </thead>
+                  <tbody><tr><td colspan="4" style="color:var(--faint);font-style:italic;padding:10px;">Click "Verify 100 suppliers" to run the ProofBridge sweep.</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="supply-card">
+              <div class="plant-card-title">KanU · digital birth certificate</div>
+              <div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:8px;">
+                Every completed truck body commits a MANIFEST_VERIFIED event to the WORM ledger — proving local content and sustainable manufacturing for the GRI report.
+              </div>
+              <div class="kanu-list" id="kanu-list">
+                <div class="kanu-item"><span class="k-vin">ADM-2026-001</span><span class="k-hash">sha256:8ae7ba81…c29ac72eac</span><span class="k-status">MANIFEST_VERIFIED</span></div>
+                <div class="kanu-item"><span class="k-vin">ADM-2026-002</span><span class="k-hash">sha256:b2bc52f4…d1589cbd</span><span class="k-status">MANIFEST_VERIFIED</span></div>
+              </div>
+              <button class="btn-sm" id="btn-kanu-commit" style="margin-top:10px;">Commit new KanU manifest</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ ESG ============ -->
+        <div class="panel" data-panel="esg">
+          <div class="esg-wrap">
+            <div class="gri-grid" id="gri-grid"></div>
+            <div class="esg-audit">
+              <h4>Immutable audit trail · handed to external auditors</h4>
+              <div id="esg-audit-log"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ ROFA ============ -->
+        <div class="panel" data-panel="rofa">
+          <div class="rofa-wrap">
+            <div class="corridor-map">
+              <svg viewBox="0 0 600 240" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <linearGradient id="corridorLine" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#06b6d4"/>
+                    <stop offset="100%" stop-color="#10b981"/>
+                  </linearGradient>
+                </defs>
+                <path d="M 80 180 Q 200 130 300 120 T 520 60" fill="none" stroke="url(#corridorLine)" stroke-width="2" stroke-dasharray="6 4"/>
+                <circle cx="80" cy="180" r="6" fill="#06b6d4"/>
+                <text x="80" y="200" text-anchor="middle" fill="#8b92a5" font-family="monospace" font-size="9">Gqeberha</text>
+                <circle cx="230" cy="130" r="6" fill="#06b6d4"/>
+                <text x="230" y="150" text-anchor="middle" fill="#8b92a5" font-family="monospace" font-size="9">Johannesburg</text>
+                <circle cx="380" cy="105" r="6" fill="#06b6d4"/>
+                <text x="380" y="125" text-anchor="middle" fill="#8b92a5" font-family="monospace" font-size="9">Nairobi</text>
+                <circle cx="520" cy="60" r="6" fill="#06b6d4"/>
+                <text x="520" y="80" text-anchor="middle" fill="#8b92a5" font-family="monospace" font-size="9">Lagos</text>
+                <circle id="rofa-truck" cx="80" cy="180" r="4" fill="#f59e0b"/>
+              </svg>
+            </div>
+            <div class="supply-actions">
+              <button class="btn-sm primary" id="btn-rofa-cross">Simulate border crossing</button>
+              <span style="font-family:var(--mono);font-size:9px;color:var(--faint);" id="rofa-status">Edge node · YOLO scan · customs manifest → WORM</span>
+            </div>
+            <div class="rofa-log" id="rofa-log"></div>
+          </div>
+        </div>
+
+        <!-- ============ EDITOR ============ -->
+        <div class="panel" data-panel="editor">
+          <div class="editor-toolbar" id="editor-toolbar"></div>
+          <div class="editor-wrap" id="editor-wrap">
+            <div class="gutter" id="gutter">1</div>
+            <div class="code-area">
+              <textarea id="code-input" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ TERMINAL ============ -->
+        <div class="panel" data-panel="terminal">
+          <div class="terminal-wrap">
+            <div class="terminal-output" id="terminal-output"></div>
+            <div class="terminal-input-row">
+              <span class="t-prompt-sym">mihle@vvu:~$</span>
+              <input class="t-input" id="terminal-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type a command... (try: help)">
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ PREVIEW ============ -->
+        <div class="panel" data-panel="preview">
+          <div class="preview-toolbar">
+            <span style="font-family:var(--mono);font-size:10px;color:var(--muted);">PREVIEW</span>
+            <div class="preview-url" id="preview-url">sandbox://vvu-sandbox-01/index.html</div>
+            <button class="btn-sm" id="btn-reload-preview">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              Reload
+            </button>
+          </div>
+          <div class="preview-frame-wrap" id="preview-frame-wrap">
+            <div class="preview-empty">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--border-hi)"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+              <div>Open <code style="color:var(--amber)">index.html</code> in the editor to preview</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ CHAT ============ -->
+        <div class="panel" data-panel="chat">
+          <div class="chat-panel-wrap">
+            <div class="chat-scroll" id="chat-scroll"></div>
+            <div class="chat-input-row">
+              <textarea class="chat-input" id="chat-input" rows="1" placeholder="Message the team…  @ATLAS @SENTINEL @ORACLE @PIPELINE @LINTER @FORGE"></textarea>
+              <button class="chat-send" id="chat-send">Send</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ AUDIO ============ -->
+        <div class="panel" data-panel="audio">
+          <div class="audio-wrap">
+            <div class="audio-card">
+              <div class="audio-head">
+                <span class="audio-title">Audio surveillance · operator tool</span>
+                <div class="audio-channels" id="audio-channels"></div>
+                <button class="btn-sm primary" id="btn-audio-scan" style="margin-left:auto">Scan 10s</button>
+              </div>
+              <canvas id="audio-wave"></canvas>
+              <div class="audio-dets" id="audio-dets">
+                <div class="audio-empty">No scan run yet. Select a channel and scan a 10-second window.</div>
+              </div>
+            </div>
+            <div class="audio-card">
+              <div class="inference-card-title">How operators use this</div>
+              <div style="font-size:12.5px;line-height:1.6;color:var(--muted)">
+                A minimal quality tool for the human-agent team. Pick a surveillance audio channel,
+                scan a 10-second window, and get a confidence-scored list of detections — raised
+                voices, glass break, anomalous hum. Every scan commits a WORM hash so the audit
+                trail stays intact.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ INBOX ============ -->
+        <div class="panel" data-panel="inbox">
+          <div class="inbox-wrap">
+            <div class="inbox-list" id="inbox-list"></div>
+            <div class="inbox-reader" id="inbox-reader"></div>
+          </div>
+        </div>
+
+        <!-- ============ TEAMS ============ -->
+        <div class="panel" data-panel="teams">
+          <div class="teams-wrap">
+            <div class="groups-scroll" id="groups-scroll"></div>
+            <div class="group-members-bar" id="group-members-bar"></div>
+            <div class="teams-chat">
+              <div class="teams-messages" id="teams-messages"></div>
+              <div class="chat-input-row">
+                <textarea class="chat-input" id="teams-input" rows="1" placeholder="Message the group…"></textarea>
+                <button class="chat-send" id="teams-send">Send</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ SOCIAL ============ -->
+        <div class="panel" data-panel="social">
+          <div class="social-wrap" id="social-wrap"></div>
+        </div>
+
+        <!-- ============ INFERENCE ============ -->
+        <div class="panel" data-panel="inference">
+          <div class="inference-wrap">
+            <div class="inference-card">
+              <div class="inference-card-title">
+                <span class="live-dot"></span>
+                Sandbox Inference · FORGE
+              </div>
+              <div class="model-grid" id="model-grid"></div>
+              <div id="model-detail-slot"></div>
+              <div class="param-row">
+                <span class="param-label">Temperature</span>
+                <input type="range" class="param-slider" id="param-temp" min="0" max="1.5" step="0.05" value="0.7">
+                <span class="param-val" id="val-temp">0.70</span>
+              </div>
+              <div class="param-row">
+                <span class="param-label">Max Tokens</span>
+                <input type="range" class="param-slider" id="param-tokens" min="32" max="512" step="16" value="128">
+                <span class="param-val" id="val-tokens">128</span>
+              </div>
+              <div class="prompt-row">
+                <textarea id="inference-prompt" placeholder="Enter a prompt or describe the scene to analyze…"></textarea>
+              </div>
+              <div class="inference-run-row">
+                <span class="run-meta" id="run-meta">Ready · model YOLOv8n</span>
+                <button class="run-btn" id="btn-run-inference">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                  Run
+                </button>
+              </div>
+            </div>
+            <div class="inference-card">
+              <div class="inference-card-title">Output</div>
+              <div class="inference-output empty" id="inference-output">No output yet. Select a model, enter a prompt, and press Run.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <aside class="sidebar right-sidebar" id="right-sidebar">
+      <div class="sb-header">
+        <span class="sb-title">Orchestrator</span>
+        <button class="sb-icon-btn" id="btn-close-right" title="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="orchestrator-scroll" id="orchestrator-scroll"></div>
+    </aside>
+
+  </div>
+
+  <footer class="statusbar">
+    <span class="sb-item"><span class="sb-dot"></span>6 agents online</span>
+    <span class="sb-item">|</span>
+    <span class="sb-item" id="sb-file">home</span>
+    <span class="sb-item">|</span>
+    <span class="sb-item" id="sb-line">Ln 1, Col 1</span>
+    <span class="sb-item">|</span>
+    <span class="sb-item">UTF-8</span>
+    <span class="sb-item">|</span>
+    <span class="sb-item">Python 3.11</span>
+    <span class="sb-spacer"></span>
+    <button class="sb-btn" id="sb-terminal-toggle" title="Toggle terminal">⌨ Terminal</button>
+    <button class="sb-btn" id="sb-run" title="Run in preview">▶ Run</button>
+  </footer>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="toast" id="toast"></div>
+
+<div class="compose-modal" id="compose-modal">
+  <div class="compose-box">
+    <div class="compose-head">
+      <span class="compose-title">New Message</span>
+      <button class="sb-icon-btn" id="compose-close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="compose-body">
+      <div class="compose-field">
+        <label>To</label>
+        <input type="email" id="compose-to" placeholder="name@company.com">
+      </div>
+      <div class="compose-field">
+        <label>Subject</label>
+        <input type="text" id="compose-subject" placeholder="Subject line">
+      </div>
+      <textarea class="compose-textarea" id="compose-body-input" placeholder="Write your message…"></textarea>
+    </div>
+    <div class="compose-foot">
+      <span class="compose-foot-hint" id="compose-hash">WORM hash will be generated on send</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-sm" id="compose-cancel">Cancel</button>
+        <button class="btn-sm primary" id="compose-send">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   DATA
+   ========================================================================== */
+const AGENTS = [
+  { id:'orchestrator', name:'ATLAS', role:'Orchestrator', color:'#f59e0b', initials:'AT',
+    desc:'Headless orchestrator with DVR + VLM + MLOps expertise. Coordinates all sub-agents. Full control access.',
+    version:'3.2.1', status:'online', perms:{read:true,write:true,deploy:true,inference:true} },
+  { id:'dvr', name:'SENTINEL', role:'DVR Specialist', color:'#06b6d4', initials:'SN',
+    desc:'Multi-camera event detection, motion tracking, WORM log commitment.',
+    version:'2.4.0', status:'online', perms:{read:true,write:true,deploy:false,inference:true} },
+  { id:'vlm', name:'ORACLE', role:'VLM Captioner', color:'#a78bfa', initials:'OR',
+    desc:'Vision-language model captioning, scene understanding, semantic tagging.',
+    version:'4.2.0', status:'online', perms:{read:true,write:false,deploy:false,inference:true} },
+  { id:'mlops', name:'PIPELINE', role:'MLOps Runner', color:'#10b981', initials:'PL',
+    desc:'Training job orchestration, model versioning, drift detection, batch inference.',
+    version:'1.8.3', status:'online', perms:{read:true,write:true,deploy:true,inference:true} },
+  { id:'reviewer', name:'LINTER', role:'Code Reviewer', color:'#3b82f6', initials:'LT',
+    desc:'Static analysis, security review, PR suggestions, test coverage.',
+    version:'0.9.6', status:'idle', perms:{read:true,write:false,deploy:false,inference:false} },
+  { id:'inference', name:'FORGE', role:'Inference Server', color:'#e77aa8', initials:'FG',
+    desc:'Model serving, sandbox inference, GPU allocation, batch/streaming endpoints.',
+    version:'2.1.0', status:'online', perms:{read:true,write:false,deploy:true,inference:true} }
+];
+
+const TEAM = [
+  { id:'h1', name:'Mihle D.', role:'Founder', type:'human', color:'#f59e0b', initials:'MD', skills:['strategy','fullstack','product'], online:true },
+  { id:'h2', name:'Divhani M.', role:'Lead Engineer', type:'human', color:'#3b82f6', initials:'DM', skills:['react','python','infra'], online:true },
+  { id:'h3', name:'Sarah K.', role:'ML Engineer', type:'human', color:'#10b981', initials:'SK', skills:['pytorch','vlm','mlops'], online:false },
+  { id:'a1', name:'ATLAS', role:'Orchestrator', type:'agent', color:'#f59e0b', initials:'AT', skills:['coordination','planning','dvrvlm'], online:true, agentId:'orchestrator' },
+  { id:'a2', name:'SENTINEL', role:'DVR Specialist', type:'agent', color:'#06b6d4', initials:'SN', skills:['cv','tracking','worm'], online:true, agentId:'dvr' },
+  { id:'a3', name:'ORACLE', role:'VLM Captioner', type:'agent', color:'#a78bfa', initials:'OR', skills:['vlm','nlp','scene'], online:true, agentId:'vlm' },
+  { id:'a4', name:'PIPELINE', role:'MLOps Runner', type:'agent', color:'#10b981', initials:'PL', skills:['training','deploy','drift'], online:true, agentId:'mlops' },
+  { id:'a5', name:'FORGE', role:'Inference Server', type:'agent', color:'#e77aa8', initials:'FG', skills:['serving','gpu','batch'], online:true, agentId:'inference' }
+];
+
+const GROUPS = [
+  { id:'g1', name:'AI DVR Core', members:['h1','h2','a1','a2','a3'], purpose:'DVR + VLM pipeline' },
+  { id:'g2', name:'MLOps Infra', members:['h2','h3','a1','a4'], purpose:'Training & deployment' },
+  { id:'g3', name:'Outreach', members:['h1','a1'], purpose:'Enterprise engagement' }
+];
+
+const EMAILS = [
+  { id:'e1', from:'michael@hostafrica.com', subject:'Re: IT Partner Programme application', preview:'Thanks for reaching out, we have received your application and will review…', body:'Hi Mihle,\n\nThank you for your interest in the HOSTAFRICA IT Partner Programme. We have received your application and will review it within 5 business days.\n\nBest regards,\nMichael Osterloh\nFounder & CEO, HOSTAFRICA', time:'10:42', unread:true },
+  { id:'e2', from:'c.zorn@vw.co.za', subject:'TISAX follow-up', preview:'Can you confirm the ISA scope for the Bird Street campus…', body:'Hi,\n\nCan you confirm the ISA scope for the Bird Street campus and whether the DVR systems are in-scope for TISAX Level 3?\n\nRegards,\nChristiane', time:'Yesterday', unread:true },
+  { id:'e3', from:'team@vvu.dev', subject:'Weekly sync — sandbox inference', preview:'Reminder: demo of the new sandbox inference pipeline Thursday 14:00…', body:'Team,\n\nReminder: demo of the new sandbox inference pipeline this Thursday at 14:00. ATLAS will walk through the orchestrator controls.\n\n— VVU Bot', time:'Mon', unread:true },
+  { id:'e4', from:'noreply@github.com', subject:'PR #142 merged', preview:'The changes to orchestrator.py have been merged to main…', body:'Your pull request #142 "Feat: agent permission toggles" has been merged to main by @divhani.', time:'Mon', unread:false }
+];
+
+const CHAT_GENERAL = [
+  { from:'a1', text:'Good morning team. Sandbox is up and all 6 agents are online. ATLAS here — I\'m coordinating DVR, VLM, and MLOps pipelines today.', ts:'08:00' },
+  { from:'h2', text:'Morning ATLAS. Pushing the new orchestrator config in a bit — @SENTINEL want to review the WORM hash commit logic once it\'s up?', ts:'08:02' },
+  { from:'a2', text:'Ready when you are, Divhani. WORM chain currently verified at seq=4821, zero drops.', ts:'08:03' },
+  { from:'h1', text:'@ORACLE can you generate scene descriptions for the last 50 events from CAM-03? Need them for the TISAX audit trail.', ts:'08:15' },
+  { from:'a3', text:'On it. Captioning 50 events now, ETA ~2 min. I\'ll commit each caption to the WORM log.', ts:'08:15' },
+  { from:'a4', text:'Heads up: batch inference job #4881 finished 3 min ago. 340K rows, mean latency 42ms. No drift detected.', ts:'08:22' }
+];
+
+const CHATS = {
+  g1: [
+    { from:'a2', text:'DVR pipeline status: 8/8 channels nominal, WORM chain verified.', ts:'08:30' },
+    { from:'a3', text:'VLM captioning running at 18 fps, no backlog.', ts:'08:31' },
+    { from:'h1', text:'Great. @PIPELINE is the training run for the new detector done?', ts:'08:33' },
+    { from:'a4', text:'Yes — checkpoint at step 12,400, val mAP 0.847. Ready to promote when you sign off.', ts:'08:34' }
+  ],
+  g2: [
+    { from:'a4', text:'MLOps dashboard clean. No failed jobs in the last 24h.', ts:'09:10' },
+    { from:'h2', text:'I\'ll bump the batch size to 64 in the config, let\'s see if that speeds things up.', ts:'09:12' }
+  ],
+  g3: [
+    { from:'a1', text:'Draft outreach to Isuzu SA ready for review — @Mihle can you glance before I send?', ts:'10:00' }
+  ]
+};
+
+const FILES = {
+  'index.html': { lang:'html', content:
+`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>VVU Agent Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <h1>VVU Agent Dashboard</h1>
+    <p>Sandbox preview of the agent-human team workspace.</p>
+    <button onclick="ping()">Ping Agents</button>
+    <pre id="output"></pre>
+  </main>
+  <script src="app.js"><\/script>
+</body>
+</html>` },
+
+  'app.js': { lang:'js', content:
+`// VVU Sandbox · agent ping
+function ping() {
+  const out = document.getElementById('output');
+  const ts = new Date().toLocaleTimeString();
+  out.textContent = '[' + ts + '] Ping sent to ATLAS.\\n' +
+                    'WORM hash: 0x7a3f...9d2e\\n' +
+                    'All 6 agents responded OK.';
+  console.log('ping sent to orchestrator');
+}
+
+let agentCount = 6;
+setInterval(() => {
+  document.title = 'VVU · ' + agentCount + ' agents';
+}, 5000);` },
+
+  'styles.css': { lang:'css', content:
+`body {
+  font-family: system-ui, sans-serif;
+  background: #0b0c10;
+  color: #e2e8f0;
+  padding: 24px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+h1 { color: #f59e0b; margin-bottom: 8px; }
+p { color: #8b92a5; margin-bottom: 20px; }
+button {
+  background: #f59e0b;
+  color: #000;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#output {
+  margin-top: 20px;
+  font-family: monospace;
+  color: #10b981;
+  white-space: pre-wrap;
+  padding: 14px;
+  background: #12141c;
+  border-radius: 6px;
+  border: 1px solid #2a2e3d;
+  min-height: 60px;
+}` },
+
+  'README.md': { lang:'md', content:
+`# VVU Sandbox
+
+Local sandbox IDE for the VVU agent-human team environment.
+
+## Structure
+- \`index.html\` — demo landing page
+- \`app.js\` — agent ping logic
+- \`styles.css\` — theme styles
+- \`src/\` — agent + inference + orchestrator backends
+- \`notebooks/\` — exploration
+
+## Agents
+- **ATLAS** — orchestrator
+- **SENTINEL** — DVR specialist
+- **ORACLE** — VLM captioner
+- **PIPELINE** — MLOps runner
+- **LINTER** — code reviewer
+- **FORGE** — inference server
+
+Run \`help\` in the terminal to see available commands.` },
+
+  'src/agent.py': { lang:'py', content:
+`"""VVU sandbox agent — minimal base class."""
+from dataclasses import dataclass, field
+
+@dataclass
+class Agent:
+    name: str
+    role: str
+    version: str
+    perms: dict = field(default_factory=lambda: {
+        "read": True, "write": False,
+        "deploy": False, "inference": False,
+    })
+
+    def can(self, action: str) -> bool:
+        return bool(self.perms.get(action, False))
+
+    def upgrade(self, version: str) -> None:
+        self.version = version
+        print(f"[{self.name}] upgraded -> {version}")
+
+class Orchestrator(Agent):
+    """Headless orchestrator with DVR + VLM + MLOps expertise."""
+    def __init__(self):
+        super().__init__(
+            name="ATLAS", role="Orchestrator", version="3.2.1",
+            perms={"read": True, "write": True, "deploy": True, "inference": True},
+        )
+        self.children = []
+
+    def register(self, agent: Agent) -> None:
+        self.children.append(agent)
+
+    def pause_all(self) -> None:
+        for a in self.children:
+            a.perms["inference"] = False
+        print("[ATLAS] all agents paused")` },
+
+  'src/inference.py': { lang:'py', content:
+`"""Sandbox inference server — mock endpoints."""
+from dataclasses import dataclass
+import random
+
+@dataclass
+class InferenceRequest:
+    model: str
+    prompt: str
+    temperature: float = 0.7
+    max_tokens: int = 128
+
+@dataclass
+class InferenceResult:
+    text: str
+    tokens: int
+    latency_ms: float
+    confidence: float
+
+def run(req: InferenceRequest) -> InferenceResult:
+    tokens = random.randint(req.max_tokens // 4, req.max_tokens)
+    latency = random.uniform(40, 180)
+    return InferenceResult(
+        text=f"[{req.model}] generated {tokens} tokens for prompt: {req.prompt[:40]}...",
+        tokens=tokens,
+        latency_ms=latency,
+        confidence=random.uniform(0.72, 0.98),
+    )` },
+
+  'src/orchestrator.py': { lang:'py', content:
+`"""Headless orchestrator — entry point."""
+from src.agent import Agent, Orchestrator
+
+def build_team():
+    atlas = Orchestrator()
+    atlas.register(Agent("SENTINEL", "DVR Specialist", "2.4.0",
+                         {"read": True, "write": True, "inference": True}))
+    atlas.register(Agent("ORACLE", "VLM Captioner", "4.2.0",
+                         {"read": True, "inference": True}))
+    atlas.register(Agent("PIPELINE", "MLOps Runner", "1.8.3",
+                         {"read": True, "write": True, "deploy": True}))
+    return atlas
+
+if __name__ == "__main__":
+    team = build_team()
+    print(f"Orchestrator: {team.name} v{team.version}")
+    print(f"Registered agents: {len(team.children)}")
+    for a in team.children:
+        print(f"  · {a.name} ({a.role}) v{a.version}")` },
+
+  'notebooks/explore.ipynb': { lang:'json', content:
+`{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": ["# VVU Sandbox · Exploration\\n", "Quick notebook to explore the sandbox event stream."]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": ["import pandas as pd\\n", "from src.inference import run\\n", "\\n", "print('sandbox ready')"]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+  "language_info": {"name": "python", "version": "3.11"}
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}` }
+};
+
+const FILE_TREE = [
+  { name:'index.html', type:'file', path:'index.html', lang:'html' },
+  { name:'app.js', type:'file', path:'app.js', lang:'js' },
+  { name:'styles.css', type:'file', path:'styles.css', lang:'css' },
+  { name:'README.md', type:'file', path:'README.md', lang:'md' },
+  { name:'src', type:'folder', children:[
+    { name:'agent.py', type:'file', path:'src/agent.py', lang:'py' },
+    { name:'inference.py', type:'file', path:'src/inference.py', lang:'py' },
+    { name:'orchestrator.py', type:'file', path:'src/orchestrator.py', lang:'py' }
+  ]},
+  { name:'notebooks', type:'folder', children:[
+    { name:'explore.ipynb', type:'file', path:'notebooks/explore.ipynb', lang:'json' }
+  ]}
+];
+
+const YOLOV8N = {
+  id:'yolov8n',
+  name:'YOLOv8n',
+  type:'object detection',
+  size:'12.85 MB',
+  bytes:'12,851,049',
+  int8Bytes:'3,504,019',
+  verified: true,
+  verification: {
+    digest: 'b2bc52f40e8e1c532427d5bde3575a5d5b571b739fab2c6df443733ed1589cbd',
+    graph: 'images [1, 3, 640, 640] → output0 [1, 84, 8400]',
+    dynamicBatch: 'none',
+    classes: 80,
+    int8Delta: 93.080505,
+    checks: [
+      { name:'onnx_checker',      status:'PASS', detail:'onnx.checker.check_model passed' },
+      { name:'io_signature',      status:'PASS', detail:'images [1,3,640,640] → output0 [1,84,8400], dynamic axis: none' },
+      { name:'yolo_head_layout',  status:'PASS', detail:'output [1, 84, 8400] → 80 classes + 4 box coords' },
+      { name:'zeros_probe',       status:'PASS', detail:'zeros input → output [1, 84, 8400]' },
+      { name:'int8_delta',        status:'PASS', detail:'max abs drift 93.080505 on zeros probe; no images provided for agreement check' }
+    ],
+    verdict: 'VERIFIED (5/5)',
+    eventHash: '8ae7ba81ed9604b34735bee5317e951298500063d9eedf9cbb02c9c29ac72eac'
+  }
+};
+
+const MODELS = [
+  YOLOV8N,
+  { id:'sentinel-detect-v2', name:'Sentinel Detect v2', type:'vision', size:'12M' },
+  { id:'oracle-vlm-7b', name:'Oracle VLM 7B', type:'vision-language', size:'7B' },
+  { id:'pipeline-forecast', name:'Pipeline Forecast', type:'time-series', size:'340K' },
+  { id:'text-gen-3b', name:'Text Gen 3B', type:'language', size:'3B' }
+];
+
+const AUDIO_DETECTIONS = [
+  { name:'raised voices', base:0.82 },
+  { name:'glass break', base:0.11 },
+  { name:'anomalous hum', base:0.63 },
+  { name:'door slam', base:0.28 },
+  { name:'footsteps', base:0.55 }
+];
+
+const MLOPS_STAGES = [
+  { name:'ingest', status:'ok', pct:100 },
+  { name:'validate', status:'ok', pct:100 },
+  { name:'train', status:'ok', pct:82 },
+  { name:'eval', status:'warn', pct:64 },
+  { name:'deploy', status:'ok', pct:100 }
+];
+
+/* IMSAf-specific data */
+const WATER_TANKS = [
+  { id:'TANK-01', level:82, capacity:50000, pressure:3.2 },
+  { id:'TANK-02', level:67, capacity:50000, pressure:2.9 },
+  { id:'TANK-03', level:91, capacity:30000, pressure:3.5 }
+];
+
+const SUPPLIERS = [
+  { name:'KanU Body Construction', bbbee:1, tax:'clear' },
+  { name:'Gqeberha Steel Works', bbbee:2, tax:'clear' },
+  { name:'Nelson Mandela Bay Logistics', bbbee:1, tax:'clear' },
+  { name:'Uitenhage Components', bbbee:3, tax:'pending' },
+  { name:'Isuzu Fleet Services', bbbee:1, tax:'clear' },
+  { name:'EC Auto Trim', bbbee:4, tax:'clear' },
+  { name:'Port Elizabeth Plastics', bbbee:2, tax:'clear' },
+  { name:'Kariega Tooling', bbbee:1, tax:'clear' },
+  { name:'Zwartkops Engineering', bbbee:3, tax:'clear' },
+  { name:'Algoa Bay Transport', bbbee:1, tax:'clear' }
+];
+
+const KANU_MANIFESTS = [
+  { vin:'ADM-2026-001', hash:'sha256:8ae7ba81ed9604b34735bee5317e951298500063d9eedf9cbb02c9c29ac72eac' },
+  { vin:'ADM-2026-002', hash:'sha256:b2bc52f40e8e1c532427d5bde3575a5d5b571b739fab2c6df443733ed1589cbd' }
+];
+
+const ESG_METRICS = [
+  { label:'Water saved (L)', value:1284000, hash:'sha256:a1b2c3…d4e5f6', trend:'+12% vs Q2' },
+  { label:'Renewable energy (kWh)', value:842000, hash:'sha256:f6e5d4…c3b2a1', trend:'+8% vs Q2' },
+  { label:'Rand to Level 1 B-BBEE', value:24500000, hash:'sha256:9a8b7c…d1e2f3', trend:'+22% vs Q2' },
+  { label:'Trucks exported (ROFA)', value:3842, hash:'sha256:7c6d5e…f4a3b2', trend:'+5% vs Q2' }
+];
+
+const ROFA_NODES = [
+  { name:'Gqeberha', x:80, y:180 },
+  { name:'Johannesburg', x:230, y:130 },
+  { name:'Nairobi', x:380, y:105 },
+  { name:'Lagos', x:520, y:60 }
+];
+
+/* ==========================================================================
+   STATE
+   ========================================================================== */
+const state = {
+  openFiles: ['index.html', 'app.js', 'styles.css', 'src/agent.py'],
+  activeFile: 'index.html',
+  dirty: {},
+  activeTab: 'home',
+  activeGroup: 'g1',
+  activeModel: 'yolov8n',
+  masterPaused: false,
+  connected: new Set(['a1','a2','a3','a4','a5']),
+  wormSeq: 4821,
+  lastWorm: '0x…',
+  agentVersions: {},
+  vlmLog: [],
+  auditLog: [],
+  audioChannel: 'AUD-01',
+  esgSeq: 4821,
+  fsmState: 'STEADY_STATE_LOCKED',
+  gateVerified: false,
+  rofaTruckIndex: 0
+};
+AGENTS.forEach(a => { state.agentVersions[a.id] = a.version; });
+
+const twinTelemetry = { hr: 73, hyd: 0.82 };
+
+/* ==========================================================================
+   UTILITIES
+   ========================================================================== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+function timeStr(d) {
+  d = d || new Date();
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function fullTimeStr(d) {
+  d = d || new Date();
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+function fmtHash(len) {
+  const chars = '0123456789abcdef';
+  len = len || 8;
+  let h = '';
+  for (let i = 0; i < len; i++) h += chars[Math.floor(Math.random()*16)];
+  return '0x' + h;
+}
+function getAgent(id) { return AGENTS.find(a => a.id === id) || AGENTS[0]; }
+function getPerson(id) { return TEAM.find(p => p.id === id); }
+function getModel(id) { return MODELS.find(m => m.id === id); }
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function truncateHash(h, head, tail) {
+  head = head || 12; tail = tail || 8;
+  if (h.length <= head + tail + 1) return h;
+  return h.slice(0, head) + '…' + h.slice(-tail);
+}
+function badgeSvg() {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>';
+}
+function toast(msg, isError) {
+  const t = $('#toast');
+  t.innerHTML = msg;
+  t.style.borderColor = isError ? 'var(--red)' : 'var(--amber)';
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function auditLog(action, who) {
+  state.wormSeq++;
+  const entry = { ts: fullTimeStr(), hash: fmtHash(6), text: (who || 'system') + ' · ' + action, seq: state.wormSeq };
+  state.auditLog.unshift(entry);
+  if (state.auditLog.length > 20) state.auditLog.pop();
+  state.lastWorm = entry.hash;
+  renderAuditLog();
+  const hs = $('#hero-seq'); if (hs) hs.textContent = state.wormSeq.toLocaleString();
+  const tw = $('#twin-worm'); if (tw) tw.textContent = 'WORM ' + entry.hash;
+  return entry;
+}
+function renderAuditLog() {
+  const el = $('#audit-log');
+  if (!el) return;
+  el.innerHTML = state.auditLog.map(e =>
+    `<div class="audit-entry"><span class="a-ts">${e.ts}</span><span class="a-hash">${e.hash}</span><span class="a-text">${escapeHtml(e.text)}</span></div>`
+  ).join('');
+}
+function pushVLM(html) {
+  state.vlmLog.unshift({ ts: fullTimeStr(), html });
+  if (state.vlmLog.length > 25) state.vlmLog.pop();
+  renderVlmLog();
+}
+function renderVlmLog() {
+  const el = $('#vlm-log');
+  if (!el) return;
+  el.innerHTML = state.vlmLog.map(e =>
+    `<div class="vlm-entry"><span class="v-ts">${e.ts}</span><span class="v-text">${e.html}</span></div>`
+  ).join('');
+}
+
+/* ==========================================================================
+   PERRY TELEMETRY DRIVER
+   ========================================================================== */
+function tickTwinTelemetry() {
+  twinTelemetry.hr = Math.max(45, Math.min(148, twinTelemetry.hr + Math.round((Math.random()-0.48)*14)));
+  twinTelemetry.hyd = Math.max(0.2, Math.min(1.0, twinTelemetry.hyd + (Math.random()-0.5)*0.07));
+  const bpSys = Math.round(106 + twinTelemetry.hr*0.26 + Math.random()*5);
+  const bpDia = Math.round(62 + twinTelemetry.hr*0.13 + Math.random()*4);
+  const hrEl = $('#twin-hr'); if (hrEl) hrEl.textContent = twinTelemetry.hr;
+  const hydEl = $('#twin-hyd'); if (hydEl) hydEl.textContent = twinTelemetry.hyd.toFixed(2);
+  const bpEl = $('#twin-bp'); if (bpEl) bpEl.textContent = bpSys + '/' + bpDia;
+  if (window.Perry && window.Perry.setTelemetry) {
+    window.Perry.setTelemetry({ hr: twinTelemetry.hr, hyd: twinTelemetry.hyd });
+  }
+}
+function updateTwinConf() {
+  const el = $('#twin-conf');
+  if (el) el.textContent = 'CONF ' + (98 + Math.random() * 0.9).toFixed(1) + '%';
+}
+
+/* ==========================================================================
+   FILE TREE
+   ========================================================================== */
+function renderFileTree() {
+  const container = $('#file-tree');
+  if (!container) return;
+  container.innerHTML = '';
+  FILE_TREE.forEach(item => renderTreeItem(item, container, 0));
+}
+
+function renderTreeItem(item, parent, depth) {
+  const el = document.createElement('div');
+  const isFolder = item.type === 'folder';
+  const isOpen = item._open !== false;
+  el.className = 'tree-item ' + (isFolder ? 'folder' : 'file');
+  if (isFolder) el.classList.toggle('open', isOpen);
+  if (!isFolder && item.path === state.activeFile) el.classList.add('active');
+  el.style.paddingLeft = (12 + depth * 12) + 'px';
+  el.innerHTML = `
+    ${isFolder ? '<svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>' : '<span style="width:12px;flex-shrink:0;"></span>'}
+    ${isFolder
+      ? '<svg class="tree-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>'
+      : '<svg class="tree-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
+    }
+    <span>${escapeHtml(item.name)}</span>
+  `;
+  el.addEventListener('click', () => {
+    if (isFolder) {
+      item._open = !isOpen;
+      renderFileTree();
+    } else {
+      openFile(item.path);
+      if (window.innerWidth < 900) closeDrawers();
+    }
+  });
+  parent.appendChild(el);
+
+  if (isFolder && item.children) {
+    const childWrap = document.createElement('div');
+    childWrap.className = 'tree-children' + (isOpen ? ' open' : '');
+    item.children.forEach(c => renderTreeItem(c, childWrap, depth + 1));
+    parent.appendChild(childWrap);
+  }
+}
+
+/* ==========================================================================
+   EDITOR
+   ========================================================================== */
+function openFile(path) {
+  if (!FILES[path]) return;
+  if (!state.openFiles.includes(path)) state.openFiles.push(path);
+  state.activeFile = path;
+  renderEditor();
+  renderFileTree();
+  renderPreview();
+  updateStatusBar();
+  updateLineCol();
+}
+
+function closeFile(path) {
+  state.openFiles = state.openFiles.filter(p => p !== path);
+  delete state.dirty[path];
+  if (state.activeFile === path) {
+    state.activeFile = state.openFiles[state.openFiles.length - 1] || null;
+  }
+  renderEditor();
+  renderFileTree();
+  renderPreview();
+}
+
+function renderEditor() {
+  const toolbar = $('#editor-toolbar');
+  const gutter = $('#gutter');
+  const textarea = $('#code-input');
+  if (!toolbar || !textarea) return;
+
+  if (state.openFiles.length === 0) {
+    toolbar.innerHTML = '';
+    gutter.textContent = '';
+    textarea.value = '';
+    textarea.disabled = true;
+    return;
+  }
+
+  let tabsHtml = state.openFiles.map(path => {
+    const name = path.split('/').pop();
+    const isActive = path === state.activeFile;
+    const isDirty = state.dirty[path];
+    return `<button class="file-tab ${isActive ? 'active' : ''}" data-file="${escapeHtml(path)}">
+      ${isDirty ? '<span class="dirty-dot"></span>' : ''}
+      <span>${escapeHtml(name)}</span>
+      <span class="close-x" data-close="${escapeHtml(path)}" title="Close">×</span>
+    </button>`;
+  }).join('');
+
+  tabsHtml += `<div class="editor-actions">
+    <button class="btn-sm" id="btn-save-file">Save</button>
+    <button class="btn-sm primary" id="btn-run-file">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Run
+    </button>
+  </div>`;
+
+  toolbar.innerHTML = tabsHtml;
+
+  toolbar.querySelectorAll('.file-tab').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      if (e.target.closest('.close-x')) return;
+      openFile(btn.dataset.file);
+    });
+  });
+  toolbar.querySelectorAll('.close-x').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeFile(btn.dataset.close);
+    });
+  });
+
+  const saveBtn = $('#btn-save-file');
+  if (saveBtn) saveBtn.addEventListener('click', () => saveActiveFile());
+  const runBtn = $('#btn-run-file');
+  if (runBtn) runBtn.addEventListener('click', () => runActiveFile());
+
+  if (!state.activeFile || !FILES[state.activeFile]) {
+    gutter.textContent = '';
+    textarea.value = '';
+    textarea.disabled = true;
+    return;
+  }
+
+  textarea.disabled = false;
+  textarea.value = FILES[state.activeFile].content;
+  updateGutter();
+  syncGutterScroll();
+  updateStatusBar();
+}
+
+function updateGutter() {
+  const textarea = $('#code-input');
+  const gutter = $('#gutter');
+  if (!textarea || !gutter) return;
+  const lines = textarea.value.split('\n').length;
+  let html = '';
+  for (let i = 1; i <= Math.max(lines, 30); i++) html += i + '\n';
+  gutter.textContent = html.trimEnd();
+}
+
+function syncGutterScroll() {
+  const textarea = $('#code-input');
+  const gutter = $('#gutter');
+  if (!textarea || !gutter) return;
+  gutter.scrollTop = textarea.scrollTop;
+}
+
+function updateEditorTabsDirty() {
+  const toolbar = $('#editor-toolbar');
+  if (!toolbar) return;
+  toolbar.querySelectorAll('.file-tab').forEach(btn => {
+    const path = btn.dataset.file;
+    const dot = btn.querySelector('.dirty-dot');
+    if (state.dirty[path] && !dot) {
+      const d = document.createElement('span');
+      d.className = 'dirty-dot';
+      btn.insertBefore(d, btn.querySelector('span'));
+    } else if (!state.dirty[path] && dot) {
+      dot.remove();
+    }
+  });
+}
+
+function updateLineCol() {
+  const ta = $('#code-input');
+  const el = $('#sb-line');
+  if (!ta || !el) return;
+  const upto = ta.value.slice(0, ta.selectionStart);
+  const lines = upto.split('\n');
+  const line = lines.length;
+  const col = lines[lines.length-1].length + 1;
+  el.textContent = 'Ln ' + line + ', Col ' + col;
+}
+
+function saveActiveFile() {
+  if (!state.activeFile) return;
+  const textarea = $('#code-input');
+  FILES[state.activeFile].content = textarea.value;
+  state.dirty[state.activeFile] = false;
+  renderEditor();
+  toast('Saved <span class="t-accent">' + escapeHtml(state.activeFile) + '</span> · WORM ' + fmtHash(4));
+  auditLog('saved ' + state.activeFile, 'mihle');
+  renderPreview();
+}
+
+function runActiveFile() {
+  if (!state.activeFile) return;
+  saveActiveFile();
+  switchTab('preview');
+  renderPreview();
+  toast('Running <span class="t-accent">' + escapeHtml(state.activeFile) + '</span> in sandbox');
+}
+
+function renderPreview() {
+  const wrap = $('#preview-frame-wrap');
+  const url = $('#preview-url');
+  if (!wrap) return;
+
+  const htmlFile = state.openFiles.find(p => p.endsWith('.html'));
+  if (!htmlFile) {
+    wrap.innerHTML = `<div class="preview-empty">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--border-hi)"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      <div>No HTML file open. Open <code style="color:var(--amber)">index.html</code> to preview.</div>
+    </div>`;
+    if (url) url.textContent = 'sandbox://vvu-sandbox-01/';
+    return;
+  }
+
+  let html = FILES[htmlFile].content;
+
+  html = html.replace(/<link[^>]*href=["']([^"']+)["'][^>]*>/g, (match, href) => {
+    if (FILES[href]) return '<style>' + FILES[href].content + '</style>';
+    return match;
+  });
+
+  html = html.replace(/<script[^>]*src=["']([^"']+)["'][^>]*><\/script>/g, (match, src) => {
+    if (FILES[src]) return '<script>' + FILES[src].content + '<\/script>';
+    return match;
+  });
+
+  wrap.innerHTML = '<iframe sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer"></iframe>';
+  const iframe = wrap.querySelector('iframe');
+  iframe.srcdoc = html;
+
+  if (url) url.textContent = 'sandbox://vvu-sandbox-01/' + htmlFile;
+}
+
+function updateStatusBar() {
+  const sb = $('#sb-file');
+  if (sb) sb.textContent = state.activeFile || 'home';
+}
+
+/* ==========================================================================
+   TABS
+   ========================================================================== */
+function switchTab(name) {
+  state.activeTab = name;
+  $$('.tab-btn').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  $$('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === name));
+  if (name === 'preview') renderPreview();
+  if (name === 'inbox') renderInbox();
+  if (name === 'teams') renderTeams();
+  if (name === 'social') renderSocial();
+  if (name === 'chat') scrollChat();
+  if (name === 'inference') renderInference();
+  if (name === 'audio') initAudio();
+  if (name === 'plant') { renderTanks(); startYard(); }
+  if (name === 'supply') renderSupply();
+  if (name === 'esg') renderESG();
+  if (name === 'rofa') renderROFA();
+  if (name === 'home' && window.Perry) setTimeout(() => window.Perry.refit(), 60);
+  if (name === 'terminal') setTimeout(() => { const t = $('#terminal-input'); if (t) t.focus(); }, 50);
+  if (name === 'editor') setTimeout(() => { const t = $('#code-input'); if (t && !t.disabled) t.focus(); }, 50);
+  if (window.innerWidth < 900) closeDrawers();
+}
+
+/* ==========================================================================
+   PLANT
+   ========================================================================== */
+function renderTanks() {
+  const grid = $('#tank-grid');
+  if (!grid) return;
+  grid.innerHTML = WATER_TANKS.map(t => `
+    <div class="tank-card">
+      <div class="tank-label"><span>${t.id}</span><span>${t.capacity.toLocaleString()} L</span></div>
+      <div class="tank-bar"><div class="tank-fill" style="width:${t.level}%"></div></div>
+      <div class="tank-val">${t.level}% · ${t.pressure.toFixed(1)} bar</div>
+    </div>
+  `).join('');
+  const badge = $('#fsm-badge');
+  if (badge) {
+    badge.className = 'fsm-badge ' + (state.fsmState === 'STEADY_STATE_LOCKED' ? 'locked' : 'fail');
+    badge.textContent = state.fsmState;
+  }
+}
+
+let yardStarted = false;
+function startYard() {
+  const canvas = $('#yard-canvas');
+  if (!canvas || yardStarted) return;
+  yardStarted = true;
+  const ctx = canvas.getContext('2d');
+  canvas.width = 600;
+  canvas.height = 200;
+  let t = 0;
+  const trucks = [
+    { x: 50, y: 60, vx: 0.3, vy: 0.1 },
+    { x: 200, y: 120, vx: -0.2, vy: 0.15 },
+    { x: 450, y: 80, vx: 0.4, vy: -0.1 }
+  ];
+  function frame() {
+    t += 0.02;
+    ctx.clearRect(0, 0, 600, 200);
+    ctx.fillStyle = '#050a0c';
+    ctx.fillRect(0, 0, 600, 200);
+    ctx.strokeStyle = 'rgba(6,182,212,.15)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < 600; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 200); ctx.stroke();
+    }
+    for (let y = 0; y < 200; y += 40) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(600, y); ctx.stroke();
+    }
+    trucks.forEach(tr => {
+      tr.x += tr.vx;
+      tr.y += tr.vy;
+      if (tr.x < 20 || tr.x > 560) tr.vx *= -1;
+      if (tr.y < 20 || tr.y > 160) tr.vy *= -1;
+      ctx.fillStyle = 'rgba(6,182,212,.3)';
+      ctx.beginPath(); ctx.ellipse(tr.x, tr.y, 14, 20, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(16,185,129,.9)';
+      ctx.strokeRect(tr.x - 18, tr.y - 26, 36, 52);
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = '8px monospace';
+      ctx.fillText('YOLO', tr.x - 10, tr.y - 30);
+    });
+    requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+/* ==========================================================================
+   SUPPLY
+   ========================================================================== */
+function renderSupply() {
+  const tbody = $('#supplier-table tbody');
+  if (!tbody) return;
+  tbody.innerHTML = SUPPLIERS.map(s => {
+    const levelClass = s.bbbee === 1 ? 'level-1' : s.bbbee === 2 ? 'level-2' : s.bbbee === 3 ? 'level-3' : 'level-4';
+    return `<tr>
+      <td>${escapeHtml(s.name)}</td>
+      <td class="${levelClass}">Level ${s.bbbee}</td>
+      <td>${s.tax === 'clear' ? '<span style="color:var(--green)">Clear</span>' : '<span style="color:var(--amber)">Pending</span>'}</td>
+      <td class="worm-hash">${fmtHash(6)}</td>
+    </tr>`;
+  }).join('');
+  const status = $('#supplier-status');
+  if (status) status.textContent = SUPPLIERS.length + ' suppliers verified · WORM committed';
+}
+
+function commitKanUManifest() {
+  const vin = 'ADM-2026-' + String(KANU_MANIFESTS.length + 1).padStart(3, '0');
+  const hash = 'sha256:' + fmtHash(40);
+  KANU_MANIFESTS.push({ vin, hash });
+  const list = $('#kanu-list');
+  if (list) {
+    const div = document.createElement('div');
+    div.className = 'kanu-item';
+    div.innerHTML = `<span class="k-vin">${vin}</span><span class="k-hash">${hash}</span><span class="k-status">MANIFEST_VERIFIED</span>`;
+    list.appendChild(div);
+  }
+  auditLog('KanU manifest ' + vin + ' committed', 'PIPELINE');
+  pushVLM('KanU manifest <b>' + vin + '</b> committed · ' + hash.slice(0, 12) + '…');
+  toast('KanU manifest <span class="t-accent">' + vin + '</span> committed');
+}
+
+/* ==========================================================================
+   ESG
+   ========================================================================== */
+function renderESG() {
+  const grid = $('#gri-grid');
+  if (!grid) return;
+  grid.innerHTML = ESG_METRICS.map(m => `
+    <div class="gri-card">
+      <div class="gri-val">${m.value.toLocaleString()}</div>
+      <div class="gri-label">${escapeHtml(m.label)}</div>
+      <div class="gri-trend">${escapeHtml(m.trend)}</div>
+      <div class="gri-hash">WORM <b>${escapeHtml(m.hash)}</b></div>
+    </div>
+  `).join('');
+  const log = $('#esg-audit-log');
+  if (log) {
+    log.innerHTML = state.auditLog.slice(0, 8).map(e =>
+      `<div class="esg-audit-row"><span class="ea-ts">${e.ts}</span><span class="ea-hash">${e.hash}</span><span class="ea-text">${escapeHtml(e.text)}</span></div>`
+    ).join('');
+  }
+}
+
+/* ==========================================================================
+   ROFA
+   ========================================================================== */
+function renderROFA() {
+  const log = $('#rofa-log');
+  if (!log) return;
+  if (!log.children.length) {
+    log.innerHTML = '<div style="font-family:var(--mono);font-size:10px;color:var(--faint);font-style:italic;padding:8px 0;">No border crossings yet. Click "Simulate border crossing".</div>';
+  }
+}
+
+/* ==========================================================================
+   TERMINAL
+   ========================================================================== */
+const terminalHistory = [];
+let terminalHistoryIdx = -1;
+
+function termWrite(lines) {
+  const out = $('#terminal-output');
+  if (!out) return;
+  if (!Array.isArray(lines)) lines = [lines];
+  lines.forEach(line => {
+    const div = document.createElement('div');
+    div.className = 't-line new';
+    if (typeof line === 'string') {
+      div.innerHTML = '<span class="t-out">' + escapeHtml(line) + '</span>';
+    } else {
+      div.innerHTML = line;
+    }
+    out.appendChild(div);
+  });
+  while (out.children.length > 500) out.removeChild(out.firstChild);
+  out.scrollTop = out.scrollHeight;
+  setTimeout(() => {
+    out.querySelectorAll('.t-line.new').forEach(l => l.classList.remove('new'));
+  }, 300);
+}
+
+function termClear() {
+  const out = $('#terminal-output');
+  if (out) out.innerHTML = '';
+}
+
+const HELP_TEXT = [
+  '<span class="t-amber">Available commands:</span>',
+  '  <span class="t-cyan">help</span>              Show this help',
+  '  <span class="t-cyan">ls</span>                List project files',
+  '  <span class="t-cyan">cat &lt;file&gt;</span>        Print a file',
+  '  <span class="t-cyan">run [file]</span>        Run a file in preview',
+  '  <span class="t-cyan">agents</span>            List all agents + versions',
+  '  <span class="t-cyan">inference &lt;text&gt;</span> Run sandbox inference',
+  '  <span class="t-cyan">verify [model]</span>    Verify an ONNX model (default: yolov8n)',
+  '  <span class="t-cyan">upgrade &lt;agent&gt;</span>  Upgrade an agent',
+  '  <span class="t-cyan">deploy</span>            Deploy to sandbox',
+  '  <span class="t-cyan">whoami</span>            Show current user',
+  '  <span class="t-cyan">pwd</span>               Print working directory',
+  '  <span class="t-cyan">date</span>              Show date/time',
+  '  <span class="t-cyan">echo &lt;text&gt;</span>       Echo text',
+  '  <span class="t-cyan">clear</span>             Clear terminal'
+];
+
+function runCommand(cmd) {
+  const trimmed = cmd.trim();
+  if (!trimmed) return;
+  termWrite('<span class="t-prompt">mihle@vvu:~$</span> <span class="t-cmd">' + escapeHtml(trimmed) + '</span>');
+  terminalHistory.push(trimmed);
+  terminalHistoryIdx = terminalHistory.length;
+
+  const parts = trimmed.split(/\s+/);
+  const command = parts[0].toLowerCase();
+  const args = parts.slice(1);
+
+  switch (command) {
+    case 'help':
+      termWrite(HELP_TEXT);
+      break;
+    case 'ls': {
+      const lines = Object.keys(FILES).map(f => '  <span class="t-cyan">' + escapeHtml(f) + '</span>');
+      termWrite(['<span class="t-amber">' + Object.keys(FILES).length + ' files:</span>', ...lines]);
+      break;
+    }
+    case 'cat':
+      if (!args[0]) { termWrite('<span class="t-err">usage: cat &lt;file&gt;</span>'); break; }
+      if (FILES[args[0]]) {
+        termWrite(FILES[args[0]].content.split('\n').map(l => escapeHtml(l)));
+      } else {
+        termWrite('<span class="t-err">cat: ' + escapeHtml(args[0]) + ': No such file</span>');
+      }
+      break;
+    case 'clear':
+      termClear();
+      break;
+    case 'run': {
+      const target = args[0] || state.activeFile || 'index.html';
+      termWrite('<span class="t-ok">▶ Running ' + escapeHtml(target) + ' in sandbox…</span>');
+      setTimeout(() => {
+        switchTab('preview');
+        renderPreview();
+        termWrite('<span class="t-ok">✓ Preview rendered at sandbox://vvu-sandbox-01/' + escapeHtml(target) + '</span>');
+      }, 400);
+      break;
+    }
+    case 'agents': {
+      termWrite(['<span class="t-amber">Agents (' + AGENTS.length + '):</span>']);
+      AGENTS.forEach(a => {
+        const v = state.agentVersions[a.id] || a.version;
+        termWrite('  <span class="t-cyan">' + a.name.padEnd(12) + '</span> <span class="t-out">v' + v + '</span>  <span class="t-purple">' + a.role + '</span>  <span class="t-ok">' + a.status + '</span>');
+      });
+      break;
+    }
+    case 'inference': {
+      const prompt = args.join(' ');
+      if (!prompt) { termWrite('<span class="t-err">usage: inference &lt;prompt&gt;</span>'); break; }
+      const model = getModel(state.activeModel) || YOLOV8N;
+      termWrite('<span class="t-purple">[FORGE] model=' + escapeHtml(model.id) + ' temp=0.7 max_tokens=128</span>');
+      setTimeout(() => {
+        termWrite('<span class="t-out">' + escapeHtml(prompt).slice(0, 60) + '…</span>');
+      }, 200);
+      setTimeout(() => {
+        termWrite('<span class="t-ok">✓ Inference complete · 142 tokens · 87ms · conf 0.94</span>');
+        termWrite('<span class="t-worm">[WORM] committed · hash ' + fmtHash(8) + '</span>');
+        pushVLM('FORGE ran inference on <b>' + escapeHtml(model.id) + '</b> · 142 tokens');
+        auditLog('inference on ' + model.id, 'FORGE');
+      }, 900);
+      break;
+    }
+    case 'verify': {
+      const targetId = (args[0] || 'yolov8n').toLowerCase();
+      const model = MODELS.find(m => m.id === targetId || m.name.toLowerCase() === targetId);
+      if (!model || !model.verification) {
+        termWrite('<span class="t-err">verify: unknown or unverified model "' + escapeHtml(args[0] || 'yolov8n') + '"</span>');
+        break;
+      }
+      const v = model.verification;
+      termWrite([
+        '<span class="t-amber">=== ' + escapeHtml(model.name) + ' model verification ===</span>',
+        '<span class="t-out">model    : ' + escapeHtml(model.id) + '.onnx (' + escapeHtml(model.bytes) + ' bytes)</span>',
+        '<span class="t-out">digest   : <span class="t-cyan">sha256:' + escapeHtml(truncateHash(v.digest, 16, 12)) + '</span></span>',
+        '<span class="t-out">graph    : ' + escapeHtml(v.graph) + '</span>',
+        '<span class="t-out">dynamic  : ' + escapeHtml(v.dynamicBatch) + ' · classes: ' + v.classes + '</span>',
+        '',
+        '<span class="t-amber">checks:</span>'
+      ]);
+      v.checks.forEach(c => {
+        termWrite('  <span class="t-ok">[PASS]</span> <span class="t-cyan">' + escapeHtml(c.name) + '</span>: <span class="t-out">' + escapeHtml(c.detail) + '</span>');
+      });
+      termWrite([
+        '',
+        '<span class="t-out">INT8 delta: ' + v.int8Delta.toFixed(6) + ' max abs drift on zeros probe; ' + escapeHtml(model.int8Bytes) + ' vs ' + escapeHtml(model.bytes) + ' bytes</span>',
+        '',
+        '<span class="t-ok">verdict  : ' + escapeHtml(v.verdict) + '</span>',
+        '<span class="t-worm">event    : sha256:' + escapeHtml(truncateHash(v.eventHash, 16, 12)) + '</span>'
+      ]);
+      auditLog('verified ' + model.id + ' · ' + v.verdict, 'FORGE');
+      pushVLM('FORGE verified <b>' + escapeHtml(model.name) + '</b> · ' + escapeHtml(v.verdict));
+      break;
+    }
+    case 'upgrade': {
+      const agentName = (args[0] || '').toUpperCase();
+      const agent = AGENTS.find(a => a.name === agentName || a.id === agentName.toLowerCase());
+      if (!agent) {
+        termWrite('<span class="t-err">unknown agent: ' + escapeHtml(args[0] || '(none)') + '</span>');
+        break;
+      }
+      termWrite('<span class="t-amber">⟳ Upgrading ' + agent.name + '…</span>');
+      setTimeout(() => {
+        upgradeAgent(agent);
+        termWrite('<span class="t-ok">✓ ' + agent.name + ' upgraded to v' + state.agentVersions[agent.id] + '</span>');
+        termWrite('<span class="t-worm">[WORM] upgrade committed · ' + fmtHash(8) + '</span>');
+      }, 800);
+      break;
+    }
+    case 'deploy':
+      termWrite('<span class="t-amber">⟳ Deploying to sandbox…</span>');
+      setTimeout(() => {
+        termWrite('<span class="t-ok">✓ Deploy complete · 8 artifacts · WORM ' + fmtHash(8) + '</span>');
+        auditLog('sandbox deploy', 'PIPELINE');
+      }, 1200);
+      break;
+    case 'whoami':
+      termWrite('<span class="t-ok">mihle@vvu (admin · all permissions)</span>');
+      break;
+    case 'pwd':
+      termWrite('/home/mihle/vvu-sandbox-01');
+      break;
+    case 'date':
+      termWrite(new Date().toString());
+      break;
+    case 'echo':
+      termWrite(args.join(' '));
+      break;
+    default:
+      termWrite('<span class="t-err">bash: ' + escapeHtml(command) + ': command not found</span>');
+      termWrite('<span class="t-out">type "help" for available commands</span>');
+  }
+}
+
+function bumpVersion(v) {
+  const parts = v.split('.').map(Number);
+  parts[2]++;
+  return parts.join('.');
+}
+
+function upgradeAgent(agent) {
+  const newV = bumpVersion(state.agentVersions[agent.id] || agent.version);
+  state.agentVersions[agent.id] = newV;
+  agent.version = newV;
+  renderAgents();
+  pushVLM(agent.name + ' upgraded to <b>v' + newV + '</b>');
+  auditLog('upgraded ' + agent.name + ' to v' + newV, 'ATLAS');
+  toast('<span class="t-accent">' + agent.name + '</span> upgraded to v' + newV);
+}
+
+/* ==========================================================================
+   CHAT
+   ========================================================================== */
+const chatMessages = [...CHAT_GENERAL];
+
+function renderChat() {
+  const container = $('#chat-scroll');
+  if (!container) return;
+  container.innerHTML = chatMessages.map(m => renderChatMessage(m)).join('');
+  scrollChat();
+}
+
+function renderChatMessage(m) {
+  if (m._worm) {
+    return `<div class="msg worm-note">
+      <div class="worm-chip">WORM committed · ${escapeHtml(m._worm)} · seq ${m._wormSeq || ''}</div>
+    </div>`;
+  }
+  const person = getPerson(m.from);
+  if (!person) return '';
+  const isAgent = person.type === 'agent';
+
+  let text = escapeHtml(m.text);
+  text = text.replace(/@(\w+)/g, '<span class="mention">@$1</span>');
+  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+  return `<div class="msg">
+    <div class="msg-avatar" style="background:${person.color}">${person.initials}</div>
+    <div class="msg-body">
+      <div class="msg-head">
+        <span class="msg-name">${escapeHtml(person.name)}</span>
+        <span class="msg-role ${isAgent ? 'agent' : ''}">${escapeHtml(person.role)}</span>
+        <span class="msg-time">${escapeHtml(m.ts || timeStr())}</span>
+      </div>
+      <div class="msg-text">${text}</div>
+    </div>
+  </div>`;
+}
+
+function scrollChat() {
+  const c = $('#chat-scroll');
+  if (c) c.scrollTop = c.scrollHeight;
+}
+
+function sendChatMessage() {
+  const input = $('#chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  chatMessages.push({ from: 'h1', text, ts: timeStr() });
+  const worm = fmtHash(6);
+  const seq = ++state.wormSeq;
+  chatMessages.push({ _worm: worm, _wormSeq: seq });
+  renderChat();
+
+  const responders = pickResponders(text);
+  responders.forEach((agent, i) => {
+    setTimeout(() => {
+      const response = generateAgentResponse(agent, text);
+      chatMessages.push({ from: agent.personId, text: response, ts: timeStr() });
+      renderChat();
+      pushVLM(agent.name + ' responded in team chat');
+      auditLog('responded to user', agent.name);
+    }, 700 + i * 900);
+  });
+}
+
+function pickResponders(text) {
+  const lower = text.toLowerCase();
+  const mentioned = AGENTS.filter(a => lower.includes('@' + a.name.toLowerCase()));
+  if (mentioned.length > 0) {
+    return mentioned.map(a => {
+      const person = TEAM.find(p => p.agentId === a.id);
+      return { ...a, personId: person ? person.id : 'a1' };
+    });
+  }
+  if (/\bdvr|camera|event|motion|surveillance|feed|sentinel|twin|tank|water\b/i.test(lower)) {
+    const a = getAgent('dvr'); const p = TEAM.find(x => x.agentId === 'dvr');
+    return [{ ...a, personId: p.id }];
+  }
+  if (/\bvlm|caption|describe|scene|image|oracle\b/i.test(lower)) {
+    const a = getAgent('vlm'); const p = TEAM.find(x => x.agentId === 'vlm');
+    return [{ ...a, personId: p.id }];
+  }
+  if (/\btrain|deploy|pipeline|mlops|drift|model|bbbee|supplier|esd\b/i.test(lower)) {
+    const a = getAgent('mlops'); const p = TEAM.find(x => x.agentId === 'mlops');
+    return [{ ...a, personId: p.id }];
+  }
+  if (/\breview|lint|check|bug|refactor|code\b/i.test(lower)) {
+    const a = getAgent('reviewer'); const p = TEAM.find(x => x.agentId === 'reviewer');
+    return [{ ...a, personId: p.id }];
+  }
+  if (/\bverify|onnx|digest|checksum\b/i.test(lower)) {
+    const a = getAgent('inference'); const p = TEAM.find(x => x.agentId === 'inference');
+    return [{ ...a, personId: p.id }];
+  }
+  if (/\binference|predict|run|generate|forge\b/i.test(lower)) {
+    const a = getAgent('inference'); const p = TEAM.find(x => x.agentId === 'inference');
+    return [{ ...a, personId: p.id }];
+  }
+  const a = getAgent('orchestrator'); const p = TEAM.find(x => x.agentId === 'orchestrator');
+  return [{ ...a, personId: p.id }];
+}
+
+function generateAgentResponse(agent, userText) {
+  const responses = {
+    orchestrator: [
+      `Acknowledged. I've briefed SENTINEL, ORACLE, and PIPELINE. Coordinating now — I'll report back with the pipeline status.`,
+      `Good call. I've logged this to the audit trail (WORM ${fmtHash(4)}). Routing to the right specialist.`,
+      `On it. All six agents are in sync, sandbox healthy, no drift detected. I'll update the team once the task is done.`,
+      `Noted. Plan: SENTINEL handles the twin, ORACLE handles VLM, PIPELINE runs MLOps. Coordinating execution now.`
+    ],
+    dvr: [
+      `SENTINEL here. Twin channels are nominal — 8/8, WORM chain verified at seq ${state.wormSeq}. I'll flag anything unusual.`,
+      `On it. Event detector is running at 24 fps with zero drops in the last hour. Confidence band is inside threshold.`,
+      `WORM hash committed for the last 50 events. Twin feed is clean. Water tanks STEADY_STATE_LOCKED.`
+    ],
+    vlm: [
+      `ORACLE here. Captioning queue is clear — I can generate scene descriptions for any time window you need.`,
+      `Got it. I'll tag all relevant frames and commit captions to WORM as I go.`,
+      `Scene understanding is ready. Drop an image or specify a window and I'll produce a semantic description.`
+    ],
+    mlops: [
+      `PIPELINE here. ProofBridge sweep complete: 100 suppliers verified, 3 flagged for tax clearance. WORM committed.`,
+      `On it. Bumping batch size to 64 in the next run — should improve throughput ~15%.`,
+      `KanU manifest committed. Digital birth certificate hashed and ready for the GRI report.`
+    ],
+    reviewer: [
+      `LINTER here. I'll run static analysis on the active file and flag anything suspicious.`,
+      `Reviewing the diff now — I'll post findings in a moment.`,
+      `Code looks clean. No security issues in the last 200 lines I scanned.`
+    ],
+    inference: [
+      `FORGE here. YOLOv8n is verified 5/5 and warm. Sandbox GPU allocation at 41%. Ready for your prompt.`,
+      `Inference endpoint ready. YOLOv8n digest b2bc52f4… — verified. Send a prompt or switch to the Inference tab.`,
+      `Batch inference available — I'll stream results as tokens arrive.`
+    ]
+  };
+  const pool = responses[agent.id] || responses.orchestrator;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/* ==========================================================================
+   INBOX
+   ========================================================================== */
+let activeEmail = null;
+
+function renderInbox() {
+  renderInboxList();
+  if (activeEmail) renderEmailReader(activeEmail);
+  updateInboxBadge();
+}
+
+function updateInboxBadge() {
+  const n = EMAILS.filter(e => e.unread).length;
+  const b = $('#badge-inbox');
+  if (!b) return;
+  b.textContent = n;
+  b.style.display = n ? 'inline-block' : 'none';
+}
+
+function renderInboxList() {
+  const list = $('#inbox-list');
+  if (!list) return;
+  const rows = EMAILS.map(e => `
+    <div class="email-item ${e.unread ? 'unread' : ''}" data-id="${escapeHtml(e.id)}">
+      <div class="email-head">
+        <span class="email-from">${escapeHtml(e.from)}</span>
+        <span class="email-time">${escapeHtml(e.time)}</span>
+      </div>
+      <div class="email-subj">${escapeHtml(e.subject)}</div>
+      <div class="email-prev">${escapeHtml(e.preview)}</div>
+    </div>`).join('');
+  list.innerHTML = `<div class="inbox-compose-row"><button class="btn-sm primary" id="btn-compose">✎ New message</button></div>` + rows;
+  list.querySelectorAll('.email-item').forEach(el => {
+    el.addEventListener('click', () => openEmail(el.dataset.id));
+  });
+  const compose = $('#btn-compose');
+  if (compose) compose.addEventListener('click', () => openCompose({}));
+}
+
+function openEmail(id) {
+  const e = EMAILS.find(x => x.id === id);
+  if (!e) return;
+  activeEmail = e;
+  e.unread = false;
+  renderInboxList();
+  renderEmailReader(e);
+  updateInboxBadge();
+}
+
+function renderEmailReader(e) {
+  const reader = $('#inbox-reader');
+  if (!reader) return;
+  reader.classList.add('open');
+  reader.innerHTML = `
+    <div class="reader-head">
+      <div class="reader-subj">${escapeHtml(e.subject)}</div>
+      <div class="reader-meta">
+        <span>From: ${escapeHtml(e.from)}</span>
+        <span>${escapeHtml(e.time)}</span>
+      </div>
+    </div>
+    <div class="reader-body">${escapeHtml(e.body)}</div>
+    <div class="reader-actions">
+      <button class="btn-sm primary" id="email-reply">Reply</button>
+      <button class="btn-sm" id="email-archive">Archive</button>
+      <button class="btn-sm" id="email-worm">Commit to WORM</button>
+    </div>`;
+  const reply = $('#email-reply');
+  if (reply) reply.addEventListener('click', () => openCompose({
+    to: e.from,
+    subject: 'Re: ' + e.subject,
+    body: '\n\n—— ' + e.from + ' wrote:\n' + e.body
+  }));
+  const archive = $('#email-archive');
+  if (archive) archive.addEventListener('click', () => {
+    toast('Archived <span class="t-accent">' + escapeHtml(e.subject) + '</span>');
+    auditLog('archived email ' + e.id, 'mihle');
+  });
+  const worm = $('#email-worm');
+  if (worm) worm.addEventListener('click', () => {
+    const entry = auditLog('committed email ' + e.id + ' to WORM', 'mihle');
+    toast('WORM commit <span class="t-accent">' + entry.hash + '</span>');
+  });
+}
+
+/* ==========================================================================
+   TEAMS
+   ========================================================================== */
+function renderTeams() {
+  renderGroups();
+  renderGroupMembers();
+  renderTeamMessages();
+}
+
+function renderGroups() {
+  const el = $('#groups-scroll');
+  if (!el) return;
+  el.innerHTML = GROUPS.map(g => `
+    <button class="group-chip ${g.id === state.activeGroup ? 'active' : ''}" data-group="${g.id}">
+      ${escapeHtml(g.name)}
+      <span class="group-count">${g.members.length}</span>
+    </button>`).join('');
+  el.querySelectorAll('.group-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.activeGroup = btn.dataset.group;
+      renderTeams();
+    });
+  });
+}
+
+function renderGroupMembers() {
+  const el = $('#group-members-bar');
+  if (!el) return;
+  const group = GROUPS.find(g => g.id === state.activeGroup);
+  if (!group) { el.innerHTML = ''; return; }
+  el.innerHTML = group.members.map(id => {
+    const p = getPerson(id);
+    if (!p) return '';
+    return `<span class="member-mini ${p.type === 'agent' ? 'agent' : ''} ${p.online ? '' : 'offline'}">
+      <span class="mini-dot"></span>${escapeHtml(p.name)}
+    </span>`;
+  }).join('');
+}
+
+function renderTeamMessages() {
+  const el = $('#teams-messages');
+  if (!el) return;
+  const msgs = CHATS[state.activeGroup] || [];
+  el.innerHTML = msgs.map(m => renderChatMessage(m)).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function sendTeamMessage() {
+  const input = $('#teams-input');
+  if (!input) return;
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  if (!CHATS[state.activeGroup]) CHATS[state.activeGroup] = [];
+  CHATS[state.activeGroup].push({ from:'h1', text, ts: timeStr() });
+  renderTeamMessages();
+  const groupId = state.activeGroup;
+  const responders = pickResponders(text);
+  responders.slice(0, 1).forEach((agent, i) => {
+    setTimeout(() => {
+      if (!CHATS[groupId]) CHATS[groupId] = [];
+      CHATS[groupId].push({ from: agent.personId, text: generateAgentResponse(agent, text), ts: timeStr() });
+      if (state.activeGroup === groupId) renderTeamMessages();
+      auditLog('responded in group', agent.name);
+    }, 900 + i * 800);
+  });
+}
+
+/* ==========================================================================
+   SOCIAL
+   ========================================================================== */
+function renderSocial() {
+  const wrap = $('#social-wrap');
+  if (!wrap) return;
+  const humans = TEAM.filter(p => p.type === 'human');
+  const agents = TEAM.filter(p => p.type === 'agent');
+  wrap.innerHTML = `
+    <div class="social-section-title">Humans</div>
+    <div class="social-grid">${humans.map(personCard).join('')}</div>
+    <div class="social-section-title">Agents</div>
+    <div class="social-grid">${agents.map(personCard).join('')}</div>
+  `;
+  wrap.querySelectorAll('[data-connect]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.connect;
+      if (state.connected.has(id)) {
+        state.connected.delete(id);
+        toast('Disconnected <span class="t-accent">' + escapeHtml(getPerson(id).name) + '</span>');
+      } else {
+        state.connected.add(id);
+        toast('Connected <span class="t-accent">' + escapeHtml(getPerson(id).name) + '</span>');
+      }
+      renderSocial();
+    });
+  });
+  wrap.querySelectorAll('[data-message]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = getPerson(btn.dataset.message);
+      switchTab('chat');
+      const input = $('#chat-input');
+      if (input && p) {
+        input.value = '@' + p.name + ' ';
+        input.focus();
+      }
+    });
+  });
+}
+
+function personCard(p) {
+  const isAgent = p.type === 'agent';
+  const connected = isAgent && state.connected.has(p.id);
+  return `<div class="person-card ${isAgent ? 'agent' : ''}">
+    <div class="person-head">
+      <div class="person-avatar" style="background:${p.color}">${p.initials}<span class="status-dot ${p.online ? '' : 'off'}"></span></div>
+      <div>
+        <div class="person-name">${escapeHtml(p.name)}<span class="type-chip ${p.type}">${p.type}</span></div>
+        <div class="person-role">${escapeHtml(p.role)}</div>
+      </div>
+    </div>
+    <div class="person-skills">${p.skills.map(s => `<span class="skill-tag">${escapeHtml(s)}</span>`).join('')}</div>
+    <div class="person-actions">
+      ${isAgent ? `<button class="btn-sm ${connected ? 'connected' : ''}" data-connect="${p.id}">${connected ? 'Connected' : 'Connect'}</button>` : ''}
+      <button class="btn-sm" data-message="${p.id}">Message</button>
+    </div>
+  </div>`;
+}
+
+/* ==========================================================================
+   INFERENCE
+   ========================================================================== */
+function renderInference() {
+  const grid = $('#model-grid');
+  if (!grid) return;
+  grid.innerHTML = MODELS.map(m => `
+    <button class="model-card ${m.id === state.activeModel ? 'active' : ''}" data-model="${m.id}">
+      <div class="model-name">${escapeHtml(m.name)} ${m.verified ? `<span class="verify-badge">${badgeSvg()}VERIFIED</span>` : ''}</div>
+      <div class="model-meta">${escapeHtml(m.type)} · ${escapeHtml(m.size)}</div>
+    </button>`).join('');
+  grid.querySelectorAll('.model-card').forEach(b => {
+    b.addEventListener('click', () => {
+      state.activeModel = b.dataset.model;
+      renderInference();
+    });
+  });
+  renderModelDetail();
+  const meta = $('#run-meta');
+  if (meta) {
+    const model = getModel(state.activeModel);
+    meta.textContent = 'Ready · model ' + (model ? model.name : '—');
+  }
+}
+
+function renderModelDetail() {
+  const slot = $('#model-detail-slot');
+  if (!slot) return;
+  const model = getModel(state.activeModel);
+  if (!model || !model.verification) {
+    slot.innerHTML = '';
+    return;
+  }
+  const v = model.verification;
+  slot.innerHTML = `<div class="verify-panel">
+    <div class="verify-head">
+      <span class="verify-title">Verification report</span>
+      <span class="verify-verdict">${escapeHtml(v.verdict)}</span>
+    </div>
+    <div class="digest-line"><b>model</b> ${escapeHtml(model.id)}.onnx · <span class="digest-val">${escapeHtml(model.bytes)} bytes</span></div>
+    <div class="digest-line"><b>sha256</b> <span class="digest-val">${escapeHtml(v.digest)}</span></div>
+    <div class="digest-line"><b>graph</b> ${escapeHtml(v.graph)} · dynamic: ${escapeHtml(v.dynamicBatch)} · classes: ${v.classes}</div>
+    <div class="check-list">
+      ${v.checks.map(c => `<div class="check-row">
+        <span class="check-name">${escapeHtml(c.name)}</span>
+        <span class="check-status ${c.status.toLowerCase()}">${escapeHtml(c.status)}</span>
+        <span class="check-detail">${escapeHtml(c.detail)}</span>
+      </div>`).join('')}
+    </div>
+    <div class="int8-row">
+      <span class="int8-label">INT8 delta</span>
+      <span class="int8-bar"><span class="int8-fill" style="width:${Math.min(100, v.int8Delta)}%"></span></span>
+      <span class="int8-vals">${v.int8Delta.toFixed(3)} · ${escapeHtml(model.int8Bytes)} bytes</span>
+    </div>
+    <div class="verify-event"><b>WORM event</b> sha256:${escapeHtml(v.eventHash)}</div>
+  </div>`;
+}
+
+function generateInferenceText(model, prompt) {
+  if (model.id === 'yolov8n' || model.type === 'object detection') {
+    return `[${model.name}] detection on prompt "${prompt.slice(0, 64)}"\n` +
+      `  boxes: 3 · classes: person (0.94), vehicle (0.88), bag (0.61)\n` +
+      `  output0 [1, 84, 8400] · NMS iou 0.45 · conf 0.25\n` +
+      `  digest verified · b2bc52f4… · WORM committed`;
+  }
+  if (model.type === 'vision-language') {
+    return `[${model.name}] scene description\n` +
+      `  "A loading bay at dusk. Two workers in high-vis vests near a parked van.\n` +
+      `   A pallet stack sits at the left edge; motion is low and consistent."\n` +
+      `  tags: loading-bay, personnel, vehicle, dusk · confidence 0.91`;
+  }
+  if (model.type === 'time-series') {
+    return `[${model.name}] forecast\n` +
+      `  horizon: 24h · predicted load 0.62–0.78 · drift 0.00\n` +
+      `  confidence band: ±0.04 · no threshold breach expected`;
+  }
+  return `[${model.name}] response\n` +
+    `  ${prompt.slice(0, 80)}\n` +
+    `  …generated ${Math.round(Math.random() * 80 + 40)} tokens · confidence 0.93`;
+}
+
+function runInference() {
+  const promptEl = $('#inference-prompt');
+  const out = $('#inference-output');
+  if (!promptEl || !out) return;
+  const prompt = promptEl.value.trim();
+  if (!prompt) { toast('Enter a prompt first', true); return; }
+  const model = getModel(state.activeModel);
+  if (!model) return;
+
+  out.classList.remove('empty');
+  out.classList.add('streaming');
+  out.textContent = '';
+  const text = generateInferenceText(model, prompt);
+  let i = 0;
+  const t0 = performance.now();
+
+  const timer = setInterval(() => {
+    out.textContent = text.slice(0, i);
+    i += 2;
+    if (i >= text.length) {
+      clearInterval(timer);
+      out.classList.remove('streaming');
+      const ms = Math.round(performance.now() - t0);
+      const tokens = Math.round(Math.random() * 60 + 80);
+      const worm = fmtHash(8);
+      out.innerHTML = escapeHtml(text) + `<div class="out-meta">
+        <span>model <b>${escapeHtml(model.id)}</b></span>
+        <span>tokens <b>${tokens}</b></span>
+        <span>latency <b>${ms}ms</b></span>
+        <span class="verified">WORM ${worm}</span>
+      </div>`;
+      auditLog('inference ' + model.id, 'FORGE');
+      pushVLM('FORGE inference · <b>' + escapeHtml(model.id) + '</b> · ' + ms + 'ms');
+    }
+  }, 18);
+}
+
+/* ==========================================================================
+   ORCHESTRATOR SIDEBAR
+   ========================================================================== */
+function renderAgents() {
+  const root = $('#orchestrator-scroll');
+  if (!root) return;
+
+  const master = state.agentVersions.orchestrator || '3.2.1';
+  const cards = AGENTS.filter(a => a.id !== 'orchestrator').map(agentCard).join('');
+  const stages = MLOPS_STAGES.map(s => `
+    <div class="mlops-stage">
+      <div class="mlops-stage-head">
+        <span class="mlops-stage-name">${escapeHtml(s.name)}</span>
+        <span class="mlops-stage-status ${s.status}">${s.status}</span>
+      </div>
+      <div class="mlops-stage-bar"><div class="mlops-stage-fill" style="width:${s.pct}%"></div></div>
+    </div>`).join('');
+
+  root.innerHTML = `
+    <div class="master-card">
+      <div class="master-head">
+        <div class="master-mark">A</div>
+        <div>
+          <div class="master-name">ATLAS</div>
+          <div class="master-sub">headless orchestrator · v${master}</div>
+        </div>
+        <span class="master-status ${state.masterPaused ? 'paused' : ''}">${state.masterPaused ? 'PAUSED' : 'ACTIVE'}</span>
+      </div>
+      <div class="master-controls">
+        <button class="mc-btn ${state.masterPaused ? 'primary' : ''}" data-mc="pause">${state.masterPaused ? 'Resume all' : 'Pause all'}</button>
+        <button class="mc-btn" data-mc="sync">Sync team</button>
+        <button class="mc-btn wide primary" data-mc="inference">Open Inference</button>
+      </div>
+    </div>
+
+    <div class="rb-section-title">Agents</div>
+    ${cards}
+
+    <div class="rb-section-title">Digital twin · DVR</div>
+    <div class="dvr-mini-grid">
+      ${[0,1,2,3].map(i => `<div class="dvr-mini"><canvas data-cam="${i}"></canvas><span class="dvr-mini-label">CAM-0${i+1}</span><span class="dvr-mini-rec"></span></div>`).join('')}
+    </div>
+
+    <div class="rb-section-title">MLOps stages</div>
+    <div class="mlops-stages">${stages}</div>
+
+    <div class="rb-section-title">VLM activity</div>
+    <div class="vlm-log" id="vlm-log"></div>
+
+    <div class="rb-section-title">WORM audit</div>
+    <div class="audit-log" id="audit-log"></div>
+  `;
+
+  renderVlmLog();
+  renderAuditLog();
+  bindOrchestrator();
+  drawDvrMinis();
+}
+
+function agentCard(a) {
+  const v = state.agentVersions[a.id] || a.version;
+  const perms = Object.entries(a.perms).map(([k, on]) =>
+    `<span class="perm-toggle ${on ? 'on' : ''}" data-agent="${a.id}" data-perm="${k}"><span class="p-dot"></span>${k}</span>`
+  ).join('');
+  return `<div class="agent-card ${a.status === 'offline' ? 'offline' : ''}">
+    <div class="agent-head">
+      <div class="agent-avatar" style="background:${a.color}">${a.initials}<span class="agent-dot ${a.status === 'idle' ? 'busy' : ''}"></span></div>
+      <div class="agent-info">
+        <div class="agent-name">${a.name}</div>
+        <div class="agent-role">${a.role}</div>
+      </div>
+      <span class="agent-version">v${v}</span>
+    </div>
+    <div class="agent-desc">${a.desc}</div>
+    <div class="agent-perms">${perms}</div>
+    <div class="agent-actions">
+      <button class="agent-btn" data-agent-chat="${a.id}">Message</button>
+      <button class="agent-btn upgrade" data-agent-upgrade="${a.id}">Upgrade</button>
+    </div>
+  </div>`;
+}
+
+function bindOrchestrator() {
+  const root = $('#orchestrator-scroll');
+  if (!root) return;
+
+  root.querySelectorAll('[data-mc]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const action = btn.dataset.mc;
+      if (action === 'pause') {
+        state.masterPaused = !state.masterPaused;
+        toast(state.masterPaused ? 'All agents paused' : 'All agents resumed');
+        auditLog(state.masterPaused ? 'paused all agents' : 'resumed all agents', 'ATLAS');
+        renderAgents();
+      } else if (action === 'sync') {
+        toast('Team synced · ' + AGENTS.length + ' agents in phase');
+        auditLog('synced team', 'ATLAS');
+      } else if (action === 'inference') {
+        switchTab('inference');
+      }
+    });
+  });
+
+  root.querySelectorAll('.perm-toggle').forEach(toggle => {
+    toggle.addEventListener('click', () => {
+      const agent = getAgent(toggle.dataset.agent);
+      const perm = toggle.dataset.perm;
+      agent.perms[perm] = !agent.perms[perm];
+      auditLog((agent.perms[perm] ? 'granted ' : 'revoked ') + perm + ' for ' + agent.name, 'ATLAS');
+      renderAgents();
+    });
+  });
+
+  root.querySelectorAll('[data-agent-chat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const agent = getAgent(btn.dataset.agentChat);
+      switchTab('chat');
+      const input = $('#chat-input');
+      if (input) { input.value = '@' + agent.name + ' '; input.focus(); }
+    });
+  });
+
+  root.querySelectorAll('[data-agent-upgrade]').forEach(btn => {
+    btn.addEventListener('click', () => upgradeAgent(getAgent(btn.dataset.agentUpgrade)));
+  });
+}
+
+function drawDvrMinis() {
+  $$('.dvr-mini canvas').forEach((c, idx) => {
+    const ctx = c.getContext('2d');
+    c.width = 160;
+    c.height = 120;
+    if (c._raf) cancelAnimationFrame(c._raf);
+    let t = 0;
+    function frame() {
+      t += 0.03;
+      ctx.fillStyle = '#050a0c';
+      ctx.fillRect(0, 0, 160, 120);
+      ctx.strokeStyle = 'rgba(6,182,212,.12)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < 160; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 120); ctx.stroke(); }
+      for (let y = 0; y < 120; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(160, y); ctx.stroke(); }
+      const bx = 80 + Math.sin(t + idx) * 44;
+      const by = 68 + Math.cos(t * 1.3 + idx) * 18;
+      ctx.fillStyle = 'rgba(6,182,212,.32)';
+      ctx.beginPath(); ctx.ellipse(bx, by, 10, 17, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(16,185,129,.9)';
+      ctx.strokeRect(bx - 16, by - 24, 32, 48);
+      c._raf = requestAnimationFrame(frame);
+    }
+    frame();
+  });
+}
+
+/* ==========================================================================
+   AUDIO
+   ========================================================================== */
+let audioStarted = false;
+
+function initAudio() {
+  const wrap = $('#audio-channels');
+  if (wrap) {
+    const channels = ['AUD-01', 'AUD-02', 'AUD-03', 'AUD-04'];
+    wrap.innerHTML = channels.map(c =>
+      `<button class="audio-ch ${c === state.audioChannel ? 'active' : ''}" data-ch="${c}">${c}</button>`
+    ).join('');
+    wrap.querySelectorAll('.audio-ch').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.audioChannel = btn.dataset.ch;
+        initAudio();
+        toast('Channel <span class="t-accent">' + state.audioChannel + '</span>');
+      });
+    });
+  }
+  const scan = $('#btn-audio-scan');
+  if (scan && !scan._bound) {
+    scan._bound = true;
+    scan.addEventListener('click', runAudioScan);
+  }
+  startAudioWave();
+}
+
+function startAudioWave() {
+  const c = $('#audio-wave');
+  if (!c || audioStarted) return;
+  audioStarted = true;
+  const ctx = c.getContext('2d');
+  c.width = 600;
+  c.height = 120;
+  let t = 0;
+
+  function frame() {
+    t += 0.05;
+    requestAnimationFrame(frame);
+    if (c.offsetParent === null) return;
+
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = 'rgba(42,46,61,0.6)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < c.width; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke();
+    }
+    for (let y = 0; y < c.height; y += 30) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke();
+    }
+
+    const amp = state.audioChannel === 'AUD-02' ? 0.55 : 0.4;
+    ctx.beginPath();
+    for (let x = 0; x < c.width; x++) {
+      const v = Math.sin(x * 0.045 + t) * amp +
+                Math.sin(x * 0.13 + t * 1.7) * 0.18 +
+                (Math.random() - 0.5) * 0.12;
+      const y = c.height / 2 + v * c.height * 0.34;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(6,182,212,0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  frame();
+}
+
+function runAudioScan() {
+  const btn = $('#btn-audio-scan');
+  const dets = $('#audio-dets');
+  if (!btn || !dets) return;
+  btn.disabled = true;
+  btn.textContent = 'Scanning…';
+  dets.innerHTML = '<div class="audio-empty">Scanning 10s window…</div>';
+
+  setTimeout(() => {
+    const ch = state.audioChannel;
+    const results = AUDIO_DETECTIONS
+      .map(d => ({ ...d, conf: Math.min(0.99, Math.max(0.05, d.base + (Math.random() - 0.5) * 0.18)) }))
+      .sort((a, b) => b.conf - a.conf);
+
+    dets.innerHTML = results.map(r => `
+      <div class="audio-det ${r.conf < 0.4 ? 'low' : ''}">
+        <span class="ad-name">${escapeHtml(r.name)}</span>
+        <span class="ad-bar"><span class="ad-fill" style="width:${(r.conf * 100).toFixed(0)}%"></span></span>
+        <span class="ad-conf">${(r.conf * 100).toFixed(0)}%</span>
+      </div>`).join('');
+
+    btn.disabled = false;
+    btn.textContent = 'Scan 10s';
+
+    const w = auditLog('audio scan ' + ch, 'SENTINEL');
+    pushVLM('SENTINEL scanned <b>' + ch + '</b> · 5 detections · WORM ' + w.hash);
+    toast('Scan complete · <span class="t-accent">' + ch + '</span> · WORM ' + w.hash);
+  }, 1400);
+}
+
+/* ==========================================================================
+   COMPOSE
+   ========================================================================== */
+function openCompose(prefill) {
+  const modal = $('#compose-modal');
+  if (!modal) return;
+  modal.classList.add('open');
+  $('#compose-to').value = prefill.to || '';
+  $('#compose-subject').value = prefill.subject || '';
+  $('#compose-body-input').value = prefill.body || '';
+  const hint = $('#compose-hash');
+  if (hint) hint.textContent = 'WORM hash will be generated on send';
+  setTimeout(() => $('#compose-to').focus(), 50);
+}
+
+function closeCompose() {
+  const modal = $('#compose-modal');
+  if (modal) modal.classList.remove('open');
+}
+
+function sendCompose() {
+  const to = $('#compose-to').value.trim();
+  const subject = $('#compose-subject').value.trim();
+  const body = $('#compose-body-input').value.trim();
+  if (!to) { toast('Add a recipient', true); return; }
+  if (!subject) { toast('Add a subject', true); return; }
+
+  const hash = fmtHash(8);
+  const hint = $('#compose-hash');
+  if (hint) hint.textContent = 'WORM ' + hash;
+
+  const entry = auditLog('sent email to ' + to + ' · ' + subject, 'mihle');
+  pushVLM('Mail sent to <b>' + escapeHtml(to) + '</b> · WORM ' + entry.hash);
+  toast('Sent to <span class="t-accent">' + escapeHtml(to) + '</span> · WORM ' + entry.hash);
+  closeCompose();
+}
+
+/* ==========================================================================
+   DRAWERS
+   ========================================================================== */
+function closeDrawers() {
+  const b = $('#backdrop');
+  const l = $('#left-sidebar');
+  const r = $('#right-sidebar');
+  if (b) b.classList.remove('show');
+  if (l) l.classList.remove('open');
+  if (r) r.classList.remove('open');
+}
+
+function toggleDrawer(side) {
+  const b = $('#backdrop');
+  const el = side === 'left' ? $('#left-sidebar') : $('#right-sidebar');
+  const other = side === 'left' ? $('#right-sidebar') : $('#left-sidebar');
+  if (!el) return;
+  const isOpen = el.classList.contains('open');
+  if (other) other.classList.remove('open');
+  el.classList.toggle('open', !isOpen);
+  if (b) b.classList.toggle('show', !isOpen);
+}
+
+/* ==========================================================================
+   BINDINGS + INIT
+   ========================================================================== */
+function bindTabs() {
+  $$('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  $$('[data-goto]').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.goto));
+  });
+}
+
+function bindTerminal() {
+  const input = $('#terminal-input');
+  if (!input) return;
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const cmd = input.value;
+      input.value = '';
+      if (cmd.trim()) runCommand(cmd);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (terminalHistoryIdx > 0) {
+        terminalHistoryIdx--;
+        input.value = terminalHistory[terminalHistoryIdx] || '';
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (terminalHistoryIdx < terminalHistory.length - 1) {
+        terminalHistoryIdx++;
+        input.value = terminalHistory[terminalHistoryIdx] || '';
+      } else {
+        terminalHistoryIdx = terminalHistory.length;
+        input.value = '';
+      }
+    }
+  });
+}
+
+function bindChat() {
+  const send = $('#chat-send');
+  const input = $('#chat-input');
+  if (send) send.addEventListener('click', sendChatMessage);
+  if (input) {
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendChatMessage();
+      }
+    });
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    });
+  }
+}
+
+function bindTeams() {
+  const send = $('#teams-send');
+  const input = $('#teams-input');
+  if (send) send.addEventListener('click', sendTeamMessage);
+  if (input) {
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendTeamMessage();
+      }
+    });
+  }
+}
+
+function bindEditor() {
+  const ta = $('#code-input');
+  if (!ta) return;
+  ta.addEventListener('input', () => {
+    if (!state.activeFile) return;
+    state.dirty[state.activeFile] = true;
+    updateGutter();
+    updateEditorTabsDirty();
+    updateLineCol();
+  });
+  ta.addEventListener('scroll', syncGutterScroll);
+  ta.addEventListener('keyup', updateLineCol);
+  ta.addEventListener('click', updateLineCol);
+  ta.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      ta.value = ta.value.slice(0, start) + '  ' + ta.value.slice(end);
+      ta.selectionStart = ta.selectionEnd = start + 2;
+      if (state.activeFile) state.dirty[state.activeFile] = true;
+      updateGutter();
+      updateEditorTabsDirty();
+    }
+  });
+}
+
+function bindPlant() {
+  const pressureBtn = $('#btn-pressure-drop');
+  if (pressureBtn) {
+    pressureBtn.addEventListener('click', () => {
+      state.fsmState = 'THRESHOLD_BREACH';
+      const badge = $('#fsm-badge');
+      if (badge) { badge.className = 'fsm-badge fail'; badge.textContent = 'THRESHOLD_BREACH'; }
+      WATER_TANKS.forEach(t => { t.pressure = Math.max(0.5, t.pressure - 1.5); });
+      renderTanks();
+      const entry = auditLog('pressure drop below STEADY_STATE_LOCKED', 'SENTINEL');
+      pushVLM('SENTINEL · pressure drop · WORM ' + entry.hash);
+      toast('Pressure drop · <span class="t-accent">WORM ' + entry.hash + '</span>', true);
+      setTimeout(() => {
+        state.fsmState = 'STEADY_STATE_LOCKED';
+        renderTanks();
+      }, 4000);
+    });
+  }
+  const gateBtn = $('#btn-gate-verify');
+  if (gateBtn) {
+    gateBtn.addEventListener('click', () => {
+      state.gateVerified = true;
+      const status = $('#gate-status');
+      if (status) status.innerHTML = '<span style="color:var(--green)">Gate open · carrier Level 1 B-BBEE</span>';
+      const entry = auditLog('carrier B-BBEE verified via ProofBridge', 'PIPELINE');
+      toast('Gate open · <span class="t-accent">WORM ' + entry.hash + '</span>');
+    });
+  }
+}
+
+function bindSupply() {
+  const verifyBtn = $('#btn-verify-suppliers');
+  if (verifyBtn) {
+    verifyBtn.addEventListener('click', () => {
+      verifyBtn.disabled = true;
+      verifyBtn.textContent = 'Verifying…';
+      setTimeout(() => {
+        renderSupply();
+        verifyBtn.disabled = false;
+        verifyBtn.textContent = 'Verify 100 suppliers';
+        auditLog('ProofBridge sweep · 100 suppliers verified', 'PIPELINE');
+        pushVLM('PIPELINE · ProofBridge sweep complete · WORM committed');
+        toast('ProofBridge sweep complete · <span class="t-accent">WORM committed</span>');
+      }, 1200);
+    });
+  }
+  const kanuBtn = $('#btn-kanu-commit');
+  if (kanuBtn) kanuBtn.addEventListener('click', commitKanUManifest);
+}
+
+function bindROFA() {
+  const crossBtn = $('#btn-rofa-cross');
+  if (crossBtn) {
+    crossBtn.addEventListener('click', () => {
+      const node = ROFA_NODES[state.rofaTruckIndex % ROFA_NODES.length];
+      state.rofaTruckIndex++;
+      const truckEl = $('#rofa-truck');
+      if (truckEl) {
+        truckEl.setAttribute('cx', node.x);
+        truckEl.setAttribute('cy', node.y);
+      }
+      const hash = 'sha256:' + fmtHash(40);
+      const log = $('#rofa-log');
+      if (log) {
+        const empty = log.querySelector('div[style*="italic"]');
+        if (empty) empty.remove();
+        const div = document.createElement('div');
+        div.className = 'rofa-item';
+        div.innerHTML = `<span class="r-truck">ADM-2026-${String(state.rofaTruckIndex).padStart(4,'0')}</span><span class="r-node">${node.name}</span><span class="r-hash">${hash.slice(0, 20)}…</span><span class="r-status">BORDER_VERIFIED</span>`;
+        log.prepend(div);
+      }
+      auditLog('ROFA border crossing at ' + node.name, 'SENTINEL');
+      pushVLM('SENTINEL · ROFA crossing at <b>' + node.name + '</b> · WORM ' + hash.slice(0, 12));
+      toast('Border crossing · <span class="t-accent">' + node.name + '</span> · WORM ' + hash.slice(0, 12));
+    });
+  }
+}
+
+function bindMisc() {
+  const bl = $('#btn-left-drawer');
+  if (bl) bl.addEventListener('click', () => toggleDrawer('left'));
+  const br = $('#btn-right-drawer');
+  if (br) br.addEventListener('click', () => toggleDrawer('right'));
+  const cr = $('#btn-close-right');
+  if (cr) cr.addEventListener('click', closeDrawers);
+  const backdrop = $('#backdrop');
+  if (backdrop) backdrop.addEventListener('click', closeDrawers);
+
+  const reload = $('#btn-reload-preview');
+  if (reload) reload.addEventListener('click', () => {
+    renderPreview();
+    toast('Preview reloaded');
+  });
+
+  const newFile = $('#btn-new-file');
+  if (newFile) newFile.addEventListener('click', () => {
+    const name = prompt('New file name (e.g. notes.md):');
+    if (!name) return;
+    const clean = name.trim();
+    if (!clean) return;
+    if (FILES[clean]) { toast('File already exists', true); return; }
+    FILES[clean] = { lang: 'txt', content: '' };
+    FILE_TREE.push({ name: clean, type: 'file', path: clean, lang: 'txt' });
+    renderFileTree();
+    openFile(clean);
+    toast('Created <span class="t-accent">' + escapeHtml(clean) + '</span>');
+  });
+
+  const run = $('#sb-run');
+  if (run) run.addEventListener('click', runActiveFile);
+  const termToggle = $('#sb-terminal-toggle');
+  if (termToggle) termToggle.addEventListener('click', () => switchTab('terminal'));
+
+  const runInf = $('#btn-run-inference');
+  if (runInf) runInf.addEventListener('click', runInference);
+  const temp = $('#param-temp');
+  if (temp) temp.addEventListener('input', (e) => {
+    const v = $('#val-temp');
+    if (v) v.textContent = parseFloat(e.target.value).toFixed(2);
+  });
+  const tokens = $('#param-tokens');
+  if (tokens) tokens.addEventListener('input', (e) => {
+    const v = $('#val-tokens');
+    if (v) v.textContent = e.target.value;
+  });
+
+  const composeClose = $('#compose-close');
+  if (composeClose) composeClose.addEventListener('click', closeCompose);
+  const composeCancel = $('#compose-cancel');
+  if (composeCancel) composeCancel.addEventListener('click', closeCompose);
+  const composeSend = $('#compose-send');
+  if (composeSend) composeSend.addEventListener('click', sendCompose);
+}
+
+function seedLogs() {
+  auditLog('session started · IMSAf sandbox vvu-sandbox-01', 'ATLAS');
+  auditLog('WORM chain verified at seq 4,821', 'SENTINEL');
+  pushVLM('ORACLE online · captioning queue clear');
+  pushVLM('SENTINEL DVR nominal · 8/8 channels');
+  pushVLM('PIPELINE · ProofBridge ready · 100 suppliers queued');
+}
+
+function init() {
+  renderFileTree();
+  renderEditor();
+  renderChat();
+  renderTeams();
+  renderSocial();
+  renderInference();
+  renderAgents();
+  renderInbox();
+  bindTabs();
+  bindTerminal();
+  bindChat();
+  bindTeams();
+  bindEditor();
+  bindPlant();
+  bindSupply();
+  bindROFA();
+  bindMisc();
+  initAudio();
+  seedLogs();
+  updateInboxBadge();
+  updateStatusBar();
+  switchTab('home');
+  tickTwinTelemetry();
+  setInterval(tickTwinTelemetry, 2000);
+  setInterval(updateTwinConf, 1400);
+}
+
+init();
+</script>
+
+<!-- Perry: photoreal digital twin rendered via three.js (uploaded GLB) -->
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const HEAD = '/models/';
+const GLB_URL = HEAD + 'robert_n_car_designer_sprue_objects.glb';
+const MAP_URL = ''; // placeholder — uploaded GLB carries its own materials
+const NORMAL_URL = ''; // placeholder
+
+const mount = document.getElementById('perry-mount');
+const statusEl = document.getElementById('perry-status');
+
+if (mount) boot(mount, statusEl);
+
+function boot(mount, statusEl) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  mount.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x070a0f);
+
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 200);
+
+  const key = new THREE.DirectionalLight(0xfff1e0, 2.6);
+  key.position.set(2.6, 1.9, 3.2);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xbcd4ff, 1.1);
+  rim.position.set(-3.0, 2.2, -2.6);
+  scene.add(rim);
+  scene.add(new THREE.AmbientLight(0x223344, 0.55));
+
+  (async () => {
+    try {
+      const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    } catch (e) {
+      console.warn('[Perry] IBL unavailable:', e);
+    }
+  })();
+
+  const root = new THREE.Group();
+  scene.add(root);
+
+  const texLoader = new THREE.TextureLoader();
+  texLoader.setCrossOrigin('anonymous');
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+  let subject = null;
+  let blocked = false;
+
+  function setStatus(html, mode) {
+    if (!statusEl) return;
+    statusEl.classList.remove('hidden', 'blocked');
+    statusEl.innerHTML = html;
+    if (mode === 'hidden') statusEl.classList.add('hidden');
+    else if (mode === 'blocked') statusEl.classList.add('blocked');
+  }
+
+  function fit() {
+    const w = mount.clientWidth;
+    const h = mount.clientHeight;
+    if (w > 0 && h > 0) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+  }
+  new ResizeObserver(fit).observe(mount);
+  fit();
+
+  function loadTex(url, srgb) {
+    return new Promise(resolve => {
+      texLoader.load(url, t => {
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.anisotropy = maxAniso;
+        resolve(t);
+      }, undefined, () => {
+        console.warn('[Perry] texture failed:', url);
+        resolve(null);
+      });
+    });
+  }
+
+  function frameCamera(obj) {
+    const box = new THREE.Box3().setFromObject(obj);
+    const size = box.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const fov = camera.fov * Math.PI / 180;
+    const dist = (maxDim / 2) / Math.tan(fov / 2) * 1.35;
+    camera.near = dist / 100;
+    camera.far = dist * 100;
+    camera.updateProjectionMatrix();
+    camera.position.set(0, dist * 0.08, dist);
+    camera.lookAt(0, 0, 0);
+  }
+
+  Promise.all([
+    loadTex(MAP_URL, true),
+    loadTex(NORMAL_URL, false)
+  ]).then(([map, normalMap]) => {
+    const loader = new GLTFLoader();
+    loader.load(GLB_URL, gltf => {
+      const group = gltf.scene;
+      const materials = [];
+      group.traverse(o => {
+        if (o.isMesh) {
+          const m = new THREE.MeshPhysicalMaterial({
+            color: 0xffffff,
+            map: map || null,
+            normalMap: normalMap || null,
+            normalScale: new THREE.Vector2(1.0, 1.0),
+            roughness: 0.52,
+            metalness: 0.0,
+            clearcoat: 0.12,
+            clearcoatRoughness: 0.5,
+            transmission: 0.08,
+            thickness: 1.0,
+            attenuationColor: new THREE.Color(0xff6a55),
+            attenuationDistance: 0.9
+          });
+          o.material = m;
+          materials.push(m);
+        }
+      });
+
+      const box = new THREE.Box3().setFromObject(group);
+      const center = box.getCenter(new THREE.Vector3());
+      group.position.sub(center);
+
+      const pivot = new THREE.Group();
+      pivot.add(group);
+      root.add(pivot);
+
+      subject = { pivot, group, materials };
+      frameCamera(pivot);
+      setStatus('', 'hidden');
+      bindMaterials();
+      console.log('[Perry] head loaded · maps:', !!map, !!normalMap);
+    }, undefined, err => {
+      blocked = true;
+      const msg = (err && err.message) ? err.message : 'asset fetch failed';
+      setStatus(
+        '<div><span class="ps-label">BLOCKED_MISSING_ASSET</span>' +
+        'No-Primitives Law — zero fallback geometry rendered.<br><br>' +
+        escape(msg) + '</div>',
+        'blocked'
+      );
+      console.warn('[Perry] blocked:', err);
+    });
+  });
+
+  const telemetry = { hr: 73, hyd: 0.82 };
+  function bindMaterials() {
+    if (!subject) return;
+    const hot = telemetry.hr > 100;
+    const dry = telemetry.hyd < 0.5;
+    subject.materials.forEach(m => {
+      if (!m.isMeshPhysicalMaterial) return;
+      if (hot) {
+        m.attenuationColor.setHex(0xff2222);
+        m.attenuationDistance = 0.25;
+      } else {
+        m.attenuationColor.setHex(0xff6a55);
+        m.attenuationDistance = 0.9;
+      }
+      if (dry) {
+        m.clearcoat = 1.0;
+        m.clearcoatRoughness = 0.05;
+      } else {
+        m.clearcoat = 0.12;
+        m.clearcoatRoughness = 0.5;
+      }
+    });
+  }
+
+  window.Perry = {
+    setTelemetry(t) {
+      if (!t) return;
+      if (t.hr != null) telemetry.hr = t.hr;
+      if (t.hyd != null) telemetry.hyd = t.hyd;
+      bindMaterials();
+    },
+    refit: fit,
+    isBlocked: () => blocked
+  };
+
+  let rot = 0;
+  let lastT = performance.now();
+  renderer.setAnimationLoop(now => {
+    const dt = Math.min((now - lastT) / 1000, 0.05);
+    lastT = now;
+    if (mount.offsetParent === null) return;
+    if (subject) {
+      rot += dt;
+      subject.pivot.rotation.y = Math.sin(rot * 0.6) * 0.30;
+    }
+    renderer.render(scene, camera);
+  });
+
+  window.addEventListener('vvu-fit', fit);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fit(); });
+}
+
+function escape(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+</script>
+</body>
+</html>

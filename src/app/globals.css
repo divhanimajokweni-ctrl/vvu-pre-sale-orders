@@ -1,0 +1,658 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* ==========================================================================
+   KARIEGA · MLOps Command & Control — console design tokens
+   (Scoped under .kariega: the industrial console skin. Design language from
+   the Kariega Mk-III mockups: near-black navy, amber brand, cyan interaction,
+   mono data typography, hairline borders, glow states.)
+   ========================================================================== */
+.kariega {
+  --k-bg: #0a0b0f;
+  --k-bg-deep: #07080b;
+  --k-panel: #12141c;
+  --k-panel-hi: #1a1d28;
+  --k-panel-hi2: #212536;
+  --k-border: #2a2e3d;
+  --k-border-hi: #3a4056;
+  --k-text: #e2e8f0;
+  --k-muted: #8b92a5;
+  --k-faint: #5a6178;
+
+  --k-amber: #f59e0b;
+  --k-amber-deep: #b45309;
+  --k-cyan: #22d3ee;
+  --k-green: #10b981;
+  --k-red: #ef4444;
+  --k-purple: #a78bfa;
+  --k-rose: #e77aa8;
+  --k-slate: #94a3b8;
+
+  --k-amber-t: rgba(245, 158, 11, 0.14);
+  --k-cyan-t: rgba(34, 211, 238, 0.12);
+  --k-green-t: rgba(16, 185, 129, 0.14);
+  --k-red-t: rgba(239, 68, 68, 0.14);
+  --k-purple-t: rgba(167, 139, 250, 0.14);
+  --k-rose-t: rgba(231, 122, 168, 0.14);
+
+  background: var(--k-bg);
+  color: var(--k-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.kariega ::selection { background: var(--k-amber); color: #000; }
+.kariega :focus-visible { outline: 2px solid var(--k-amber); outline-offset: 2px; border-radius: 3px; }
+
+/* Scrollbars — thin, console style */
+.kariega ::-webkit-scrollbar { width: 8px; height: 8px; }
+.kariega ::-webkit-scrollbar-thumb { background: var(--k-border-hi); border-radius: 4px; }
+.kariega ::-webkit-scrollbar-thumb:hover { background: var(--k-faint); }
+.kariega ::-webkit-scrollbar-track { background: transparent; }
+
+/* Panels */
+.k-panel {
+  background: var(--k-panel);
+  border: 1px solid var(--k-border);
+  border-radius: 10px;
+}
+.k-panel-hi { background: var(--k-panel-hi); border: 1px solid var(--k-border-hi); border-radius: 8px; }
+
+/* Labels + values — mono data typography */
+.k-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--k-muted);
+}
+.k-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Status dots */
+.k-dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }
+.k-dot-live { background: var(--k-green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); animation: k-pulse 1.8s ease-in-out infinite; }
+.k-dot-warn { background: var(--k-amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.6); animation: k-pulse 1.2s ease-in-out infinite; }
+.k-dot-bad { background: var(--k-red); box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); animation: k-pulse 0.9s ease-in-out infinite; }
+.k-dot-idle { background: var(--k-faint); }
+
+@keyframes k-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Entry animations */
+@keyframes k-slide-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.k-slide-in { animation: k-slide-in 0.25s ease-out; }
+
+@keyframes k-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.k-fade-in { animation: k-fade-in 0.4s ease-out; }
+
+/* Scan line for the fail-closed overlay */
+@keyframes k-scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(400%); }
+}
+
+/* Amber brand glow for the primary mark */
+.k-brand-glow { box-shadow: 0 0 24px rgba(245, 158, 11, 0.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kariega *, .kariega *::before, .kariega *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+}
+
+/* ==========================================================================
+   COMMAND CENTER · a11y visual modes + boot terminal + fail-closed overlay
+   ========================================================================== */
+
+/* ── HIGH CONTRAST MODE (data-visual="contrast") — pure black, pure white,
+   stark borders. For visual impairments: no glow, no translucency. ─────── */
+.kariega[data-visual="contrast"] {
+  --k-bg: #000000;
+  --k-bg-deep: #000000;
+  --k-panel: #000000;
+  --k-panel-hi: #0a0a0a;
+  --k-panel-hi2: #141414;
+  --k-border: #ffffff;
+  --k-border-hi: #ffffff;
+  --k-text: #ffffff;
+  --k-muted: #cccccc;
+  --k-faint: #888888;
+  --k-amber: #ffd400;
+  --k-amber-deep: #ffd400;
+  --k-cyan: #ffffff;
+  --k-green: #00e676;
+  --k-red: #ff5252;
+  --k-amber-t: rgba(255, 212, 0, 0.1);
+  --k-cyan-t: rgba(255, 255, 255, 0.08);
+  --k-green-t: rgba(0, 230, 118, 0.1);
+  --k-red-t: rgba(255, 82, 82, 0.1);
+  --k-purple-t: rgba(255, 255, 255, 0.08);
+  --k-rose-t: rgba(255, 82, 82, 0.1);
+}
+.kariega[data-visual="contrast"] .k-dot-live,
+.kariega[data-visual="contrast"] .k-dot-warn,
+.kariega[data-visual="contrast"] .k-dot-bad {
+  box-shadow: none;
+  animation: none;
+}
+.kariega[data-visual="contrast"] .k-brand-glow { box-shadow: none; }
+.kariega[data-visual="contrast"] *:focus-visible { outline-width: 3px; }
+
+/* ── FOCUS MODE (data-visual="focus") — dims every panel except the one being
+   interacted with (hover / focus-within). Helps ADHD + autistic users gate
+   the data density. ─────────────────────────────────────────────────────── */
+.kariega[data-visual="focus"] main .k-panel,
+.kariega[data-visual="focus"] main [role="grid"],
+.kariega[data-visual="focus"] main [data-widget] {
+  transition: opacity 0.25s ease;
+}
+.kariega[data-visual="focus"] main .k-panel:not(:hover):not(:focus-within),
+.kariega[data-visual="focus"] main [data-widget]:not(:hover):not(:focus-within) {
+  opacity: 0.32;
+}
+
+/* ── MOTION OFF (data-motion="off") — operator override on top of
+   prefers-reduced-motion: no pulses, no scanlines, no ticker scroll. ─────── */
+.kariega[data-motion="off"] *,
+.kariega[data-motion="off"] *::before,
+.kariega[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* ── Boot terminal (the system initialization handshake) ─────────────────── */
+.k-terminal {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.k-terminal-line {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  animation: k-slide-in 0.18s ease-out;
+}
+.k-terminal-tag {
+  flex-shrink: 0;
+  width: 5.5rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.k-terminal-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  vertical-align: text-bottom;
+  background: var(--k-green);
+  animation: k-blink 1s steps(1) infinite;
+}
+@keyframes k-blink { 50% { opacity: 0; } }
+
+/* Boot progress track */
+.k-boot-bar {
+  height: 3px;
+  background: var(--k-panel-hi2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.k-boot-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--k-green), var(--k-cyan));
+  transition: width 0.35s ease;
+}
+
+/* ── FAIL_CLOSED overlay — scanlines over a deep red field ───────────────── */
+.k-lockfield {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 0%, rgba(127, 29, 29, 0.55), rgba(7, 8, 11, 0.98) 70%), var(--k-bg-deep);
+}
+.k-lockfield::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(239, 68, 68, 0.05) 0px,
+    rgba(239, 68, 68, 0.05) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  pointer-events: none;
+}
+.k-scanbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14vh;
+  background: linear-gradient(180deg, transparent, rgba(239, 68, 68, 0.12), transparent);
+  animation: k-scan 5s linear infinite;
+  pointer-events: none;
+}
+
+/* ── Funnel / widget shared primitives ───────────────────────────────────── */
+.k-gate-progress {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--k-panel-hi2);
+  overflow: hidden;
+}
+.k-gate-progress > div {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+.k-dropzone {
+  border: 1.5px dashed var(--k-border-hi);
+  border-radius: 10px;
+  background: var(--k-panel-hi);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.k-dropzone[data-dragging="true"] {
+  border-color: var(--k-amber);
+  background: var(--k-amber-t);
+}
+
+/* WORM ticker marquee (disabled when motion off via the override above) */
+@keyframes k-ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.k-ticker-track {
+  display: inline-flex;
+  gap: 2.5rem;
+  white-space: nowrap;
+  animation: k-ticker 38s linear infinite;
+}
+.kariega[data-motion="off"] .k-ticker-track { animation: none !important; transform: none; }
+
+/* ── VVU ESTATE console theme (ingested from kariega-console-code) ── */
+:root {
+  --ground: #060806;
+  --ground-panel: #0b0f0a;
+  --ground-panel2: #10150d;
+  --ground-panel3: #151c11;
+  --ground-line: #1d2718;
+  --ground-line2: #2b3820;
+  --ground-text: #d8e4d2;
+  --ground-text2: #93a68b;
+  --ground-dim: #5e6e56;
+  --ground-lime: #c8ff00;
+  --ground-lime-dim: #9dcf00;
+  --ground-amber: #fbbf24;
+  --ground-red: #f87171;
+  --ground-cyan: #4ec9b0;
+  --ground-rose: #f43f5e;
+  --ground-purple: #a855f7;
+  --ground-safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+.vvu-estate {
+  background: var(--ground);
+  color: var(--ground-text);
+  font-family: var(--font-geist-sans), Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .vvu-estate .mono {
+    font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  .vvu-estate .vvu-label {
+    font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ground-dim);
+    font-weight: 500;
+  }
+
+  .vvu-estate .vvu-panel {
+    background: var(--ground-panel);
+    border: 1px solid var(--ground-line);
+    border-radius: 8px;
+  }
+
+  .vvu-estate .vvu-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--ground-line2);
+    background: var(--ground-panel2);
+    font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ground-text2);
+    white-space: nowrap;
+  }
+
+  .vvu-estate .vvu-chip-lime {
+    border-color: rgba(200, 255, 0, 0.35);
+    background: rgba(200, 255, 0, 0.08);
+    color: var(--ground-lime);
+  }
+
+  .vvu-estate .vvu-chip-amber {
+    border-color: rgba(251, 191, 36, 0.35);
+    background: rgba(251, 191, 36, 0.08);
+    color: var(--ground-amber);
+  }
+
+  .vvu-estate .vvu-chip-red {
+    border-color: rgba(248, 113, 113, 0.4);
+    background: rgba(248, 113, 113, 0.08);
+    color: var(--ground-red);
+  }
+
+  .vvu-estate .vvu-chip-cyan {
+    border-color: rgba(78, 201, 176, 0.35);
+    background: rgba(78, 201, 176, 0.08);
+    color: var(--ground-cyan);
+  }
+
+  .vvu-estate .vvu-input {
+    background: var(--ground-panel2);
+    border: 1px solid var(--ground-line2);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--ground-text);
+    font-size: 13px;
+    width: 100%;
+    outline: none;
+    transition: border-color 120ms ease;
+  }
+
+  .vvu-estate .vvu-input:focus {
+    border-color: rgba(200, 255, 0, 0.5);
+  }
+
+  .vvu-estate .vvu-input::placeholder {
+    color: var(--ground-dim);
+  }
+
+  .vvu-estate .vvu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 6px;
+    border: 1px solid var(--ground-line2);
+    background: var(--ground-panel2);
+    color: var(--ground-text);
+    font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 120ms ease;
+    white-space: nowrap;
+  }
+
+  .vvu-estate .vvu-btn:hover:not(:disabled) {
+    border-color: var(--ground-lime-dim);
+    color: var(--ground-lime);
+  }
+
+  .vvu-estate .vvu-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .vvu-estate .vvu-btn-primary {
+    background: rgba(200, 255, 0, 0.12);
+    border-color: rgba(200, 255, 0, 0.5);
+    color: var(--ground-lime);
+  }
+
+  .vvu-estate .vvu-btn-primary:hover:not(:disabled) {
+    background: rgba(200, 255, 0, 0.2);
+    border-color: var(--ground-lime);
+    color: var(--ground-lime);
+  }
+
+  .vvu-estate .vvu-scan {
+    background-image: linear-gradient(rgba(200, 255, 0, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200, 255, 0, 0.03) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  .vvu-estate .vvu-hash {
+    font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+    font-size: 10.5px;
+    color: var(--ground-text2);
+    word-break: break-all;
+  }
+
+  .vvu-estate .vvu-drawer::-webkit-scrollbar,
+  .vvu-estate .vvu-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .vvu-estate .vvu-drawer::-webkit-scrollbar-track,
+  .vvu-estate .vvu-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .vvu-estate .vvu-drawer::-webkit-scrollbar-thumb,
+  .vvu-estate .vvu-scroll::-webkit-scrollbar-thumb {
+    background: var(--ground-line2);
+    border-radius: 4px;
+  }
+
+  .vvu-estate .vvu-drawer::-webkit-scrollbar-thumb:hover,
+  .vvu-estate .vvu-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--ground-dim);
+  }
+
+  .vvu-estate code, .vvu-estate pre {
+    font-family: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+  }
+
+  .vvu-estate .vvu-link {
+    color: var(--ground-lime-dim);
+    text-decoration: none;
+  }
+
+  .vvu-estate .vvu-link:hover {
+    color: var(--ground-lime);
+    text-decoration: underline;
+  }
+}
+
+@keyframes vvu-pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.vvu-estate .vvu-pulse-dot {
+  animation: vvu-pulse-dot 2s ease-in-out infinite;
+}
+
+@media print {
+  body { background: #fff !important; }
+  .no-print { display: none !important; }
+}
+
+/* Command palette — Ground dark theming (portaled dialog) */
+.vvu-palette {
+  background: var(--ground-panel2) !important;
+  border: 1px solid var(--ground-line2) !important;
+  color: var(--ground-text);
+}
+.vvu-palette [cmdk-input] {
+  color: var(--ground-text);
+}
+.vvu-palette [cmdk-input]::placeholder {
+  color: var(--ground-dim);
+}
+.vvu-palette [cmdk-group-heading] {
+  color: var(--ground-dim);
+}
+.vvu-palette [cmdk-item] {
+  color: var(--ground-text2);
+}
+.vvu-palette [cmdk-item][data-selected="true"],
+.vvu-palette [cmdk-item][data-selected="true"] svg {
+  background: rgba(200, 255, 0, 0.1);
+  color: var(--ground-lime);
+}
+.vvu-palette svg {
+  color: var(--ground-dim);
+}
+.vvu-palette [cmdk-root] {
+  background: transparent;
+  color: var(--ground-text);
+}
+.vvu-palette [cmdk-separator] {
+  background: var(--ground-line);
+}
+.vvu-palette [data-slot="command"],
+.vvu-palette div[cmdk-root] {
+  background: transparent;
+  color: var(--ground-text);
+}
