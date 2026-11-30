@@ -190,6 +190,10 @@ After 90 days: Hardware is yours. Subscription drops to normal monthly. Or retur
 
 Why R1,499? It covers hardware + time. It is cheap enough for a manager to approve without procurement. It is high enough that they take it seriously. Free pilots get ignored.
 
+### Fleet Lease Ladder — VVU-AGMT-2026-V1
+
+For customers who prefer rent-first / Hardware-as-a-Service over buying, the full 6-tier fleet-lease ladder is a separate agreement of record: **VVU_RATE_CARD.md (VVU-AGMT-2026-V1)**. Summary: VVU Net Voucher R5/day · VVU Net Home R350/mo (or R500 once + R199/mo) · Business & Retail from R799/mo · Surveillance & Farms from R1,499/mo · Industrial & OEM from R2,499/mo · Municipal & Enterprise custom quote. Under every fleet tier the hardware remains VVU-owned capital property; the R1,499 pilot fee is 100% credited on conversion to a 12–36 month HaaS lease. The WhatsApp agent auto-sends the pilot link with this ladder whenever a customer selects Business / Shop / Farm / Factory (see VVU_PRODUCTS.md — Discovery Script).
+
 ## 7. Why VVU Wins
 
 - *Cheap:* R649 for hardware. Built from off-the-shelf parts.

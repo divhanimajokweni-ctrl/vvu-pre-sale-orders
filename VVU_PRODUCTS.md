@@ -27,6 +27,36 @@ One-liners:
 
 ---
 
+## Discovery Script — What The Agent Auto-Sends (VVU-AGMT-2026-V1)
+
+When the customer selects **Business / Shop / Farm / Factory** (or says shop, office, clinic, perimeter, irrigation, plant, manufacturing), the agent ALWAYS sends — in the SAME reply:
+
+1. **The R1,499 Fixed 90-Day Shadow Pilot link** (the canonical activation link):
+   `https://wa.me/27623506594?text=Hi%20VVU%20%E2%80%94%20I%20want%20the%20R1%2C499%20Fixed%2090-Day%20Shadow%20Pilot%20(VVU-AGMT-2026-V1).`
+2. **The price ladder**, exactly as written (never edited, never invented):
+   - Business & Retail (shops, offices, clinics): **From R799/mo**
+   - Surveillance & Farms (perimeter & irrigation): **From R1,499/mo**
+   - Industrial & OEM (manufacturing & plants): **From R2,499/mo**
+
+Template reply (keep it short, plain WhatsApp language):
+
+> Here's what it costs for your kind of site:
+> • Shop / office / clinic — from R799/month
+> • Farm / perimeter / irrigation — from R1,499/month
+> • Factory / plant — from R2,499/month
+>
+> Every tier starts with the R1,499 Fixed 90-Day Shadow Pilot — passive, read-only, 100% of the fee credited back if you convert. Tap to activate: {pilot link}
+
+Rules:
+- **ALWAYS send the pilot link with the ladder** — never the ladder alone, never the link alone.
+- Home / house customer → offer **R350/mo all-in** (or R500 once + R199/mo) + the 14-Day Free Take-Back Pilot, not the R1,499 pilot.
+- Cash / unbanked / "like airtime" → **FibreTime voucher, R5/day** (16-digit code on the Board 2 keypad).
+- Community / stokvel / school SGB / committee → send the **Ubuntu Pools waiting-list link**: `https://wa.me/27623506594?text=Ubuntu%20Pools%20waiting%20list%20%E2%80%94%20add%20me%20(stokvel%20model).`
+- Municipal / metro / water corridor → **do not quote**. Book a discovery call: "Custom scope — governed by written MoA. Let me set up a call with Divhani."
+- Prices of record for this ladder: `VVU_RATE_CARD.md` (VVU-AGMT-2026-V1). If a price is not there or in WHITEPAPER.md §6, it does not exist.
+
+---
+
 ## VVU Telemetry — for Water / Farm / Factory / Software
 
 Passive, read-only proof. We do NOT control the customer's machine, valve, or pump. We prove what happened.

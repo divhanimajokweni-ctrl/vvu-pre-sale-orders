@@ -32,6 +32,7 @@ import {
   Orbit,
   Power,
   QrCode,
+  ScrollText,
   Radar,
   Rows3,
   Sparkles,
@@ -59,6 +60,7 @@ import { AgentsView } from '@/components/kariega/agents-view'
 import { HydroView } from '@/components/kariega/hydro-view'
 import { OutreachView } from '@/components/kariega/outreach-view'
 import { PreSaleView } from '@/components/kariega/presale-view'
+import { RateCardView } from '@/components/kariega/rate-card-view'
 import { SimBadge, shortHash } from '@/components/kariega/shared'
 import { CommandCenterView as CommandCenterViewEl } from '@/components/command-center/command-center-view'
 import { OnboardingFunnel } from '@/components/command-center/onboarding-funnel'
@@ -84,6 +86,7 @@ const NAV_COMMAND: NavItem[] = [
   { id: 'integrations', label: 'Rails', icon: MessageSquare, hint: 'Integration Hub · payments/messaging/OAuth' },
   { id: 'ledger', label: 'Ledger', icon: Link2, hint: 'WORM evidence chain + offline verifier' },
   { id: 'presale', label: 'Pre-Sale', icon: QrCode, hint: 'Pre-Sale One-Pager · prices + Kariega V2 proof + QR · VVU Telemetry + VVU Net' },
+  { id: 'ratecard', label: 'Rate Card', icon: ScrollText, hint: 'Rate Card & 90-Day Fleet Lease · VVU-AGMT-2026-V1 · printable' },
   { id: 'outreach', label: 'Outreach', icon: Target, hint: 'Business development pipeline · AI-drafted first touches · WORM-logged' },
   { id: 'twin', label: 'Twin', icon: Orbit, hint: 'Planetary Digital Twin · Gqeberha massing · hydro-basin · neural observatory' },
   { id: 'perry', label: 'Perry', icon: Headset, hint: 'Perry digital-twin avatar · embodied agent mesh · TTS lip-sync · WORM-utteranced' },
@@ -160,6 +163,7 @@ export function Console() {
     if (view === 'integrations') return <IntegrationsSection role={role} />
     if (view === 'ledger') return <ChainView />
     if (view === 'presale') return <PreSaleView />
+    if (view === 'ratecard') return <RateCardView />
     if (view === 'estate') return <EstateView />
     if (view === 'pipeline') return <PipelineView />
     if (view === 'models') return <ModelsView />

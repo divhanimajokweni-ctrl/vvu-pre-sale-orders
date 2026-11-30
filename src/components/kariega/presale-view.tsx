@@ -10,8 +10,13 @@
 // Products: VVU Telemetry (water/farm/factory/software) + VVU Net (WiFi).
 // ============================================================================
 
-import { QrCode, MessageCircle, ShieldCheck, Wifi, Droplets, Factory, Server, Home } from 'lucide-react'
+import { QrCode, MessageCircle, ShieldCheck, Wifi, Droplets, Factory, Server, Home, Users, ScrollText } from 'lucide-react'
 import { SectionTitle } from './shared'
+import { useCommandCenter } from '@/store/command-center'
+
+const POOLS_LINK =
+  'https://wa.me/27623506594?text=' +
+  encodeURIComponent('Ubuntu Pools waiting list — add me (stokvel model). Name + location + what my pool wants to run (WiFi / water / farm / machine).')
 
 const HARDWARE = [
   { item: 'Field Node (Ear)', price: 'R399', note: 'once-off, you own it' },
@@ -48,6 +53,7 @@ function Chip({ children }: { children: string }) {
 }
 
 export function PreSaleView() {
+  const setView = useCommandCenter((s) => s.setView)
   return (
     <div className="space-y-4">
       {/* Hero — the one-liner */}
@@ -162,6 +168,12 @@ export function PreSaleView() {
           <p className="mt-1.5 text-[11px] text-[var(--k-muted)]">
             Passive, read-only tap only · POPIA / MNDA signed before install · pilot payment: bank transfer only, receipted under WORM chain.
           </p>
+          <button
+            onClick={() => setView('ratecard')}
+            className="k-panel mt-3 inline-flex items-center gap-2 border-[var(--k-border-hi)] px-3 py-2 font-mono text-[11px] font-bold text-[var(--k-text)] transition-colors hover:border-[var(--k-cyan)] hover:text-[var(--k-cyan)]"
+          >
+            <ScrollText className="h-3.5 w-3.5" aria-hidden /> VIEW THE RATE CARD &amp; FLEET LEASE AGREEMENT (VVU-AGMT-2026-V1)
+          </button>
         </div>
       </section>
 
@@ -181,6 +193,38 @@ export function PreSaleView() {
           Threshold 6.1449, tested on 30 cases it had never seen — zero false alarms, 13/13 system tests passed.
           Every reading is signed and written to a WORM ledger: hash-chained, cannot be edited. Tamper = SUSPECT, never PASS.
         </p>
+      </section>
+
+      {/* Ubuntu Pools — the stokvel waiting list */}
+      <section className="k-panel p-5 sm:p-6">
+        <SectionTitle>Ubuntu Pools — Join The Waiting List</SectionTitle>
+        <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="k-panel flex shrink-0 flex-col items-center gap-2 border-[var(--k-border-hi)] p-3">
+            <img src="/qr-pools.png" alt="WhatsApp QR — scan to join the Ubuntu Pools waiting list" width={116} height={116} className="rounded-md" />
+            <p className="font-mono text-[10px] text-[var(--k-muted)]">SCAN TO JOIN · Ubuntu Pools</p>
+          </div>
+          <div className="max-w-2xl">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--k-text)]">
+              <Users className="h-4 w-4 text-[var(--k-cyan)]" aria-hidden /> A community pool buys what one family can't afford.
+            </h3>
+            <p className="mt-2 text-[13px] leading-relaxed text-[var(--k-muted)]">
+              Ubuntu Pools is the stokvel model for VVU: the pool saves together, buys the two-board kit once, and members share the
+              signed proof — one pool, one WhatsApp agent, every member sees the truth. Water committee, burial society, school SGB,
+              spaza block, taxi association — the pool is the customer.
+            </p>
+            <p className="mt-2 text-[13px] text-[var(--k-text)]">
+              Waiting list is open now. Scan the QR or tap below — send your <span className="text-[var(--k-cyan)]">name + location + what your pool wants to run</span> (WiFi / water / farm / machine).
+            </p>
+            <a
+              href={POOLS_LINK}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="k-panel mt-3 inline-flex items-center gap-2 border-[var(--k-cyan)] px-4 py-2.5 text-[13px] font-bold text-[var(--k-cyan)] transition-colors hover:bg-[var(--k-cyan-t)]"
+            >
+              <Users className="h-4 w-4" aria-hidden /> Join Ubuntu Pools Waiting List
+            </a>
+          </div>
+        </div>
       </section>
 
       {/* CTA */}
