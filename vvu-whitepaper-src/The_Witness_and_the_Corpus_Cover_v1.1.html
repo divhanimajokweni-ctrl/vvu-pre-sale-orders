@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    @page { size: 794px 1123px; margin: 0; }
+    :root {
+      --c-bg: #0c1214;
+      --c-accent: #63c7d6;
+      --c-text: #edf3f5;
+      --c-muted: #94a8b0;
+      --c-footer: #6b7d85;
+    }
+    html, body { margin: 0; padding: 0; width: 794px; height: 1123px; background: var(--c-bg); color: var(--c-text); font-family: 'Inter', sans-serif; }
+    @media screen {
+      html { height: auto; display: flex; justify-content: center; min-height: 100vh; background: var(--c-bg); }
+      body { transform-origin: top center; scale: min(1, calc(100vw / 794), calc(100vh / 1123)); margin: 0 auto; box-shadow: 0 0 60px rgba(0,0,0,0.3); }
+    }
+    .cover { width: 794px; height: 1123px; position: relative; box-sizing: border-box; }
+    .vline { position: absolute; left: 57px; top: 76px; bottom: 122px; width: 2.5px; background: var(--c-accent); }
+    .content { position: absolute; left: 101px; right: 76px; top: 0; bottom: 0; }
+    .label { position: absolute; top: 132px; font-size: 9pt; color: var(--c-accent); letter-spacing: 3px; text-transform: uppercase; font-family: 'Inter', sans-serif; font-weight: 500; }
+    .title { position: absolute; top: 214px; font-size: 40pt; font-weight: 700; line-height: 1.22; font-family: 'Playfair Display', serif; color: var(--c-text); max-width: 580px; }
+    .subtitle { position: absolute; top: 500px; font-size: 12.5pt; line-height: 1.55; color: var(--c-muted); max-width: 520px; font-weight: 300; }
+    .authors { position: absolute; top: 700px; font-size: 12pt; color: var(--c-text); font-weight: 500; }
+    .institution { position: absolute; top: 748px; font-size: 9.5pt; color: var(--c-muted); line-height: 1.55; max-width: 540px; font-weight: 300; }
+    .fleet { position: absolute; top: 906px; font-size: 8.5pt; color: var(--c-footer); letter-spacing: 0.6px; line-height: 1.7; max-width: 540px; }
+    .fleet .sep { color: var(--c-accent); }
+    .footer { position: absolute; bottom: 76px; left: 0; right: 0; display: flex; justify-content: space-between; font-size: 9pt; color: var(--c-footer); }
+  </style>
+</head>
+<body>
+  <div class="cover">
+    <div class="vline"></div>
+    <div class="content">
+      <div class="label">Study &middot; Mission Prospectus &middot; Version 1.1</div>
+      <div class="title">The Witness<br>and the Corpus</div>
+      <div class="subtitle">A Unified Study of Edge MLOps, Digital Twins, and Evidence Integrity for Municipal Infrastructure Governance in Nelson&nbsp;Mandela&nbsp;Bay</div>
+      <div class="authors">The Kariega Working Group</div>
+      <div class="institution">
+        In collaboration with Nelson Mandela University &mdash; Department of Political and Conflict Studies<br>
+        (Giovanni Poggi &middot; Ongama Mtimkha)<br><br>
+        Prepared for Nelson Mandela Bay Water and Sanitation &middot; Isuzu Struandale &middot; Broubart Security<br>
+        Water Research Commission &middot; Technology Innovation Agency &middot; National Research Foundation
+      </div>
+      <div class="fleet">
+        GodsEye <span class="sep">&middot;</span> VVU Spatial Twin <span class="sep">&middot;</span> ProofBridge <span class="sep">&middot;</span> SafeGrid <span class="sep">&middot;</span> Ubuntu Data Bus<br>
+        The edge fleet: agent-dvr <span class="sep">&middot;</span> vlops <span class="sep">&middot;</span> ispy-agent &mdash; scoped across industries
+      </div>
+      <div class="footer">
+        <span>Kariega Command and Control</span>
+        <span>29 November 2026 &middot; Eastern Cape, South Africa</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

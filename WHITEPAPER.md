@@ -1,0 +1,195 @@
+# VVU Whitepaper — Vaguely Vanity Unit
+*Signed Truth, Not Sensors.*
+
+*Author:* Divhani Majokweni
+*Contact:*
+- WhatsApp Business: Vaguely Vanity
+- X: @divhVVU
+- Instagram: @mino_enchilotto
+- Discord: divhanimajokwenictrl_21197
+- LinkedIn: Divhani Majokweni
+
+*Version:* V2 — Kariega Validated
+
+---
+
+## 1. The Problem
+
+South Africa runs on systems nobody can prove.
+
+- A farmer says cattle were stolen, but there is no proof where they were.
+- A factory says a machine failed, but there is no proof when it failed.
+- A municipality says water was delivered, but there is no proof it arrived.
+- A house says internet is slow, but there is no proof of speed.
+
+We don't have a sensor problem. We have a *truth problem.*
+
+VVU fixes that with two cheap boards and an agent you text on WhatsApp. Your phone number is the controls. No IT guy needed.
+
+## 2. The Product — Two Boards
+
+VVU is not one device. It is a pair.
+
+### Board 1 — Field Node (The Ear)
+Sealed 100x100 box. SuperMini + sensor + OLED.
+It listens. It measures. It signs what it saw.
+
+It can be:
+- A water / soil / temperature sensor in the field
+- A machine telemetry tap in a factory
+- A WiFi client that grabs public WiFi or fibre
+
+### Board 2 — Host Dongle (The Mouth)
+USB-C dongle. It verifies. It streams to PC / phone.
+It speaks. It acts on signed commands.
+
+It can be:
+- A telemetry host that proves data to WhatsApp
+- A WiFi extender that re-broadcasts your private network
+- A VPN + Agent in one board
+
+*Together:* Ear hears truth. Mouth speaks truth. Agent proves it.
+
+You can buy them once and own them. No rental.
+
+## 3. Two Products, One System
+
+### A. VVU Telemetry — For Water / Farm / Factory / Software
+
+Passive, read-only proof. We do not control your machine, valve, or pump. We prove what happened.
+
+Use cases:
+- *Water:* Did the tank fill? Did the pump run? Prove it.
+- *Farm:* Where are my cattle? Is the soil dry? Did the sprinkler run?
+- *Factory / Isuzu:* When did the machine stop? Who was on shift? Audit log for compliance.
+- *Software / DevOps:* Is the server up? Did it restart? Verified log, not a screenshot.
+
+Agent commands:
+`STATUS` — `WHERE ARE MY CATTLE?` — `SOIL?` — `MACHINE?` — `UPTIME?`
+
+Agent replies with signed proof: PASS / SUSPECT / SENSOR_ABSENT + timestamp + hash.
+
+### B. VVU Net — For WiFi / House / Shop / School
+
+Internet slow? Buy our two boards. One grabs WiFi, one boosts it. You text it to control it.
+
+Board 1 connects to fibre / LTE / public WiFi.
+Board 2 becomes your private WiFi + VPN + Agent.
+
+Agent commands:
+- `SPEED` — test and report real speed
+- `WHO` — who is on my WiFi
+- `BOOST` — restart, pick best channel, kick idle devices
+- `GUEST 1H` — make a 1-hour guest code
+- `BLOCK TIKTOK` / `UNBLOCK`
+- `KIDS OFF 9PM` — schedule
+
+Public WiFi Mode: Buy 1 public WiFi voucher, share it safely to your whole house with VPN and agent watching it. Built for townships, schools, taxis, spazas.
+
+## 4. How It Works — Signed Truth
+
+1. Field Node measures and signs the reading with its private key.
+2. Host Dongle verifies the signature.
+3. Agent receives only verified data.
+4. Agent writes to WORM ledger — Write Once, Read Many. Cannot be edited after.
+5. Customer gets proof on WhatsApp / Telegram / Discord.
+
+If data is tampered, signature fails. Agent says SUSPECT, not PASS.
+
+No screenshots. No "trust me." Proof.
+
+## 5. Kariega V2 — Validation
+
+This is not theory. Kariega V2 was tested.
+
+*Kariega V2 Results:*
+- *Threshold:* 6.1449
+- *Held-out false positives:* 0 / 30
+- *Tests passed:* 13 / 13
+
+What that means in plain language:
+We set a strict threshold at 6.1449. We tested it on 30 cases it had never seen before. It got zero false alarms. It passed all 13 system tests.
+
+That is why we can sell this to Isuzu, to Water, to a farmer. We don't guess. We prove.
+
+## 6. Pricing — Real Prices
+
+### Hardware — Once-Off, You Own It
+
+| Item | Price |
+|---|---|
+| Field Node (Ear) | R399 |
+| Host Dongle (Mouth) | R299 |
+| **Bundle (1 Field + 1 Host)** | **R649** |
+
+Hardware is yours. No rental. If it breaks, replace the box.
+
+### Subscription — Hosting + Agent + Ledger — Monthly
+
+| Tier | Monthly | Annual (Pay 10, Get 12) | For |
+|---|---|---|---|
+| Starter | R99/mo | R990/year | 1 Field + 1 Host, WhatsApp alerts, PASS / SUSPECT / SENSOR_ABSENT, daily summary |
+| Farm | R199/mo | R1,990/year | 1-3 Field Nodes, WhatsApp agent, cattle / soil / sprinkler, CCTV snapshot link |
+| DevOps / Software | R299/mo | R2,990/year | 1-5 Software Nodes, Discord agent, uptime, error alerts, verified restart log |
+| Factory / Isuzu | R499/mo | R4,990/year | 1-5 Field Nodes, Telegram agent, machine telemetry, shift summary, MMR audit log |
+| VVU Net | R199/mo | R1,990/year | WiFi extender + VPN + WhatsApp controls, speed proof, guest codes, blocking |
+
+### 90-Day Shadow Pilot — Fixed Price
+
+*R1,499 fixed for 90 days*
+
+Includes:
+- 1 Bundle (R649 value)
+- 3 months hosting (up to R499 x 3 value)
+- Install + WhatsApp agent setup
+
+After 90 days: Hardware is yours. Subscription drops to normal monthly. Or return the bundle and pay R0 more.
+
+*Rule:* Passive, read-only tap only. We don't control your machine / valve / pump in pilot. We only prove telemetry. POPIA / MNDA signed before install.
+
+Why R1,499? It covers hardware + time. It is cheap enough for a manager to approve without procurement. It is high enough that they take it seriously. Free pilots get ignored.
+
+## 7. Why VVU Wins
+
+- *Cheap:* R649 for hardware. Built from off-the-shelf parts.
+- *No IT Guy:* You text it. Your number is the controls.
+- *Proven:* Kariega V2: 0/30 false positives, 13/13 tests.
+- *Local:* Built in Eastern Cape, for Eastern Cape. Speaks isiXhosa and English. Knows Dutywa, Steynsburg, Kariega, Cape Town.
+- *Ledger:* WORM chain. Cannot be edited. Court-ready proof.
+
+## 8. Go-To-Market
+
+*Phase 1 — Pilot (Now)*
+- 5x Farms, 2x Shops, 1x School in Eastern Cape on VVU Net + Telemetry
+- 1x Factory / Isuzu shadow pilot
+- 1x Water pilot
+
+*Phase 2 — WISP / ISP Deal*
+Partner with local WISP first, then big ISP.
+Pitch: "We sell your data + our boxes. You get a customer who never calls support because they just text the box."
+White-label: ISP sells it, VVU supplies boards + agent + ledger, revenue split.
+
+*Phase 3 — Scale*
+Pre-sale orders -> Local assembly -> National distribution via Builders / online.
+
+## 9. What We Will Not Do
+
+- We will not invent a price.
+- We will not promise a job.
+- We will not promise money.
+- We will not invent a sensor reading.
+- We will not control a customer's machine in pilot without signed approval.
+- If we don't know, we say: "Let me check with Divhani."
+
+## 10. Contact & Pre-Order
+
+To book a 90-day pilot, send:
+Name + Location + What you want to monitor (water / farm / machine / WiFi / software)
+
+*WhatsApp Business:* Vaguely Vanity — scan QR to start
+*X:* @divhVVU
+*Instagram:* @mino_enchilotto
+*Discord:* divhanimajokwenictrl_21197
+*LinkedIn:* Divhani Majokweni
+
+> "VVU sells signed truth, not sensors. R649 for the two boards once, R99-R499 per month for the agent that watches it for you on WhatsApp. 90-day pilot is R1,499 fixed, hardware included."

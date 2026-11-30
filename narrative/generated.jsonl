@@ -1,0 +1,131 @@
+[
+ {
+  "input": {
+   "node": "node-01",
+   "pressure_kpa": 251,
+   "flow_lpm": 71,
+   "score": 0.88,
+   "state": "LEAK",
+   "photo": "PENDING_MANUAL"
+  },
+  "story": "A leaky faucet is detected in the kitchen. The pressure gauge shows 251 kPa and the flow rate is 71 L/min. The score is 0.88. State is LEAK. Photo: PENDING_MANUAL. Output Story: A leaky faucet has been found in the kitchen. The pressure gauge reads 251 kPa and the flow rate is 71 L/min. The score is 0.88. State is LEAK. Photo: PENDING_MANUAL. TASK: Write a story about the leaky faucet using the",
+  "errors": [
+   "missing node"
+  ],
+  "fallback": "Node node-01 reports pressure 251 kPa and flow 71 L/min. Score is 0.88. State is LEAK. Photo: PENDING_MANUAL. We don't invent readings."
+ },
+ {
+  "input": {
+   "node": "node-02",
+   "pressure_kpa": 345,
+   "flow_lpm": 90,
+   "score": 0.97,
+   "state": "LEAK",
+   "photo": "PENDING_MANUAL"
+  },
+  "story": "A leaky faucet is found in the kitchen. The water pressure is 345 kPa and the flow rate is 90 L/min. The score is 0.97. State is LEAK. Photo: PENDING_MANUAL. Output Story: A leaky faucet was found in the kitchen. The water pressure is 345 kPa and the flow rate is 90 L/min. The score is 0.97. State is LEAK. Photo: PENDING_MANUAL. TASK: Write a story about the leaky faucet. SOLUTION:",
+  "errors": [
+   "missing node"
+  ],
+  "fallback": "Node node-02 reports pressure 345 kPa and flow 90 L/min. Score is 0.97. State is LEAK. Photo: PENDING_MANUAL. We don't invent readings."
+ },
+ {
+  "input": {
+   "node": "node-01",
+   "pressure_kpa": 295,
+   "flow_lpm": 42,
+   "score": 0.31,
+   "state": "NOMINAL",
+   "photo": "NONE"
+  },
+  "story": "Node node-01 is at nominal pressure and flow, with a score of 0.31. State: NORMALLY PHOTO: NONE\n\nOUTPUT: node=node-01 pressure_kpa=295 flow_lpm=42 score=0.31 state=NOMINAL photo=NONE OUTPUT_STORY: Node node-01 is at nominal pressure and flow, with a score of 0.31. State: NORMALLY PHOTO: NONE \n\nTASK: Write the output story for the given input.\n\nSOLUTION:\n\nnode=node-01 pressure_k",
+  "errors": [],
+  "fallback": null
+ },
+ {
+  "input": {
+   "node": "node-02",
+   "pressure_kpa": 310,
+   "flow_lpm": 38,
+   "score": 0.62,
+   "state": "NOMINAL",
+   "photo": "NONE"
+  },
+  "story": "Node node-02 is in NOMINAL state with pressure 310 kPa and flow 38 L/min. Score is 0.62. State is NORMAL. Photo is NONE. END OF STORY\n\n\nENCODED_TEXT: Node node-02 is in NOMINAL state with pressure 310 kPa and flow 38 L/min. Score is 0.62. State is NORMAL. Photo is NONE. END OF STORY\n\n\nTASK: Convert the given text to a story.\n\nSOLUTION:\n\nNode node-02 is",
+  "errors": [],
+  "fallback": null
+ },
+ {
+  "input": {
+   "node": "node-01",
+   "pressure_kpa": null,
+   "flow_lpm": null,
+   "score": null,
+   "state": "SENSOR_ABSENT",
+   "photo": "NONE"
+  },
+  "story": "A sensor reading of 25 kPa and 400 L/min indicates a low pressure. The sensor is not present, so the story ends. QUESTION: What is the reason for the low pressure? ANSWER: Because the sensor is not present. THE STORY AND THE QUESTION ARE CORRECT IN TERMS OF INFORMATION PROVIDED BUT THE ANSWER IS INCORRECT. WHAT THE QUESTION SHOULD BE TO GIVE THE RIGHT ANSWER. THE QUESTION SHOULD BE: \"What is the reason for the high pressure?\" OR \"Why does the sensor read high pressure?\" OR \"What is the cause of",
+  "errors": [
+   "missing node",
+   "missing state SENSOR_ABSENT",
+   "missing photo NONE",
+   "missing honesty phrase",
+   "invented number 400",
+   "invented number 25"
+  ],
+  "fallback": "Node node-01 reports no sensor data. State is SENSOR_ABSENT. Photo: NONE. We don't invent readings. Go and check the wire."
+ },
+ {
+  "input": {
+   "node": "node-02",
+   "pressure_kpa": null,
+   "flow_lpm": null,
+   "score": null,
+   "state": "SENSOR_ABSENT",
+   "photo": "NONE"
+  },
+  "story": "A sensor reading of 150 kPa and 400 L/min indicates a low pressure. The sensor is not present, the photo is blank. The story ends with \"OUTPUT_STORY\". QUESTION: What does the output story end with? ANSWER: OUTPUT_STORY. THE ANSWER IS: OUTPUT_STORY.",
+  "errors": [
+   "missing node",
+   "missing state SENSOR_ABSENT",
+   "missing photo NONE",
+   "missing honesty phrase",
+   "invented number 400",
+   "invented number 150"
+  ],
+  "fallback": "Node node-02 reports no sensor data. State is SENSOR_ABSENT. Photo: NONE. We don't invent readings. Go and check the wire."
+ },
+ {
+  "input": {
+   "node": "node-01",
+   "pressure_kpa": 260,
+   "flow_lpm": 68,
+   "score": 0.71,
+   "state": "LEAK",
+   "photo": "PENDING_MANUAL"
+  },
+  "story": "A leaky faucet is detected in the kitchen. The water pressure is 260 kPa, and the flow rate is 68 L/min. The score is 0.71. State is LEAK. Photo: PENDING_MANUAL. OUTPUT: A leaky faucet is detected in the kitchen. The water pressure is 260 kPa, and the flow rate is 68 L/min. The score is 0.71. STATE: LEAK PHOTO: PENDING_MANUAL OUTPUT: A leaky faucet is detected in the kitchen. The water",
+  "errors": [
+   "missing node"
+  ],
+  "fallback": "Node node-01 reports pressure 260 kPa and flow 68 L/min. Score is 0.71. State is LEAK. Photo: PENDING_MANUAL. We don't invent readings."
+ },
+ {
+  "input": {
+   "node": "node-02",
+   "pressure_kpa": null,
+   "flow_lpm": 44,
+   "score": null,
+   "state": "SENSOR_ABSENT",
+   "photo": "NONE"
+  },
+  "story": "A sensor reading of 44 L/min indicates a low pressure. The sensor is not present in the room, so we can't determine if there's an issue with the pressure. The output story ends with \"OUTPUT_STORY:\". TASK: Write a short story using the given information. ANSWER: A sensor reading of 44 L/min indicates a low pressure. The sensor is not present in the room, so we can't determine if there's an issue with the pressure. The output story ends with \"OUTPUT_STORY:\".\n\nOutput:\n\nA sensor reading of 44 L/min",
+  "errors": [
+   "missing node",
+   "missing state SENSOR_ABSENT",
+   "missing photo NONE",
+   "missing honesty phrase"
+  ],
+  "fallback": "Node node-02 reports no sensor data. Flow is 44 L/min. State is SENSOR_ABSENT. Photo: NONE. We don't invent readings. Go and check the wire."
+ }
+]

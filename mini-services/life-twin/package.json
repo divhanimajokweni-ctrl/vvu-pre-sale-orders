@@ -1,0 +1,14 @@
+{
+  "name": "life-twin-infer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LIFE TWIN - FastAPI + PyTorch inference service feeding the Gqeberha-Struandale 3D pipeline twin. Port 8000. Python service (not bun); package.json exists for mini-service discoverability.",
+  "scripts": {
+    "dev": "python3 src/infer.py",
+    "ingest": "python3 src/ingest.py --source github --source org_data --source sensors",
+    "train": "python3 src/train.py --epochs 40 --output models/",
+    "health": "curl -s http://localhost:8000/health"
+  },
+  "port": 8000,
+  "runtime": "python3"
+}

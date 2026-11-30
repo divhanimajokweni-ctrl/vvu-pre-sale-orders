@@ -2,9 +2,6 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   reactStrictMode: false,
   // Allow the cloud-sandbox preview iframe host (preview-chat-*.space-z.ai)
   // to load /_next/* dev resources. Without this, Next.js 16 dev server

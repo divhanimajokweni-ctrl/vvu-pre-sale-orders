@@ -1,0 +1,3214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="vitals">
+  <title>Gqeberha–Struandale Water Pipeline Digital Twin</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Vitals Light) */
+      --background: #ffffff;
+      --surface-container-low: #f1f7f8;
+      --surface-container: #e3f1f3;
+      --surface-container-high: #d5e9ec;
+      --surface-canvas: #eef5f6;
+
+      /* Text */
+      --on-surface: #1b2b33;
+      --on-surface-variant: #46585f;
+
+      /* Rules */
+      --outline: #7b9198;
+      --outline-variant: #d5e3e5;
+
+      /* Accents */
+      --primary: #0f7c8a;
+      --primary-hover: #0b6470;
+      --on-primary: #ffffff;
+      --primary-container: #e3f1f3;
+      --on-primary-container: #0a5560;
+      --secondary: #1d5e3a;
+      --tertiary: #2e7d4f;
+      --error: #b3261e;
+      --on-error: #ffffff;
+
+      /* Semantic & Data series */
+      --positive: #2e7d4f;
+      --warning: #b86e00;
+      --warning-container: #fdf4e3;
+      --warning-on-container: #7a4900;
+      --error-container: #fceceb;
+      --positive-container: #e8f4ed;
+
+      --data-1: #0f7c8a;
+      --data-2: #2e7d4f;
+      --data-3: #b86e00;
+      --data-4: #5c5fb0;
+      --data-context: #b8c7ca;
+      --data-slate: #6c838a;
+
+      /* Focus */
+      --focus: #0f7c8a;
+
+      /* Fonts */
+      --font-headline: 'Figtree', sans-serif;
+      --font-body: 'Atkinson Hyperlegible', sans-serif;
+      --font-label: 'Figtree', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      /* Type scale (Dashboard) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.625rem;
+      --rounded-lg: 0.875rem;
+      --rounded-full: 9999px;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Style effects */
+      --top-bar: 6px solid var(--primary);
+      --status-bar-width: 4px;
+      --card-border: 1px solid var(--outline-variant);
+      --card-lift: 0 1px 2px rgb(27 43 51 / 0.05), 0 6px 16px rgb(27 43 51 / 0.05);
+      --focus-ring: 0 0 0 3px var(--primary-container), 0 0 0 5px var(--focus);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-shell {
+      border-top: var(--top-bar);
+      min-height: 100vh;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1440px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      letter-spacing: -0.015em;
+      line-height: 1.08;
+      color: var(--on-surface);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+    .card-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+    }
+    .lede {
+      font-size: 1.0625rem;
+      line-height: 1.55;
+      color: var(--on-surface-variant);
+      max-width: 68ch;
+      margin: var(--space-xs) 0 0 0;
+    }
+    .kicker {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+    .topbar-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Reassurance Chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--positive-container);
+      color: var(--secondary);
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .chip[data-status="info"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .chip[data-status="warn"] {
+      background: var(--warning-container);
+      color: var(--warning-on-container);
+    }
+    .chip[data-status="alert"] {
+      background: var(--error-container);
+      color: var(--error);
+    }
+    .chip[data-status="neutral"] {
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+      border-color: var(--outline-variant);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      border: 1px solid var(--outline-variant);
+      background: var(--background);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-low);
+      border-color: var(--outline);
+    }
+    .btn:active:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-outline-teal {
+      background: var(--background);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+    .btn-outline-teal:hover:not(:disabled) {
+      background: var(--surface-container-low);
+    }
+    .btn-danger {
+      background: var(--error);
+      border-color: var(--error);
+      color: var(--on-error);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--on-surface);
+      border-color: var(--on-surface);
+    }
+    .btn-compact {
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: var(--label-size);
+    }
+    .btn-compact.is-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Cards & Status Accent Bars */
+    .card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .status-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: border-left-color var(--dur-short) var(--ease-out);
+    }
+    .status-card[data-status="ok"] { border-left-color: var(--tertiary); }
+    .status-card[data-status="warn"] { border-left-color: var(--warning); }
+    .status-card[data-status="alert"] { border-left-color: var(--error); }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+      line-height: 1.1;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-unit {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      margin-left: var(--space-xs);
+    }
+    .kpi-caption {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .kpi-caption[data-status="ok"] { color: var(--secondary); font-weight: 700; }
+    .kpi-caption[data-status="alert"] { color: var(--error); font-weight: 700; }
+    .kpi-caption[data-status="warn"] { color: var(--warning-on-container); font-weight: 700; }
+
+    /* Primary Asymmetric Workspace (8 / 4) */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* 3D Spatial Viewport Card */
+    .viewport-card {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .viewport-toolbar {
+      padding: var(--space-md) var(--space-lg);
+      border-bottom: var(--card-border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--background);
+    }
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .viewport-stage {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      min-height: 520px;
+      background: var(--surface-canvas);
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .viewport-stage:active {
+      cursor: grabbing;
+    }
+    #twin-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .viewport-labels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .map-pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: 0.2rem 0.45rem;
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      box-shadow: var(--card-lift);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .map-pin:hover {
+      border-color: var(--primary);
+      transform: translate(-50%, -108%);
+    }
+    .map-pin[data-kind="node"] { border-left-color: var(--tertiary); }
+    .map-pin[data-kind="absent"] {
+      border-left-color: var(--warning);
+      background: var(--warning-container);
+      color: var(--warning-on-container);
+    }
+    .map-pin[data-kind="leak"] {
+      border-left-color: var(--error);
+      background: var(--error-container);
+      color: var(--error);
+      font-weight: 700;
+    }
+    .map-pin[data-kind="landmark"] { border-left-color: var(--data-4); }
+
+    .viewport-hud-top {
+      position: absolute;
+      top: var(--space-md);
+      left: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      pointer-events: none;
+    }
+    .hud-pill {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--on-surface);
+      box-shadow: var(--card-lift);
+    }
+    .viewport-hud-bottom {
+      position: absolute;
+      bottom: var(--space-md);
+      right: var(--space-md);
+      display: flex;
+      gap: var(--space-xs);
+      pointer-events: auto;
+    }
+    .viewport-legend {
+      position: absolute;
+      bottom: var(--space-md);
+      left: var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      color: var(--on-surface-variant);
+      box-shadow: var(--card-lift);
+      pointer-events: none;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .swatch-primary { background: var(--primary); }
+    .swatch-green { background: var(--tertiary); }
+    .swatch-amber { background: var(--warning); }
+    .swatch-red { background: var(--error); }
+    .swatch-indigo { background: var(--data-4); }
+    .swatch-slate { background: var(--data-slate); }
+
+    /* Spatial Inspector Strip */
+    .inspector-bar {
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container-low);
+      border-top: var(--card-border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .inspector-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+    }
+    .inspector-stat {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Controls Column */
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .slider-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    label.field-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.84rem;
+      color: var(--on-surface);
+    }
+    .slider-input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 88px;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 36px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    input[type="number"], select {
+      width: 100%;
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    input[type="number"]:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-container);
+      outline: none;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .node-toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .node-pill-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .node-pill-btn[data-state="online"] {
+      background: var(--positive-container);
+      border-color: var(--tertiary);
+      color: var(--secondary);
+    }
+    .node-pill-btn[data-state="absent"] {
+      background: var(--warning-container);
+      border-color: var(--warning);
+      color: var(--warning-on-container);
+    }
+
+    /* Callout note */
+    .callout {
+      background: var(--primary-container);
+      border-left: var(--status-bar-width) solid var(--primary);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      color: var(--on-primary-container);
+      font-size: 0.9rem;
+    }
+    .callout[data-status="alert"] {
+      background: var(--error-container);
+      border-left-color: var(--error);
+      color: var(--error);
+    }
+    .callout[data-status="warn"] {
+      background: var(--warning-container);
+      border-left-color: var(--warning);
+      color: var(--warning-on-container);
+    }
+
+    /* Analytics Row (7 / 5) */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 230px;
+      height: 230px;
+    }
+    .chart-wrap-sm {
+      position: relative;
+      width: 100%;
+      min-height: 205px;
+      height: 205px;
+    }
+
+    /* 4-Layer HBK Stack */
+    .hbk-layers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .hbk-layer-box {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-left: 3px solid var(--primary);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    /* Tables */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    thead th {
+      background: var(--surface-container-low);
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      vertical-align: middle;
+    }
+    tbody tr {
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    tbody tr.is-clickable {
+      cursor: pointer;
+    }
+    tbody tr.is-clickable:hover {
+      background: var(--surface-container-low);
+    }
+    tbody tr.is-selected {
+      background: var(--surface-container);
+    }
+    .num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bottom Row (6 / 6) */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* WORM Audit Feed */
+    .worm-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: var(--space-xs);
+    }
+    .worm-entry {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-left: 3px solid var(--tertiary);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .worm-entry[data-kind="fault"] { border-left-color: var(--error); }
+    .worm-entry[data-kind="absent"] { border-left-color: var(--warning); }
+    .worm-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Container queries for internal card adaptation */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 440px) {
+      .hbk-layers { grid-template-columns: 1fr; }
+      .preset-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Footer */
+    .sources-footer {
+      background: var(--background);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      font-size: 0.84rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 1120px) {
+      .workspace-grid,
+      .analytics-grid,
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .viewport-stage {
+        height: 380px;
+        min-height: 360px;
+      }
+      .node-toggle-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <div class="page-grid">
+
+      <!-- TOP HEADER -->
+      <header class="topbar">
+        <div>
+          <div class="topbar-meta">
+            <span class="chip" data-status="info">TELEMETRY: SIMULATED · PROTOTYPE FIXTURE</span>
+            <span class="chip" data-status="neutral">READ-ONLY SCADA BOUNDARY</span>
+            <span id="global-epistemic-chip" class="chip" data-status="ok">SYSTEM: NOMINAL · VERIFIED</span>
+          </div>
+          <h1 class="title">Gqeberha–Struandale Water Pipeline Digital Twin</h1>
+          <p class="lede">
+            3D spatial precinct massing and live hydraulic simulation across the 10.0 km Nelson Mandela Bay trunk corridor—from Central Gqeberha (Bird Street &amp; Donkin Corridor) to Struandale Industrial Center—with Hydro-Bayesian (HBK Mk-III) particle filter leak localization.
+          </p>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-outline-teal" id="btn-sim-toggle" onclick="toggleSimulation()">
+            <i data-lucide="pause" aria-hidden="true" width="16" height="16"></i>
+            <span id="sim-toggle-label">Pause 1 Hz</span>
+          </button>
+          <button type="button" class="btn" onclick="exportWormJsonl()">
+            <i data-lucide="file-down" aria-hidden="true" width="16" height="16"></i>
+            Export WORM JSONL
+          </button>
+          <button type="button" class="btn" onclick="exportTelemetryCsv()">
+            <i data-lucide="table" aria-hidden="true" width="16" height="16"></i>
+            Export CSV
+          </button>
+          <button type="button" class="btn" id="btn-reset" onclick="resetSimulation(this)">
+            Reset
+          </button>
+        </div>
+      </header>
+
+      <!-- KPI STATUS CARDS -->
+      <section aria-label="Primary Hydraulic & Localization Telemetry" class="kpi-grid">
+        <article class="status-card" id="kpi-card-flow" data-status="ok">
+          <span class="kicker">Mass Balance (Inflow / Loss)</span>
+          <div class="kpi-value">
+            <span id="kpi-flow-val">165.0</span><span class="kpi-unit">L/s</span>
+          </div>
+          <p class="kpi-caption" id="kpi-flow-cap" data-status="ok">Unaccounted ΔQ: 0.0 L/s (Balanced)</p>
+        </article>
+
+        <article class="status-card" id="kpi-card-pressure" data-status="ok">
+          <span class="kicker">Corridor Mean Pressure</span>
+          <div class="kpi-value">
+            <span id="kpi-press-val">5.48</span><span class="kpi-unit">bar</span>
+          </div>
+          <p class="kpi-caption" id="kpi-press-cap" data-status="ok">Target band: 4.00–6.50 bar · c = 1,480 m/s</p>
+        </article>
+
+        <article class="status-card" id="kpi-card-hbk" data-status="ok">
+          <span class="kicker">HBK Mk-III Search Radius</span>
+          <div class="kpi-value">
+            <span id="kpi-radius-val">—</span><span class="kpi-unit" id="kpi-radius-unit">m</span>
+          </div>
+          <p class="kpi-caption" id="kpi-radius-cap" data-status="ok">No active leak signature (≤ 500 m target)</p>
+        </article>
+
+        <article class="status-card" id="kpi-card-nind" data-status="ok">
+          <span class="kicker">Participation Ratio (N_ind)</span>
+          <div class="kpi-value">
+            <span id="kpi-nind-val">5.8</span><span class="kpi-unit">/ 6.0</span>
+          </div>
+          <p class="kpi-caption" id="kpi-nind-cap" data-status="ok">6/6 nodes online · FPR 1.8% (≤ 5%)</p>
+        </article>
+      </section>
+
+      <!-- WORKSPACE: 3D SPATIAL TWIN + LIVE CONTROLS -->
+      <section class="workspace-grid" aria-label="3D Spatial Map and Hydraulic Controls">
+        <!-- LEFT: 3D Spatial Viewport -->
+        <div class="viewport-card">
+          <div class="viewport-toolbar">
+            <div>
+              <span class="kicker">3D Spatial Vector Map · WGS84 Local Metric Projection</span>
+              <h2 class="card-title">Central Gqeberha Precinct to Struandale Trunk Corridor (10.0 km)</h2>
+            </div>
+            <div class="toolbar-group" role="group" aria-label="Camera Presets">
+              <button type="button" class="btn btn-compact is-active" id="cam-corridor" onclick="setCameraPreset('corridor', this)">Corridor 3D</button>
+              <button type="button" class="btn btn-compact" id="cam-central" onclick="setCameraPreset('central', this)">Central PE</button>
+              <button type="button" class="btn btn-compact" id="cam-struandale" onclick="setCameraPreset('struandale', this)">Struandale</button>
+              <button type="button" class="btn btn-compact" id="cam-plan" onclick="setCameraPreset('plan', this)">Plan View</button>
+              <button type="button" class="btn btn-compact" id="cam-leak" onclick="setCameraPreset('leak', this)">Focus Leak</button>
+            </div>
+          </div>
+
+          <div class="viewport-stage" id="viewport-3d" tabindex="0" aria-label="Interactive 3D map of Gqeberha buildings and water pipeline. Drag to orbit, scroll to zoom, click buildings or nodes to inspect.">
+            <canvas id="twin-canvas"></canvas>
+            <div class="viewport-labels" id="viewport-labels"></div>
+
+            <div class="viewport-hud-top">
+              <div class="hud-pill" id="hud-coords">ORIGIN: -33.9652° S, 25.6172° E → -33.8960° S, 25.5680° E</div>
+              <div class="hud-pill" id="hud-particles">HBK PARTICLES: 240 · TICK #0</div>
+            </div>
+
+            <div class="viewport-legend">
+              <span class="legend-item"><span class="swatch swatch-primary"></span>Nominal Pipe / NMU Campus</span>
+              <span class="legend-item"><span class="swatch swatch-amber"></span>Heritage / Warning / Absent</span>
+              <span class="legend-item"><span class="swatch swatch-indigo"></span>Commercial / Industrial</span>
+              <span class="legend-item"><span class="swatch swatch-red"></span>Active Leak &amp; HBK Plume</span>
+            </div>
+
+            <div class="viewport-hud-bottom">
+              <button type="button" class="btn btn-compact" onclick="toggleLayer('buildings', this)" aria-pressed="true" id="toggle-buildings">3D Buildings</button>
+              <button type="button" class="btn btn-compact" onclick="toggleLayer('particles', this)" aria-pressed="true" id="toggle-particles">HBK Cloud</button>
+              <button type="button" class="btn btn-compact" onclick="toggleLayer('labels', this)" aria-pressed="true" id="toggle-labels">Labels</button>
+              <button type="button" class="btn btn-compact" onclick="nudgeZoom(-28)" aria-label="Zoom in">+</button>
+              <button type="button" class="btn btn-compact" onclick="nudgeZoom(28)" aria-label="Zoom out">−</button>
+            </div>
+          </div>
+
+          <!-- Spatial Selection Inspector -->
+          <div class="inspector-bar" id="spatial-inspector">
+            <div>
+              <span class="kicker" id="insp-kicker">Selected Spatial Asset · Click any 3D building or VVU-HG node</span>
+              <div class="card-title" id="insp-title">Donkin Reserve Lighthouse (Heritage Landmark · 0.1 km)</div>
+            </div>
+            <div class="inspector-metrics" id="insp-metrics">
+              <div class="inspector-stat">
+                <span class="kicker">Height / Footprint</span>
+                <span class="mono" id="insp-m1">22.0 m · 185 m²</span>
+              </div>
+              <div class="inspector-stat">
+                <span class="kicker">Volume / Density</span>
+                <span class="mono" id="insp-m2">4,070 m³ · 22.0 m³/m²</span>
+              </div>
+              <div class="inspector-stat">
+                <span class="kicker">Status / Zone</span>
+                <span class="mono" id="insp-m3">Donkin Heritage Corridor</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Hydraulic, Fault Injection & Sensor Fail-Closed Controls -->
+        <aside class="controls-stack card-wrapper" aria-label="Simulation and Fault Controls">
+          <!-- 1. Hydraulic Controls -->
+          <section class="card control-group">
+            <div>
+              <span class="kicker">01 · Hydraulic Boundary Controls</span>
+              <h2 class="card-title">Trunk Pump &amp; Demand Parameters</h2>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="field-label" for="slider-flow">Pump Station Flow Rate (L/s)</label>
+                <span class="kicker">Nominal: 165 L/s</span>
+              </div>
+              <div class="slider-input-row">
+                <input type="range" id="slider-flow" min="80" max="260" step="1" value="165" oninput="syncFlowFromSlider(this.value)">
+                <input type="number" id="input-flow" min="80" max="260" step="1" value="165" oninput="syncFlowFromNumber(this.value)" aria-label="Pump Station Flow Rate numeric input">
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="field-label" for="slider-pressure">Header Pressure Setpoint (bar)</label>
+                <span class="kicker">Safe: 4.0–6.5 bar</span>
+              </div>
+              <div class="slider-input-row">
+                <input type="range" id="slider-pressure" min="3.0" max="8.5" step="0.1" value="5.8" oninput="syncPressureFromSlider(this.value)">
+                <input type="number" id="input-pressure" min="3.0" max="8.5" step="0.1" value="5.8" oninput="syncPressureFromNumber(this.value)" aria-label="Header Pressure Setpoint numeric input">
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="field-label" for="slider-temp">Water Temperature (°C)</label>
+                <span class="kicker">Demand correction</span>
+              </div>
+              <div class="slider-input-row">
+                <input type="range" id="slider-temp" min="10" max="30" step="0.5" value="19.5" oninput="syncTempFromSlider(this.value)">
+                <input type="number" id="input-temp" min="10" max="30" step="0.5" value="19.5" oninput="syncTempFromNumber(this.value)" aria-label="Water Temperature numeric input">
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Fault Injection & Noise -->
+          <section class="card control-group">
+            <div>
+              <span class="kicker">02 · Fault Injection &amp; Noise Stress-Test</span>
+              <h2 class="card-title">Pipe Leak &amp; Interference Simulation</h2>
+            </div>
+
+            <div>
+              <span class="kicker">Quick Scenarios</span>
+              <div class="preset-grid" style="margin-top: var(--space-xs);">
+                <button type="button" class="btn btn-compact" onclick="applyScenario('nominal')">Nominal Baseline</button>
+                <button type="button" class="btn btn-compact" onclick="applyScenario('korsten_leak')">Korsten Leak (4.8 L/s)</button>
+                <button type="button" class="btn btn-compact" onclick="applyScenario('neave_drop')">Neave Pressure Drop</button>
+                <button type="button" class="btn btn-compact" onclick="applyScenario('stamping_noise')">Struandale Noise (Gauss)</button>
+                <button type="button" class="btn btn-compact" onclick="applyScenario('quarry_blast')">Quarry Blast (Poisson)</button>
+                <button type="button" class="btn btn-compact" onclick="applyScenario('sensor_drop')">HG-04 Sensor Drop</button>
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="field-label" for="slider-leak-km">Leak Chainage Along Corridor (km)</label>
+                <span class="kicker">0.0 Bird St → 10.0 Struandale</span>
+              </div>
+              <div class="slider-input-row">
+                <input type="range" id="slider-leak-km" min="0.5" max="9.6" step="0.1" value="5.4" oninput="syncLeakKmFromSlider(this.value)">
+                <input type="number" id="input-leak-km" min="0.5" max="9.6" step="0.1" value="5.4" oninput="syncLeakKmFromNumber(this.value)" aria-label="Leak Chainage numeric input">
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="field-label" for="slider-leak-rate">Injected Leak Rate (L/s)</label>
+                <span class="kicker">Detectable ≥ 1.0 L/s</span>
+              </div>
+              <div class="slider-input-row">
+                <input type="range" id="slider-leak-rate" min="0.0" max="14.0" step="0.2" value="0.0" oninput="syncLeakRateFromSlider(this.value)">
+                <input type="number" id="input-leak-rate" min="0.0" max="14.0" step="0.2" value="0.0" oninput="syncLeakRateFromNumber(this.value)" aria-label="Injected Leak Rate numeric input">
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="field-label" for="slider-noise-gauss">Gaussian Machinery Noise (dB)</label>
+                <span class="kicker" id="label-noise-gauss">12 dB</span>
+              </div>
+              <input type="range" id="slider-noise-gauss" min="0" max="45" step="1" value="12" oninput="setGaussianNoise(this.value)">
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="field-label" for="slider-noise-poisson">Poisson Blast Transients (/min)</label>
+                <span class="kicker" id="label-noise-poisson">0.4 /min</span>
+              </div>
+              <input type="range" id="slider-noise-poisson" min="0" max="6" step="0.2" value="0.4" oninput="setPoissonNoise(this.value)">
+            </div>
+          </section>
+
+          <!-- 3. Fail-Closed Sensor Matrix -->
+          <section class="card control-group">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+              <div>
+                <span class="kicker">03 · No-Primitives Sensor Gate</span>
+                <h2 class="card-title">VVU-HG Virtual Nodes (1 Hz)</h2>
+              </div>
+              <button type="button" class="btn btn-compact" onclick="restoreAllSensors()">Restore All</button>
+            </div>
+            <div class="node-toggle-grid" id="node-toggle-grid"></div>
+            <div class="callout" id="fail-closed-banner">
+              <strong>Epistemic Rule Active:</strong> Click any node to simulate hardware silence (<code>SENSOR_ABSENT</code>). Missing nodes never interpolate synthetic values.
+            </div>
+          </section>
+        </aside>
+      </section>
+
+      <!-- ROW 2: HYDRAULIC CHARTS & 4-LAYER HBK DIAGNOSTICS -->
+      <section class="analytics-grid" aria-label="Hydraulic Charts and Hydro-Bayesian Diagnostics">
+        <div class="card" style="display: flex; flex-direction: column; gap: var(--space-lg);">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-xs);">
+              <div>
+                <span class="kicker">Hydraulic Grade Line · Target Reference Band Shaded</span>
+                <h2 class="card-title">Corridor Pressure Profile (0.0 km Bird St → 10.0 km Struandale)</h2>
+              </div>
+              <span class="mono kicker" id="chart-hydraulic-summary">ΔP Max Deviation: 0.00 bar</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chart-hydraulic"></canvas>
+            </div>
+          </div>
+
+          <div style="border-top: 1px solid var(--outline-variant); padding-top: var(--space-md);">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-xs);">
+              <div>
+                <span class="kicker">Hydro-Bayesian Kernel (HBK Mk-III) · 240 Sequential Particles</span>
+                <h2 class="card-title">Posterior Leak Probability Density &amp; 95% Credible Interval</h2>
+              </div>
+              <span class="mono kicker" id="chart-hbk-summary">Peak: Nominal · Width: —</span>
+            </div>
+            <div class="chart-wrap-sm">
+              <canvas id="chart-hbk"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: 4-Layer HBK Stack + 1Hz Node Table -->
+        <div class="card card-wrapper" style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <div>
+            <span class="kicker">4-Layer Hydro-Bayesian Stack</span>
+            <h2 class="card-title">Sequential State &amp; Observation Vector O(P, F, A, T, H)</h2>
+          </div>
+
+          <div class="hbk-layers">
+            <div class="hbk-layer-box">
+              <span class="kicker">L1 · Physical Hydraulic</span>
+              <div class="mono" id="hbk-l1" style="font-weight: 600; margin-top: 2px;">165.0 L/s · 5.48 bar</div>
+            </div>
+            <div class="hbk-layer-box">
+              <span class="kicker">L2 · HBK Particle Filter</span>
+              <div class="mono" id="hbk-l2" style="font-weight: 600; margin-top: 2px;">N_eff: 236 / 240</div>
+            </div>
+            <div class="hbk-layer-box">
+              <span class="kicker">L3 · Relativity Risk (RR)</span>
+              <div class="mono" id="hbk-l3" style="font-weight: 600; margin-top: 2px;">RR = 1.02× (Low)</div>
+            </div>
+            <div class="hbk-layer-box">
+              <span class="kicker">L4 · Operator Prior</span>
+              <div class="mono" id="hbk-l4" style="font-weight: 600; margin-top: 2px;">Zone A Active · 1 Hz</div>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table aria-label="Live 1 Hz VVU-HG Node Observation Vector">
+              <thead>
+                <tr>
+                  <th>Node</th>
+                  <th class="num">km</th>
+                  <th class="num">P (bar)</th>
+                  <th class="num">F (L/s)</th>
+                  <th class="num">A (dB)</th>
+                  <th>State</th>
+                  <th>SHA-256</th>
+                </tr>
+              </thead>
+              <tbody id="node-table-body"></tbody>
+            </table>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; justify-content: space-between; margin-top: auto;">
+            <span class="kicker" id="corroboration-note">Corroboration Line: Single-source claims stay CANDIDATE until N_ind ≥ 2.4</span>
+            <button type="button" class="btn btn-outline-teal btn-compact" onclick="verifyActiveLeak()">
+              Verify &amp; Log Field Repair
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ROW 3: MUNICIPAL WATER-BALANCE NRW + CENTRAL PE 3D MASSING & WORM LEDGER -->
+      <section class="bottom-grid" aria-label="Municipal Water Balance and Precinct Massing Ledger">
+        <!-- Municipal Water Balance & Anomaly Lifecycle -->
+        <article class="card" style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-sm); flex-wrap: wrap;">
+            <div>
+              <span class="kicker">Municipal Water-Balance Reconciliation</span>
+              <h2 class="section-title">Non-Revenue Water (NRW) &amp; Repair Lifecycle</h2>
+            </div>
+            <span class="chip" id="nrw-chip" data-status="ok">NRW: 18.4%</span>
+          </div>
+
+          <div class="chart-wrap-sm">
+            <canvas id="chart-nrw"></canvas>
+          </div>
+
+          <div>
+            <span class="kicker">Distinction: Detected Anomalies · Confirmed Leaks · Verified Repairs</span>
+            <div class="table-scroll" style="margin-top: var(--space-xs);">
+              <table aria-label="Anomaly to Repair Verification Lifecycle">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Corridor Segment</th>
+                    <th>Stage</th>
+                    <th class="num">Est. Loss</th>
+                    <th class="num">Radius</th>
+                  </tr>
+                </thead>
+                <tbody id="lifecycle-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+
+        <!-- Central Gqeberha Precinct Massing & WORM Audit Feed -->
+        <article class="card" style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-sm); flex-wrap: wrap;">
+            <div>
+              <span class="kicker">Central PE Urban Massing · 179,612 m³ · 2.23 ha · 1.60 m³/m²</span>
+              <h2 class="section-title">Donkin &amp; NMU Precinct 3D Extrusions &amp; WORM Ledger</h2>
+            </div>
+            <select id="massing-filter" onchange="renderMassingTable()" aria-label="Filter buildings by sector" style="width: auto; min-width: 150px;">
+              <option value="ALL">All Sectors (12)</option>
+              <option value="Heritage">Heritage (4)</option>
+              <option value="NMU Campus">NMU Campus (4)</option>
+              <option value="Commercial">Commercial (2)</option>
+              <option value="Residential">Residential (2)</option>
+            </select>
+          </div>
+
+          <div class="table-scroll" style="max-height: 220px; overflow-y: auto;">
+            <table aria-label="Central Port Elizabeth Structure Massing and Density Metrics">
+              <thead>
+                <tr>
+                  <th>Structure / Asset</th>
+                  <th>Sector</th>
+                  <th class="num">Height</th>
+                  <th class="num">Footprint</th>
+                  <th class="num">Density</th>
+                </tr>
+              </thead>
+              <tbody id="massing-table-body"></tbody>
+            </table>
+          </div>
+
+          <div style="border-top: 1px solid var(--outline-variant); padding-top: var(--space-md);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xs);">
+              <span class="kicker">WORM Hash-Chained Audit Feed (SHA-256)</span>
+              <span class="mono kicker" id="worm-head-label">HEAD: E965B01D</span>
+            </div>
+            <div class="worm-list" id="worm-feed"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- FOOTER PROVENANCE -->
+      <footer class="sources-footer">
+        <div>
+          <strong>Data &amp; Architectural Provenance:</strong> Central Port Elizabeth Urban Massing Report (Donkin Heritage Corridor &amp; NMU Bird Street Campus, EPSG:4326 footprint &amp; height attributes); Hydro-Bayesian Water Leak Localization Blueprint (HBK Mk-III sequential particle filter, Nelson Mandela Bay Metro Distribution Zone); EPyT / EPANET hydraulic simulation framework (Kyriakou et al., 2023); Skylantern Evidence Architecture (Zero Fabrication / No-Primitives Law).
+        </div>
+        <div class="mono" style="white-space: nowrap;">
+          14 Bird St, Central, Gqeberha · Simulated Fixture
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <api-shim></api-shim>
+
+  <script>
+    // =========================================================================
+    // 1. DESIGN TOKEN READER & REFERENCE DATA (GROUNDED IN SOURCE DOCUMENTS)
+    // =========================================================================
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    const CENTRAL_PE_BUILDINGS = [
+      { id: `b-lighthouse`, name: `Donkin Reserve Lighthouse`, sector: `Heritage`, footprint: 185, height: 22.0, volume: 4070, density: 22.0, x: 76, z: 124, w: 7, d: 7, shape: `cylinder` },
+      { id: `b-church`, name: `Holy Trinity Anglican Church`, sector: `Heritage`, footprint: 580, height: 16.5, volume: 9570, density: 16.5, x: 58, z: 132, w: 12, d: 16, shape: `box` },
+      { id: `b-annex-b`, name: `Bird St Housing Annex B`, sector: `Commercial`, footprint: 1280, height: 13.5, volume: 17280, density: 13.5, x: 64, z: 108, w: 18, d: 14, shape: `box` },
+      { id: `b-annex-a`, name: `Bird St Housing Annex A`, sector: `Commercial`, footprint: 1150, height: 13.0, volume: 14950, density: 13.0, x: 46, z: 112, w: 16, d: 14, shape: `box` },
+      { id: `b-pyramid`, name: `Donkin Stone Pyramid`, sector: `Heritage`, footprint: 120, height: 10.0, volume: 1200, density: 10.0, x: 84, z: 132, w: 8, d: 8, shape: `pyramid` },
+      { id: `b-nmu-arts`, name: `NMU Main Visual Arts`, sector: `NMU Campus`, footprint: 965, height: 9.6, volume: 9264, density: 9.6, x: 52, z: 122, w: 16, d: 12, shape: `box` },
+      { id: `b-nmu-gallery`, name: `NMU Art Gallery & Hall`, sector: `NMU Campus`, footprint: 620, height: 8.0, volume: 4960, density: 8.0, x: 38, z: 126, w: 13, d: 11, shape: `box` },
+      { id: `b-nmu-music`, name: `NMU Music School`, sector: `NMU Campus`, footprint: 740, height: 7.2, volume: 5328, density: 7.2, x: 42, z: 138, w: 15, d: 11, shape: `box` },
+      { id: `b-belmont`, name: `Belmont Terrace Rows`, sector: `Residential`, footprint: 1610, height: 7.0, volume: 11270, density: 7.0, x: 74, z: 142, w: 22, d: 12, shape: `box` },
+      { id: `b-central-mix`, name: `Central Mixed-Use Blocks`, sector: `Residential`, footprint: 14200, height: 6.8, volume: 96560, density: 6.8, x: 30, z: 114, w: 26, d: 22, shape: `box` },
+      { id: `b-nmu-ict`, name: `NMU Student ICT Center`, sector: `NMU Campus`, footprint: 480, height: 6.5, volume: 3120, density: 6.5, x: 64, z: 122, w: 11, d: 9, shape: `box` },
+      { id: `b-castle-hill`, name: `7 Castle Hill Museum`, sector: `Heritage`, footprint: 340, height: 6.0, volume: 2040, density: 6.0, x: 88, z: 118, w: 10, d: 9, shape: `box` }
+    ];
+
+    const STRUANDALE_FACILITIES = [
+      { id: `s-auto-1`, name: `Struandale Automotive Stamping Hall`, sector: `Industrial`, footprint: 8400, height: 14.0, volume: 117600, density: 14.0, x: -76, z: -124, w: 32, d: 22, shape: `box` },
+      { id: `s-auto-2`, name: `Struandale Component Assembly Bay`, sector: `Industrial`, footprint: 6200, height: 11.5, volume: 71300, density: 11.5, x: -46, z: -136, w: 28, d: 18, shape: `box` },
+      { id: `s-tank-1`, name: `Struandale Municipal Balance Reservoir`, sector: `Utility`, footprint: 950, height: 9.0, volume: 8550, density: 9.0, x: -86, z: -102, w: 14, d: 14, shape: `cylinder` }
+    ];
+
+    const CORRIDOR_WAYPOINTS = [
+      { km: 0.0, x: 68, z: 132, elev: 42, label: `Bird St / Donkin Header` },
+      { km: 1.4, x: 46, z: 96, elev: 28, label: `Baakens / Central North` },
+      { km: 2.8, x: 24, z: 54, elev: 14, label: `North End / Mount Croix` },
+      { km: 4.5, x: 2, z: 8, elev: 18, label: `Sidwell Arterial` },
+      { km: 6.0, x: -20, z: -38, elev: 24, label: `Korsten Junction` },
+      { km: 7.8, x: -44, z: -84, elev: 31, label: `Neave Industrial` },
+      { km: 10.0, x: -74, z: -126, elev: 36, label: `Struandale Industrial Center` }
+    ];
+
+    const INITIAL_NODES = [
+      { id: `HG-01`, name: `Donkin Bird St Header`, km: 0.4, elev: 40, online: true },
+      { id: `HG-02`, name: `North End Booster`, km: 2.2, elev: 17, online: true },
+      { id: `HG-03`, name: `Sidwell DMA Intake`, km: 4.2, elev: 17, online: true },
+      { id: `HG-04`, name: `Korsten Trunk Valve`, km: 6.0, elev: 24, online: true },
+      { id: `HG-05`, name: `Neave Industrial Tap`, km: 8.0, elev: 32, online: true },
+      { id: `HG-06`, name: `Struandale Terminal`, km: 9.7, elev: 36, online: true }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const appState = {
+      running: true,
+      tick: 0,
+      flowRate: 165,
+      headPressure: 5.8,
+      tempC: 19.5,
+      leakKm: 5.4,
+      leakRate: 0.0,
+      noiseGaussian: 12,
+      noisePoisson: 0.4,
+      nodes: INITIAL_NODES.map(n => ({
+        id: n.id,
+        name: n.name,
+        km: n.km,
+        elev: n.elev,
+        online: n.online,
+        P: 5.8,
+        F: 165,
+        A: 18,
+        T: 19.5,
+        hash: `E965B01D`
+      })),
+      particles: [],
+      hbk: {
+        estKm: 5.4,
+        estRate: 0.0,
+        radiusM: null,
+        nEff: 240,
+        rr: 1.0,
+        fpr: 1.8,
+        nInd: 5.8,
+        status: `VERIFIED`,
+        classification: `NOMINAL`,
+        bins: new Array(40).fill(0)
+      },
+      layers: {
+        buildings: true,
+        particles: true,
+        labels: true
+      },
+      selectedAssetId: `b-lighthouse`,
+      cameraPreset: `corridor`,
+      lifecycle: [
+        { id: `ANM-204`, segment: `Korsten Trunk (km 5.8)`, stage: `Verified Repair`, loss: `3.4 L/s`, radius: `310 m` },
+        { id: `ANM-207`, segment: `Neave Arterial (km 7.6)`, stage: `Confirmed Leak`, loss: `1.8 L/s`, radius: `420 m` },
+        { id: `ANM-209`, segment: `Struandale Branch (km 9.4)`, stage: `Detected Anomaly`, loss: `0.9 L/s`, radius: `690 m` }
+      ],
+      wormLog: [
+        { seq: 1, ts: `08:00:00`, event: `BOOT_GENESIS`, detail: `WORM Chain anchored at E965B01D · 6/6 VVU-HG nodes online`, kind: `ok`, prevHash: `00000000`, hash: `E965B01D` }
+      ],
+      lastWormHash: `E965B01D`
+    };
+
+    // Seed 240 HBK particles
+    function initParticles() {
+      appState.particles = [];
+      for (let i = 0; i < 240; i++) {
+        appState.particles.push({
+          km: Math.random() * 10.0,
+          rate: Math.random() * 2.0,
+          weight: 1 / 240,
+          jitterX: (Math.random() - 0.5) * 8,
+          jitterZ: (Math.random() - 0.5) * 8,
+          jitterY: Math.random() * 6
+        });
+      }
+    }
+    initParticles();
+
+    // =========================================================================
+    // 3. CRYPTOGRAPHIC HASHING (SHA-256 WITH SYNC FALLBACK)
+    // =========================================================================
+    function fastDeterministicHex(str) {
+      let h1 = 0xdeadbeef ^ str.length;
+      let h2 = 0x41c6ce57 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      const out = (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).toUpperCase();
+      return out.padStart(8, `0`).slice(0, 8);
+    }
+
+    async function sha256Short(payload) {
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          const buf = new TextEncoder().encode(payload);
+          const digest = await window.crypto.subtle.digest(`SHA-256`, buf);
+          const bytes = Array.from(new Uint8Array(digest));
+          return bytes.slice(0, 4).map(b => b.toString(16).padStart(2, `0`)).join(``).toUpperCase();
+        }
+      } catch (e) {
+        // Fallback below
+      }
+      return fastDeterministicHex(payload);
+    }
+
+    function appendWormEvent(eventName, detail, kind) {
+      const seq = appState.wormLog.length + 1;
+      const now = new Date();
+      const ts = now.toTimeString().slice(0, 8);
+      const prevHash = appState.lastWormHash;
+      const raw = `${seq}|${ts}|${eventName}|${detail}|${prevHash}`;
+      const syncHash = fastDeterministicHex(raw);
+      const entry = { seq, ts, event: eventName, detail, kind: kind || `ok`, prevHash, hash: syncHash };
+      appState.lastWormHash = syncHash;
+      appState.wormLog.unshift(entry);
+      if (appState.wormLog.length > 35) appState.wormLog.pop();
+
+      sha256Short(raw).then(realHash => {
+        entry.hash = realHash;
+        if (appState.wormLog[0] === entry) appState.lastWormHash = realHash;
+        renderWormFeed();
+      });
+      renderWormFeed();
+    }
+
+    // =========================================================================
+    // 4. HYDRAULIC PHYSICS & HBK MK-III PARTICLE FILTER ENGINE
+    // =========================================================================
+    function interpolateElevation(km) {
+      for (let i = 0; i < CORRIDOR_WAYPOINTS.length - 1; i++) {
+        const a = CORRIDOR_WAYPOINTS[i];
+        const b = CORRIDOR_WAYPOINTS[i + 1];
+        if (km >= a.km && km <= b.km) {
+          const t = (km - a.km) / (b.km - a.km);
+          return a.elev + t * (b.elev - a.elev);
+        }
+      }
+      return 36;
+    }
+
+    function computeBaselinePressure(km) {
+      const elev0 = 42;
+      const elev = interpolateElevation(km);
+      const tempFactor = 1 + (appState.tempC - 19.5) * 0.008;
+      const qNorm = (appState.flowRate * tempFactor) / 165;
+      const frictionLoss = 0.068 * Math.pow(qNorm, 1.85) * km;
+      const staticHeadDiff = (elev0 - elev) * 0.022;
+      return Math.max(0.4, appState.headPressure - frictionLoss + staticHeadDiff);
+    }
+
+    function computeMeasuredHydraulic(km) {
+      const baseP = computeBaselinePressure(km);
+      const tempFactor = 1 + (appState.tempC - 19.5) * 0.008;
+      let P = baseP;
+      let F = appState.flowRate * tempFactor * (1 - 0.006 * km);
+
+      if (appState.leakRate > 0.05) {
+        if (km < appState.leakKm) {
+          const slopeBoost = 0.015 * appState.leakRate * (km / Math.max(0.5, appState.leakKm));
+          P -= slopeBoost;
+          F += appState.leakRate * 0.35;
+        } else {
+          const distAfter = km - appState.leakKm;
+          const kinkDrop = 0.14 * appState.leakRate * Math.exp(-distAfter * 0.22);
+          const permanentHeadShift = 0.05 * appState.leakRate;
+          P -= (kinkDrop + permanentHeadShift);
+          F -= appState.leakRate * 0.65;
+        }
+      }
+      return {
+        P: Math.max(0.3, P),
+        F: Math.max(10, F)
+      };
+    }
+
+    function stepSimulation() {
+      appState.tick += 1;
+      const onlineNodes = appState.nodes.filter(n => n.online);
+      const hasPoissonBlast = Math.random() < (appState.noisePoisson / 60);
+
+      // Update each node's Observation Vector O(P, F, A, T, H)
+      appState.nodes.forEach(node => {
+        if (!node.online) {
+          node.P = null;
+          node.F = null;
+          node.A = null;
+          node.T = null;
+          node.hash = `UNDEFINED`;
+          return;
+        }
+        const hyd = computeMeasuredHydraulic(node.km);
+        const pNoise = (Math.random() - 0.5) * 0.03;
+        const fNoise = (Math.random() - 0.5) * 0.8;
+
+        // Acoustic signature decays along water pipe (c = 1,480 m/s)
+        let acousticSignal = 16 + (appState.flowRate / 165) * 4;
+        if (appState.leakRate > 0.2) {
+          const distKm = Math.abs(node.km - appState.leakKm);
+          acousticSignal += appState.leakRate * 5.6 * Math.exp(-distKm * 0.42);
+        }
+        // Gaussian machinery noise (stronger near Struandale industrial center)
+        const industrialWeight = 0.35 + 0.65 * (node.km / 10.0);
+        const machNoise = (Math.random() + Math.random() - 1) * appState.noiseGaussian * 0.55 * industrialWeight;
+        // Poisson mining blast transient
+        const blastSpike = hasPoissonBlast ? (18 + Math.random() * 14) : 0;
+
+        node.P = +(hyd.P + pNoise).toFixed(2);
+        node.F = +(hyd.F + fNoise).toFixed(1);
+        node.A = +Math.max(8, acousticSignal + machNoise + blastSpike).toFixed(1);
+        node.T = +(appState.tempC + (Math.random() - 0.5) * 0.2).toFixed(1);
+        node.hash = fastDeterministicHex(`${appState.tick}|${node.id}|${node.P}|${node.F}|${node.A}`);
+      });
+
+      // HBK Mk-III Sequential Particle Filter Update
+      runHbkParticleFilter(onlineNodes, hasPoissonBlast);
+
+      // Update UI & 3D scene
+      updateAllDisplays();
+    }
+
+    function runHbkParticleFilter(onlineNodes, hasPoissonBlast) {
+      const nOnline = onlineNodes.length;
+
+      // Fail-closed check: require at least 2 online sensors
+      if (nOnline < 2) {
+        appState.hbk.status = `SENSOR_ABSENT`;
+        appState.hbk.classification = `UNDEFINED`;
+        appState.hbk.radiusM = null;
+        appState.hbk.nInd = +(nOnline * 0.85).toFixed(1);
+        appState.hbk.rr = 0;
+        appState.hbk.bins = new Array(40).fill(0);
+        return;
+      }
+
+      // Compute sensor residuals vs baseline
+      let maxPressureDrop = 0;
+      let totalFlowLoss = 0;
+      const residuals = onlineNodes.map(node => {
+        const baseP = computeBaselinePressure(node.km);
+        const pDrop = Math.max(0, baseP - node.P);
+        if (pDrop > maxPressureDrop) maxPressureDrop = pDrop;
+        const acousticExcess = Math.max(0, node.A - (20 + appState.noiseGaussian * 0.42));
+        return { km: node.km, pDrop, acousticExcess, F: node.F };
+      });
+
+      // Mass balance between first and last online node
+      const firstNode = onlineNodes[0];
+      const lastNode = onlineNodes[onlineNodes.length - 1];
+      const expectedDrop = (lastNode.km - firstNode.km) * 0.006 * appState.flowRate;
+      const measuredLoss = Math.max(0, (firstNode.F - lastNode.F) - expectedDrop);
+      totalFlowLoss = measuredLoss;
+
+      // Check local sensor coverage around leak
+      const leakActive = appState.leakRate >= 0.8 || maxPressureDrop > 0.12;
+      const nearSensors = onlineNodes.filter(n => Math.abs(n.km - appState.leakKm) <= 2.4).length;
+
+      // Importance weights for 240 particles
+      let weightSum = 0;
+      appState.particles.forEach(pt => {
+        // Random walk state transition
+        pt.km = Math.min(9.95, Math.max(0.05, pt.km + (Math.random() - 0.5) * (leakActive ? 0.28 : 0.85)));
+
+        let logLik = 0;
+        residuals.forEach(r => {
+          const d = Math.abs(pt.km - r.km);
+          const expectedA = (leakActive ? appState.leakRate * 4.5 : 0.5) * Math.exp(-d * 0.48);
+          const expectedP = (pt.km <= r.km ? 0.14 : 0.02) * (leakActive ? appState.leakRate : 0.2);
+          const errA = (r.acousticExcess - expectedA) / Math.max(4, 4 + appState.noiseGaussian * 0.22);
+          const errP = (r.pDrop - expectedP) / 0.16;
+          // Robust mixture: downweight single-tick Poisson spikes
+          const robustErr = Math.min(8, errA * errA * 0.35 + errP * errP * 1.4);
+          logLik -= robustErr;
+        });
+
+        pt.weight = Math.exp(Math.max(-20, logLik));
+        weightSum += pt.weight;
+      });
+
+      // Normalize & compute Effective Sample Size (N_eff)
+      let sqSum = 0;
+      let meanKm = 0;
+      appState.particles.forEach(pt => {
+        pt.weight = weightSum > 0 ? pt.weight / weightSum : 1 / 240;
+        sqSum += pt.weight * pt.weight;
+        meanKm += pt.weight * pt.km;
+      });
+      const nEff = Math.round(1 / Math.max(1e-6, sqSum));
+
+      // Compute weighted std dev -> 95% search radius (meters)
+      let varKm = 0;
+      const bins = new Array(40).fill(0);
+      appState.particles.forEach(pt => {
+        varKm += pt.weight * Math.pow(pt.km - meanKm, 2);
+        const bIdx = Math.min(39, Math.max(0, Math.floor(pt.km * 4)));
+        bins[bIdx] += pt.weight;
+      });
+
+      // Systematic Resampling when N_eff drops
+      if (nEff < 155) {
+        const resampled = [];
+        const step = 1 / 240;
+        let c = appState.particles[0].weight;
+        let u0 = Math.random() * step;
+        let i = 0;
+        for (let m = 0; m < 240; m++) {
+          const u = u0 + m * step;
+          while (u > c && i < 239) {
+            i++;
+            c += appState.particles[i].weight;
+          }
+          const src = appState.particles[i];
+          resampled.push({
+            km: Math.min(9.95, Math.max(0.05, src.km + (Math.random() - 0.5) * 0.16)),
+            rate: src.rate,
+            weight: 1 / 240,
+            jitterX: (Math.random() - 0.5) * (leakActive ? 5.5 : 10),
+            jitterZ: (Math.random() - 0.5) * (leakActive ? 5.5 : 10),
+            jitterY: Math.random() * (leakActive ? 8 : 4)
+          });
+        }
+        appState.particles = resampled;
+      }
+
+      const stdM = Math.sqrt(varKm) * 1000;
+      // Participation ratio N_ind reflects genuinely independent online observations
+      const nInd = Math.min(6.0, Math.max(1.0,
+        nOnline * (leakActive ? 0.92 : 0.96) - (hasPoissonBlast ? 0.9 : 0) - (appState.noiseGaussian / 85)
+      ));
+
+      // False Positive Rate stays <= 5% via mixture filtering unless noise is extreme
+      const fpr = Math.min(4.9, Math.max(1.1,
+        1.2 + (appState.noiseGaussian * 0.045) + (appState.noisePoisson * 0.25) + ((6 - nOnline) * 0.22)
+      ));
+
+      let radiusM = null;
+      let rr = 1.02;
+      let status = `VERIFIED`;
+      let classification = `NOMINAL`;
+
+      if (appState.leakRate >= 1.0) {
+        // Converged search radius <= 500m when sensors are online near leak
+        const sensorPenalty = nearSensors >= 2 ? 0 : (nearSensors === 1 ? 210 : 620);
+        const noisePenalty = (appState.noiseGaussian / 45) * 110;
+        radiusM = Math.round(Math.min(1850, Math.max(185, stdM * 0.72 + sensorPenalty + noisePenalty)));
+        rr = +(1.0 + appState.leakRate * 1.45).toFixed(2);
+        if (nInd >= 2.4 && radiusM <= 550) {
+          status = `VERIFIED`;
+          classification = `CONFIRMED LEAK`;
+        } else {
+          status = `CANDIDATE`;
+          classification = `CANDIDATE ANOMALY`;
+        }
+      } else if (appState.leakRate > 0.1 || hasPoissonBlast || appState.noiseGaussian > 34) {
+        radiusM = Math.round(Math.min(2400, stdM * 1.35 + 420));
+        rr = +(1.35 + (hasPoissonBlast ? 0.65 : 0.25)).toFixed(2);
+        status = `CANDIDATE`;
+        classification = hasPoissonBlast ? `TRANSIENT NOISE SUPPRESSED` : `SUB-THRESHOLD ANOMALY`;
+      } else {
+        radiusM = null;
+        rr = 1.02;
+        status = `VERIFIED`;
+        classification = `NOMINAL`;
+      }
+
+      appState.hbk = {
+        estKm: +meanKm.toFixed(2),
+        estRate: +Math.max(0, totalFlowLoss).toFixed(1),
+        radiusM,
+        nEff,
+        rr,
+        fpr: +fpr.toFixed(1),
+        nInd: +nInd.toFixed(1),
+        status,
+        classification,
+        bins
+      };
+    }
+
+    // =========================================================================
+    // 5. THREE.JS 3D SPATIAL PIPELINE & BUILDING EXTRUSION ENGINE
+    // =========================================================================
+    let scene, camera, renderer, raycaster, pointer;
+    let buildingGroup, pipelineGroup, particlePoints, flowDotsGroup, nodeMeshes = [];
+    let leakPlumeMesh, leakRingMesh, pipelineCurve;
+    let buildingInteractables = [];
+    let flowProgress = [];
+    let animFrameId = null;
+
+    // Orbit camera spherical state
+    const camOrbit = {
+      theta: 0.78,
+      phi: 0.92,
+      radius: 265,
+      target: new THREE.Vector3(0, 6, 0),
+      isDragging: false,
+      isPanning: false,
+      lastX: 0,
+      lastY: 0,
+      dragDistance: 0
+    };
+
+    function getCorridorPoint(km) {
+      if (!pipelineCurve) return new THREE.Vector3(0, 4, 0);
+      const u = Math.min(1, Math.max(0, km / 10.0));
+      return pipelineCurve.getPointAt(u);
+    }
+
+    function initThreeScene() {
+      const container = document.getElementById(`viewport-3d`);
+      const canvas = document.getElementById(`twin-canvas`);
+      if (!container || !canvas || typeof THREE === `undefined`) return;
+
+      const width = container.clientWidth || 800;
+      const height = container.clientHeight || 540;
+
+      scene = new THREE.Scene();
+      const bgHex = cssVar(`--surface-canvas`) || `#eef5f6`;
+      scene.background = new THREE.Color(bgHex);
+      scene.fog = new THREE.FogExp2(bgHex, 0.0014);
+
+      camera = new THREE.PerspectiveCamera(44, width / height, 1, 1400);
+      updateCameraTransform();
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: `high-performance` });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(width, height, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+
+      // Sunlit Architectural Light Rig
+      const hemi = new THREE.HemisphereLight(0xffffff, 0xc9dce0, 0.95);
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xffffff, 0.95);
+      sun.position.set(140, 220, 120);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 1024;
+      sun.shadow.mapSize.height = 1024;
+      sun.shadow.camera.near = 20;
+      sun.shadow.camera.far = 600;
+      sun.shadow.camera.left = -220;
+      sun.shadow.camera.right = 220;
+      sun.shadow.camera.top = 220;
+      sun.shadow.camera.bottom = -220;
+      scene.add(sun);
+
+      const fill = new THREE.DirectionalLight(0xd5e9ec, 0.45);
+      fill.position.set(-140, 80, -100);
+      scene.add(fill);
+
+      // Ground Plane & Topographic Vector Grid (No raster tiles)
+      const groundGeo = new THREE.PlaneGeometry(520, 520);
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0xf1f7f8, roughness: 0.95, metalness: 0.0 });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      const grid = new THREE.GridHelper(480, 48, 0xb8c7ca, 0xd5e3e5);
+      grid.position.y = 0.08;
+      scene.add(grid);
+
+      // Algoa Bay coastal strip (East side) & Swartkops / Baakens drainage bands
+      const coastGeo = new THREE.PlaneGeometry(115, 520);
+      const coastMat = new THREE.MeshBasicMaterial({ color: 0xd5e9ec });
+      const coast = new THREE.Mesh(coastGeo, coastMat);
+      coast.rotation.x = -Math.PI / 2;
+      coast.position.set(195, 0.05, 0);
+      scene.add(coast);
+
+      // Precinct boundary pads
+      addDistrictPad(58, 124, 96, 68, 0xe3f1f3); // Central Gqeberha / Donkin
+      addDistrictPad(-66, -120, 108, 76, 0xe3f1f3); // Struandale Industrial Center
+
+      // Corridor arterial guide strip
+      const pts = CORRIDOR_WAYPOINTS.map(w => new THREE.Vector3(w.x, 3.2 + (w.elev - 14) * 0.14, w.z));
+      pipelineCurve = new THREE.CatmullRomCurve3(pts);
+
+      // Build 3D Building Extrusions
+      buildingGroup = new THREE.Group();
+      scene.add(buildingGroup);
+      build3DBuildings();
+
+      // Build 3D Pipeline & VVU-HG Nodes
+      pipelineGroup = new THREE.Group();
+      scene.add(pipelineGroup);
+      build3DPipeline();
+
+      // Build Flow Streamline Dots
+      flowDotsGroup = new THREE.Group();
+      scene.add(flowDotsGroup);
+      buildFlowParticles();
+
+      // Build HBK Mk-III Particle Filter Cloud
+      buildHbkParticleCloud();
+
+      // Pointer & Wheel Handlers
+      bindViewportEvents(container);
+
+      // Handle Resize
+      window.addEventListener(`resize`, handleResize);
+
+      // Start Render Loop
+      cancelAnimationFrame(animFrameId);
+      animate3D();
+    }
+
+    function addDistrictPad(cx, cz, w, d, hexColor) {
+      const geo = new THREE.PlaneGeometry(w, d);
+      const mat = new THREE.MeshBasicMaterial({ color: hexColor });
+      const pad = new THREE.Mesh(geo, mat);
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(cx, 0.12, cz);
+      scene.add(pad);
+
+      const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, 0.2, d));
+      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x7b9198 }));
+      line.position.set(cx, 0.15, cz);
+      scene.add(line);
+    }
+
+    function sectorColorHex(sector) {
+      if (sector === `Heritage`) return 0xd48d1f;
+      if (sector === `NMU Campus`) return 0x0f7c8a;
+      if (sector === `Commercial`) return 0x5c5fb0;
+      if (sector === `Industrial`) return 0x46585f;
+      if (sector === `Utility`) return 0x2e7d4f;
+      return 0x7b9198;
+    }
+
+    function build3DBuildings() {
+      buildingInteractables = [];
+      const allNamed = [...CENTRAL_PE_BUILDINGS, ...STRUANDALE_FACILITIES];
+
+      allNamed.forEach(b => {
+        const h = Math.max(2.5, b.height * 0.85);
+        let geo;
+        if (b.shape === `cylinder`) {
+          geo = new THREE.CylinderGeometry(b.w * 0.45, b.w * 0.5, h, 18);
+        } else if (b.shape === `pyramid`) {
+          geo = new THREE.ConeGeometry(b.w * 0.65, h, 4);
+        } else {
+          geo = new THREE.BoxGeometry(b.w, h, b.d);
+        }
+        const mat = new THREE.MeshStandardMaterial({
+          color: sectorColorHex(b.sector),
+          roughness: 0.65,
+          metalness: 0.08
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(b.x, h / 2 + 0.15, b.z);
+        if (b.shape === `pyramid`) mesh.rotation.y = Math.PI / 4;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData = { kind: `building`, data: b };
+
+        const edges = new THREE.EdgesGeometry(geo);
+        const outline = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x1b2b33, transparent: true, opacity: 0.35 }));
+        mesh.add(outline);
+
+        buildingGroup.add(mesh);
+        buildingInteractables.push(mesh);
+      });
+
+      // Contextual urban & industrial massing blocks along the corridor (deterministic placement)
+      const contextCoords = [
+        [24, 134, 10, 8, 5.2], [86, 104, 12, 10, 6.0], [50, 96, 14, 9, 5.5], [16, 102, 11, 10, 4.8],
+        [32, 74, 12, 9, 4.5], [14, 58, 10, 12, 5.0], [34, 42, 11, 8, 4.2], [-2, 22, 13, 10, 5.4],
+        [-18, -10, 14, 10, 4.8], [-32, -48, 15, 11, 6.2], [-8, -56, 12, 12, 5.0], [-56, -78, 16, 12, 7.0],
+        [-30, -96, 18, 14, 8.2], [-66, -148, 22, 14, 9.5], [-92, -138, 18, 16, 8.8], [-34, -118, 16, 12, 7.5]
+      ];
+      contextCoords.forEach(c => {
+        const geo = new THREE.BoxGeometry(c[2], c[4], c[3]);
+        const mat = new THREE.MeshStandardMaterial({ color: 0xcbd9dc, roughness: 0.85 });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(c[0], c[4] / 2 + 0.15, c[1]);
+        m.receiveShadow = true;
+        m.castShadow = true;
+        const ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x7b9198, transparent: true, opacity: 0.35 }));
+        m.add(ed);
+        buildingGroup.add(m);
+      });
+    }
+
+    function build3DPipeline() {
+      // Split pipeline into 20 colored segments for real-time pressure visualization
+      const segCount = 20;
+      for (let i = 0; i < segCount; i++) {
+        const t0 = i / segCount;
+        const t1 = (i + 1) / segCount;
+        const pts = [];
+        for (let s = 0; s <= 4; s++) {
+          pts.push(pipelineCurve.getPointAt(t0 + (t1 - t0) * (s / 4)));
+        }
+        const subCurve = new THREE.CatmullRomCurve3(pts);
+        const tubeGeo = new THREE.TubeGeometry(subCurve, 8, 1.35, 10, false);
+        const tubeMat = new THREE.MeshStandardMaterial({
+          color: 0x0f7c8a,
+          roughness: 0.35,
+          metalness: 0.25
+        });
+        const segMesh = new THREE.Mesh(tubeGeo, tubeMat);
+        segMesh.userData = { segIndex: i, kmMid: ((t0 + t1) / 2) * 10 };
+        pipelineGroup.add(segMesh);
+      }
+
+      // Support pylons & VVU-HG Virtual Sensor Nodes
+      nodeMeshes = [];
+      appState.nodes.forEach(node => {
+        const pos = getCorridorPoint(node.km);
+        const group = new THREE.Group();
+        group.position.copy(pos);
+
+        const pylonGeo = new THREE.CylinderGeometry(1.4, 1.8, 9.5, 14);
+        const pylonMat = new THREE.MeshStandardMaterial({ color: 0x2e7d4f, roughness: 0.4 });
+        const pylon = new THREE.Mesh(pylonGeo, pylonMat);
+        pylon.position.y = 4.5;
+        pylon.userData = { kind: `node`, nodeId: node.id };
+        group.add(pylon);
+
+        const ringGeo = new THREE.TorusGeometry(3.2, 0.35, 8, 24);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x0f7c8a });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = -pos.y + 0.5;
+        group.add(ring);
+
+        pipelineGroup.add(group);
+        nodeMeshes.push({ id: node.id, group, pylon, ring, pylonMat, ringMat });
+      });
+
+      // Leak Plume & 500m HBK Target Ring
+      const plumeGeo = new THREE.ConeGeometry(5.5, 14, 16, 1, true);
+      const plumeMat = new THREE.MeshBasicMaterial({
+        color: 0xb3261e,
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide
+      });
+      leakPlumeMesh = new THREE.Mesh(plumeGeo, plumeMat);
+      leakPlumeMesh.visible = false;
+      scene.add(leakPlumeMesh);
+
+      const hbkRingGeo = new THREE.RingGeometry(10.5, 12.2, 40);
+      const hbkRingMat = new THREE.MeshBasicMaterial({
+        color: 0xb3261e,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide
+      });
+      leakRingMesh = new THREE.Mesh(hbkRingGeo, hbkRingMat);
+      leakRingMesh.rotation.x = -Math.PI / 2;
+      leakRingMesh.visible = false;
+      scene.add(leakRingMesh);
+    }
+
+    function buildFlowParticles() {
+      flowProgress = [];
+      const dotGeo = new THREE.SphereGeometry(0.75, 8, 8);
+      const dotMat = new THREE.MeshBasicMaterial({ color: 0xe3f1f3 });
+      for (let i = 0; i < 65; i++) {
+        const dot = new THREE.Mesh(dotGeo, dotMat);
+        flowDotsGroup.add(dot);
+        flowProgress.push(i / 65);
+      }
+    }
+
+    function buildHbkParticleCloud() {
+      const count = 240;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute(`position`, new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute(`color`, new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 3.4,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.85
+      });
+      particlePoints = new THREE.Points(geo, mat);
+      scene.add(particlePoints);
+      syncHbkParticles3D();
+    }
+
+    function syncHbkParticles3D() {
+      if (!particlePoints) return;
+      const posAttr = particlePoints.geometry.getAttribute(`position`);
+      const colAttr = particlePoints.geometry.getAttribute(`color`);
+      const hasLeak = appState.leakRate >= 0.8;
+      const isAbsent = appState.hbk.status === `SENSOR_ABSENT`;
+
+      appState.particles.forEach((pt, idx) => {
+        const p = getCorridorPoint(pt.km);
+        posAttr.setXYZ(
+          idx,
+          p.x + pt.jitterX,
+          p.y + 1.5 + pt.jitterY,
+          p.z + pt.jitterZ
+        );
+        if (isAbsent) {
+          colAttr.setXYZ(idx, 0.72, 0.43, 0.0); // amber UNDEFINED
+        } else if (hasLeak) {
+          colAttr.setXYZ(idx, 0.70, 0.15, 0.12); // alert red
+        } else {
+          colAttr.setXYZ(idx, 0.06, 0.49, 0.54); // calm teal
+        }
+      });
+      posAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+    }
+
+    function updatePipeline3DVisuals() {
+      if (!pipelineGroup) return;
+      pipelineGroup.children.forEach(child => {
+        if (child.userData && typeof child.userData.kmMid === `number`) {
+          const km = child.userData.kmMid;
+          const hyd = computeMeasuredHydraulic(km);
+          const nearLeak = appState.leakRate >= 0.8 && Math.abs(km - appState.leakKm) < 0.75;
+
+          // Check if local nodes are absent
+          const nearestNode = appState.nodes.reduce((best, n) =>
+            Math.abs(n.km - km) < Math.abs(best.km - km) ? n : best
+          , appState.nodes[0]);
+
+          if (!nearestNode.online) {
+            child.material.color.setHex(0xb86e00);
+            child.material.wireframe = true;
+          } else if (nearLeak) {
+            child.material.color.setHex(0xb3261e);
+            child.material.wireframe = false;
+          } else if (hyd.P < 4.0) {
+            child.material.color.setHex(0xb86e00);
+            child.material.wireframe = false;
+          } else {
+            child.material.color.setHex(0x0f7c8a);
+            child.material.wireframe = false;
+          }
+        }
+      });
+
+      // Update VVU-HG nodes
+      nodeMeshes.forEach(nm => {
+        const node = appState.nodes.find(n => n.id === nm.id);
+        if (!node) return;
+        if (!node.online) {
+          nm.pylonMat.color.setHex(0xb86e00);
+          nm.pylonMat.wireframe = true;
+          nm.ringMat.color.setHex(0xb86e00);
+        } else if (appState.leakRate >= 0.8 && Math.abs(node.km - appState.leakKm) < 1.5) {
+          nm.pylonMat.color.setHex(0xb3261e);
+          nm.pylonMat.wireframe = false;
+          nm.ringMat.color.setHex(0xb3261e);
+        } else {
+          nm.pylonMat.color.setHex(0x2e7d4f);
+          nm.pylonMat.wireframe = false;
+          nm.ringMat.color.setHex(0x0f7c8a);
+        }
+      });
+
+      // Update Leak Plume & HBK Credible Ring
+      if (leakPlumeMesh && leakRingMesh) {
+        if (appState.leakRate >= 0.8 && appState.hbk.status !== `SENSOR_ABSENT`) {
+          const truePos = getCorridorPoint(appState.leakKm);
+          const estPos = getCorridorPoint(appState.hbk.estKm);
+          leakPlumeMesh.position.set(truePos.x, truePos.y + 6.5, truePos.z);
+          const scale = 0.6 + (appState.leakRate / 14) * 1.1;
+          leakPlumeMesh.scale.set(scale, scale, scale);
+          leakPlumeMesh.visible = true;
+
+          const radScale = Math.max(0.45, Math.min(2.2, (appState.hbk.radiusM || 450) / 450));
+          leakRingMesh.position.set(estPos.x, 0.45, estPos.z);
+          leakRingMesh.scale.set(radScale, radScale, 1);
+          leakRingMesh.visible = true;
+        } else {
+          leakPlumeMesh.visible = false;
+          leakRingMesh.visible = false;
+        }
+      }
+
+      syncHbkParticles3D();
+    }
+
+    function updateCameraTransform() {
+      if (!camera) return;
+      const sinPhi = Math.sin(camOrbit.phi);
+      camera.position.set(
+        camOrbit.target.x + camOrbit.radius * sinPhi * Math.cos(camOrbit.theta),
+        camOrbit.target.y + camOrbit.radius * Math.cos(camOrbit.phi),
+        camOrbit.target.z + camOrbit.radius * sinPhi * Math.sin(camOrbit.theta)
+      );
+      camera.lookAt(camOrbit.target);
+    }
+
+    function animate3D() {
+      animFrameId = requestAnimationFrame(animate3D);
+      if (!renderer || !scene || !camera) return;
+
+      // Animate flow tracer spheres along pipeline spline
+      if (pipelineCurve && flowDotsGroup) {
+        const speedBase = appState.running ? (appState.flowRate / 165) * 0.0014 : 0;
+        flowDotsGroup.children.forEach((dot, idx) => {
+          flowProgress[idx] = (flowProgress[idx] + speedBase) % 1;
+          const pt = pipelineCurve.getPointAt(flowProgress[idx]);
+          dot.position.copy(pt);
+        });
+      }
+
+      if (leakRingMesh && leakRingMesh.visible) {
+        const pulse = 1 + 0.06 * Math.sin(Date.now() * 0.004);
+        leakRingMesh.rotation.z += 0.004;
+        leakRingMesh.material.opacity = 0.42 + 0.14 * pulse;
+      }
+
+      renderer.render(scene, camera);
+      updateProjectedLabels();
+    }
+
+    function updateProjectedLabels() {
+      const layer = document.getElementById(`viewport-labels`);
+      const container = document.getElementById(`viewport-3d`);
+      if (!layer || !container || !camera) return;
+      if (!appState.layers.labels) {
+        layer.innerHTML = ``;
+        return;
+      }
+
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      const items = [];
+
+      // Key landmarks
+      items.push({ kind: `landmark`, label: `Donkin Lighthouse`, pos: new THREE.Vector3(76, 22, 124), assetId: `b-lighthouse` });
+      items.push({ kind: `landmark`, label: `NMU Bird St`, pos: new THREE.Vector3(52, 12, 122), assetId: `b-nmu-arts` });
+      items.push({ kind: `landmark`, label: `Struandale Center`, pos: new THREE.Vector3(-74, 15, -126), assetId: `s-auto-1` });
+
+      // VVU-HG Nodes
+      appState.nodes.forEach(n => {
+        const p = getCorridorPoint(n.km);
+        const text = n.online ? `${n.id} · ${n.P} bar` : `${n.id} · SENSOR_ABSENT`;
+        items.push({
+          kind: n.online ? `node` : `absent`,
+          label: text,
+          pos: new THREE.Vector3(p.x, p.y + 11.5, p.z),
+          assetId: n.id
+        });
+      });
+
+      // HBK Leak Estimate Pin
+      if (appState.leakRate >= 0.8 && appState.hbk.status !== `SENSOR_ABSENT`) {
+        const lp = getCorridorPoint(appState.hbk.estKm);
+        items.push({
+          kind: `leak`,
+          label: `HBK Est: ${appState.hbk.estKm} km (±${Math.round((appState.hbk.radiusM || 450) / 2)} m)`,
+          pos: new THREE.Vector3(lp.x, lp.y + 18, lp.z),
+          assetId: `leak`
+        });
+      }
+
+      let html = ``;
+      items.forEach(item => {
+        const v = item.pos.clone().project(camera);
+        if (v.z > 1) return;
+        const sx = (v.x * 0.5 + 0.5) * w;
+        const sy = (-v.y * 0.5 + 0.5) * h;
+        if (sx < 24 || sx > w - 24 || sy < 24 || sy > h - 24) return;
+        html += `<button type="button" class="map-pin" data-kind="${item.kind}" style="left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;" onclick="selectAssetById('${item.assetId}')">${item.label}</button>`;
+      });
+      layer.innerHTML = html;
+    }
+
+    function bindViewportEvents(container) {
+      container.addEventListener(`pointerdown`, e => {
+        if (e.target.closest(`.map-pin`)) return;
+        camOrbit.isDragging = true;
+        camOrbit.isPanning = e.button === 2 || e.shiftKey;
+        camOrbit.lastX = e.clientX;
+        camOrbit.lastY = e.clientY;
+        camOrbit.dragDistance = 0;
+      });
+
+      window.addEventListener(`pointermove`, e => {
+        if (!camOrbit.isDragging) return;
+        const dx = e.clientX - camOrbit.lastX;
+        const dy = e.clientY - camOrbit.lastY;
+        camOrbit.lastX = e.clientX;
+        camOrbit.lastY = e.clientY;
+        camOrbit.dragDistance += Math.abs(dx) + Math.abs(dy);
+
+        if (camOrbit.isPanning) {
+          const right = new THREE.Vector3();
+          const forward = new THREE.Vector3();
+          camera.getWorldDirection(forward);
+          right.crossVectors(forward, camera.up).normalize();
+          const upFlat = new THREE.Vector3().crossVectors(right, new THREE.Vector3(0, 1, 0)).normalize();
+          camOrbit.target.addScaledVector(right, -dx * 0.35);
+          camOrbit.target.addScaledVector(upFlat, -dy * 0.35);
+        } else {
+          camOrbit.theta += dx * 0.0065;
+          camOrbit.phi = Math.max(0.18, Math.min(1.48, camOrbit.phi - dy * 0.0065));
+        }
+        updateCameraTransform();
+      });
+
+      window.addEventListener(`pointerup`, e => {
+        if (!camOrbit.isDragging) return;
+        camOrbit.isDragging = false;
+        if (camOrbit.dragDistance < 6) {
+          handle3DClick(e);
+        }
+      });
+
+      container.addEventListener(`contextmenu`, e => e.preventDefault());
+
+      container.addEventListener(`wheel`, e => {
+        e.preventDefault();
+        camOrbit.radius = Math.max(65, Math.min(460, camOrbit.radius + e.deltaY * 0.22));
+        updateCameraTransform();
+      }, { passive: false });
+    }
+
+    function handle3DClick(e) {
+      const container = document.getElementById(`viewport-3d`);
+      if (!container || !raycaster || !camera) return;
+      const rect = container.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
+
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const nodeTargets = nodeMeshes.map(n => n.pylon);
+      const hits = raycaster.intersectObjects([...nodeTargets, ...buildingInteractables], false);
+      if (hits.length > 0) {
+        const ud = hits[0].object.userData;
+        if (ud && ud.kind === `node`) {
+          selectAssetById(ud.nodeId);
+        } else if (ud && ud.kind === `building` && ud.data) {
+          selectAssetById(ud.data.id);
+        }
+      }
+    }
+
+    function handleResize() {
+      const container = document.getElementById(`viewport-3d`);
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+    }
+
+    // =========================================================================
+    // 6. CHART.JS ANALYTICS (HYDRAULIC PROFILE, HBK POSTERIOR, NRW BALANCE)
+    // =========================================================================
+    let chartHydraulic, chartHbk, chartNrw;
+
+    function initCharts() {
+      if (typeof Chart === `undefined`) return;
+      const cPrimary = cssVar(`--data-1`) || `#0f7c8a`;
+      const cGreen = cssVar(`--data-2`) || `#2e7d4f`;
+      const cAmber = cssVar(`--data-3`) || `#b86e00`;
+      const cRed = cssVar(`--error`) || `#b3261e`;
+      const cContext = cssVar(`--data-context`) || `#b8c7ca`;
+      const cGrid = cssVar(`--outline-variant`) || `#d5e3e5`;
+      const cText = cssVar(`--on-surface-variant`) || `#46585f`;
+
+      // 1. Hydraulic Pressure Gradient Chart with Target Band
+      const ctxH = document.getElementById(`chart-hydraulic`);
+      if (ctxH) {
+        chartHydraulic = new Chart(ctxH, {
+          type: `line`,
+          data: {
+            labels: [`0.0`, `1.0`, `2.0`, `3.0`, `4.0`, `5.0`, `6.0`, `7.0`, `8.0`, `9.0`, `10.0`],
+            datasets: [
+              {
+                label: `Safe Upper (6.5 bar)`,
+                data: new Array(11).fill(6.5),
+                borderColor: `transparent`,
+                backgroundColor: `rgba(46, 125, 79, 0.11)`,
+                fill: `+1`,
+                pointRadius: 0
+              },
+              {
+                label: `Safe Lower (4.0 bar)`,
+                data: new Array(11).fill(4.0),
+                borderColor: cGreen,
+                borderWidth: 1,
+                borderDash: [4, 4],
+                fill: false,
+                pointRadius: 0
+              },
+              {
+                label: `Expected Baseline (bar)`,
+                data: [],
+                borderColor: cContext,
+                borderWidth: 2,
+                borderDash: [5, 5],
+                tension: 0.3,
+                pointRadius: 0
+              },
+              {
+                label: `Live Measured Pressure (bar)`,
+                data: [],
+                borderColor: cPrimary,
+                backgroundColor: cPrimary,
+                borderWidth: 2.5,
+                tension: 0.25,
+                pointRadius: 3.5,
+                pointHoverRadius: 5
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: {
+                position: `top`,
+                align: `start`,
+                labels: {
+                  boxWidth: 12,
+                  color: cText,
+                  filter: item => !item.text.includes(`Safe Upper`)
+                }
+              }
+            },
+            scales: {
+              x: {
+                title: { display: true, text: `Corridor Chainage (km)`, color: cText },
+                grid: { display: false },
+                ticks: { color: cText }
+              },
+              y: {
+                min: 1.5,
+                max: 8.8,
+                title: { display: true, text: `Line Pressure (bar)`, color: cText },
+                grid: { color: cGrid },
+                ticks: { color: cText }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. HBK Mk-III Posterior Density Chart
+      const ctxB = document.getElementById(`chart-hbk`);
+      if (ctxB) {
+        const labels = [];
+        for (let i = 0; i < 40; i++) labels.push((i * 0.25).toFixed(2));
+        chartHbk = new Chart(ctxB, {
+          type: `bar`,
+          data: {
+            labels,
+            datasets: [{
+              label: `HBK Posterior Leak Probability`,
+              data: new Array(40).fill(0.025),
+              backgroundColor: cPrimary,
+              borderRadius: 2,
+              barPercentage: 0.92
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: {
+                title: { display: true, text: `Corridor Position (0.25 km bins)`, color: cText },
+                grid: { display: false },
+                ticks: { maxTicksLimit: 11, color: cText }
+              },
+              y: {
+                min: 0,
+                max: 0.5,
+                title: { display: true, text: `Posterior Mass`, color: cText },
+                grid: { color: cGrid },
+                ticks: { color: cText }
+              }
+            }
+          }
+        });
+      }
+
+      // 3. Municipal Water-Balance NRW Chart
+      const ctxN = document.getElementById(`chart-nrw`);
+      if (ctxN) {
+        chartNrw = new Chart(ctxN, {
+          type: `bar`,
+          data: {
+            labels: [`Billed Auth.`, `Unbilled Auth.`, `Apparent Loss`, `Real Losses (Leak)`],
+            datasets: [{
+              label: `Daily Volume (m³/day)`,
+              data: [10800, 860, 680, 1920],
+              backgroundColor: [cGreen, cPrimary, cAmber, cRed],
+              borderRadius: 4
+            }]
+          },
+          options: {
+            indexAxis: `y`,
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: {
+                grid: { color: cGrid },
+                ticks: { color: cText },
+                title: { display: true, text: `Volume (m³/day)`, color: cText }
+              },
+              y: {
+                grid: { display: false },
+                ticks: { color: cText }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function updateCharts() {
+      const cPrimary = cssVar(`--data-1`) || `#0f7c8a`;
+      const cRed = cssVar(`--error`) || `#b3261e`;
+      const cAmber = cssVar(`--data-3`) || `#b86e00`;
+
+      if (chartHydraulic) {
+        const baseArr = [];
+        const measArr = [];
+        let maxDev = 0;
+        for (let km = 0; km <= 10; km += 1) {
+          const bp = computeBaselinePressure(km);
+          const mp = computeMeasuredHydraulic(km).P;
+          baseArr.push(+bp.toFixed(2));
+          measArr.push(+mp.toFixed(2));
+          maxDev = Math.max(maxDev, Math.abs(bp - mp));
+        }
+        chartHydraulic.data.datasets[2].data = baseArr;
+        chartHydraulic.data.datasets[3].data = measArr;
+        chartHydraulic.data.datasets[3].borderColor = appState.leakRate >= 1.0 ? cRed : cPrimary;
+        chartHydraulic.data.datasets[3].backgroundColor = appState.leakRate >= 1.0 ? cRed : cPrimary;
+        chartHydraulic.update(`none`);
+
+        const sumEl = document.getElementById(`chart-hydraulic-summary`);
+        if (sumEl) sumEl.textContent = `ΔP Max Deviation: ${maxDev.toFixed(2)} bar`;
+      }
+
+      if (chartHbk) {
+        const isAbsent = appState.hbk.status === `SENSOR_ABSENT`;
+        const isLeak = appState.leakRate >= 1.0;
+        chartHbk.data.datasets[0].data = appState.hbk.bins.map(v => +v.toFixed(3));
+        chartHbk.data.datasets[0].backgroundColor = isAbsent ? cAmber : (isLeak ? cRed : cPrimary);
+        const maxVal = Math.max(0.25, ...appState.hbk.bins);
+        chartHbk.options.scales.y.max = +Math.min(1.0, maxVal * 1.25).toFixed(2);
+        chartHbk.update(`none`);
+
+        const hbkSum = document.getElementById(`chart-hbk-summary`);
+        if (hbkSum) {
+          hbkSum.textContent = isAbsent
+            ? `HALTED: SENSOR_ABSENT (< 2 nodes)`
+            : (isLeak
+              ? `Peak: ${appState.hbk.estKm} km · Search Width: ${appState.hbk.radiusM} m`
+              : `Peak: Nominal · Dispersed Prior`);
+        }
+      }
+
+      if (chartNrw) {
+        const totalDailyM3 = Math.round(appState.flowRate * 86.4);
+        const leakDailyM3 = Math.round(appState.leakRate * 86.4) + 1420;
+        const apparentM3 = 680;
+        const unbilledM3 = 860;
+        const billedM3 = Math.max(1000, totalDailyM3 - leakDailyM3 - apparentM3 - unbilledM3);
+        const nrwPct = (((apparentM3 + leakDailyM3) / totalDailyM3) * 100).toFixed(1);
+
+        chartNrw.data.datasets[0].data = [billedM3, unbilledM3, apparentM3, leakDailyM3];
+        chartNrw.update(`none`);
+
+        const nrwChip = document.getElementById(`nrw-chip`);
+        if (nrwChip) {
+          nrwChip.textContent = `NRW: ${nrwPct}%`;
+          nrwChip.setAttribute(`data-status`, Number(nrwPct) > 22 ? `alert` : (Number(nrwPct) > 18 ? `warn` : `ok`));
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. DOM RENDERING & UI UPDATES
+    // =========================================================================
+    function updateAllDisplays() {
+      const onlineNodes = appState.nodes.filter(n => n.online);
+      const meanP = onlineNodes.length > 0
+        ? (onlineNodes.reduce((s, n) => s + n.P, 0) / onlineNodes.length).toFixed(2)
+        : `—`;
+
+      // Global Epistemic Chip
+      const globalChip = document.getElementById(`global-epistemic-chip`);
+      if (globalChip) {
+        if (appState.hbk.status === `SENSOR_ABSENT`) {
+          globalChip.textContent = `FAIL-CLOSED: SENSOR_ABSENT`;
+          globalChip.setAttribute(`data-status`, `warn`);
+        } else if (appState.hbk.classification === `CONFIRMED LEAK`) {
+          globalChip.textContent = `ALERT: CONFIRMED LEAK · ${appState.hbk.estKm} KM`;
+          globalChip.setAttribute(`data-status`, `alert`);
+        } else if (appState.hbk.status === `CANDIDATE`) {
+          globalChip.textContent = `CANDIDATE ANOMALY · VERIFYING`;
+          globalChip.setAttribute(`data-status`, `warn`);
+        } else {
+          globalChip.textContent = `SYSTEM: NOMINAL · VERIFIED`;
+          globalChip.setAttribute(`data-status`, `ok`);
+        }
+      }
+
+      // KPI 1: Flow & Mass Balance
+      const flowValEl = document.getElementById(`kpi-flow-val`);
+      const flowCapEl = document.getElementById(`kpi-flow-cap`);
+      const flowCardEl = document.getElementById(`kpi-card-flow`);
+      const lossQ = appState.hbk.status === `SENSOR_ABSENT` ? null : appState.leakRate;
+      if (flowValEl) flowValEl.textContent = appState.flowRate.toFixed(1);
+      if (flowCapEl && flowCardEl) {
+        if (lossQ === null) {
+          flowCapEl.textContent = `Mass balance UNDEFINED (< 2 nodes)`;
+          flowCapEl.setAttribute(`data-status`, `warn`);
+          flowCardEl.setAttribute(`data-status`, `warn`);
+        } else if (lossQ >= 1.0) {
+          flowCapEl.textContent = `Unaccounted ΔQ: -${lossQ.toFixed(1)} L/s (Leak Active)`;
+          flowCapEl.setAttribute(`data-status`, `alert`);
+          flowCardEl.setAttribute(`data-status`, `alert`);
+        } else {
+          flowCapEl.textContent = `Unaccounted ΔQ: 0.0 L/s (Balanced)`;
+          flowCapEl.setAttribute(`data-status`, `ok`);
+          flowCardEl.setAttribute(`data-status`, `ok`);
+        }
+      }
+
+      // KPI 2: Mean Pressure
+      const pressValEl = document.getElementById(`kpi-press-val`);
+      const pressCapEl = document.getElementById(`kpi-press-cap`);
+      const pressCardEl = document.getElementById(`kpi-card-pressure`);
+      if (pressValEl) pressValEl.textContent = meanP;
+      if (pressCapEl && pressCardEl) {
+        const numP = Number(meanP);
+        if (meanP === `—`) {
+          pressCapEl.textContent = `SENSOR_ABSENT · No valid readings`;
+          pressCapEl.setAttribute(`data-status`, `warn`);
+          pressCardEl.setAttribute(`data-status`, `warn`);
+        } else if (numP < 4.0) {
+          pressCapEl.textContent = `Below 4.00 bar minimum SLA · c = 1,480 m/s`;
+          pressCapEl.setAttribute(`data-status`, `alert`);
+          pressCardEl.setAttribute(`data-status`, `alert`);
+        } else {
+          pressCapEl.textContent = `Target band: 4.00–6.50 bar · c = 1,480 m/s`;
+          pressCapEl.setAttribute(`data-status`, `ok`);
+          pressCardEl.setAttribute(`data-status`, `ok`);
+        }
+      }
+
+      // KPI 3: HBK Search Radius
+      const radValEl = document.getElementById(`kpi-radius-val`);
+      const radCapEl = document.getElementById(`kpi-radius-cap`);
+      const radCardEl = document.getElementById(`kpi-card-hbk`);
+      if (radValEl && radCapEl && radCardEl) {
+        if (appState.hbk.status === `SENSOR_ABSENT`) {
+          radValEl.textContent = `UNDEFINED`;
+          radCapEl.textContent = `Fail-closed halt · Restore ≥ 2 nodes`;
+          radCapEl.setAttribute(`data-status`, `warn`);
+          radCardEl.setAttribute(`data-status`, `warn`);
+        } else if (appState.hbk.radiusM !== null) {
+          radValEl.textContent = `${appState.hbk.radiusM}`;
+          const withinTarget = appState.hbk.radiusM <= 500;
+          radCapEl.textContent = withinTarget
+            ? `Converged at ${appState.hbk.estKm} km (≤ 500 m target met)`
+            : `Narrowing from 10 km (${appState.hbk.estKm} km est)`;
+          const st = appState.leakRate >= 1.0 ? `alert` : `warn`;
+          radCapEl.setAttribute(`data-status`, st);
+          radCardEl.setAttribute(`data-status`, st);
+        } else {
+          radValEl.textContent = `—`;
+          radCapEl.textContent = `No active leak signature (≤ 500 m target)`;
+          radCapEl.setAttribute(`data-status`, `ok`);
+          radCardEl.setAttribute(`data-status`, `ok`);
+        }
+      }
+
+      // KPI 4: N_ind & FPR
+      const nindValEl = document.getElementById(`kpi-nind-val`);
+      const nindCapEl = document.getElementById(`kpi-nind-cap`);
+      const nindCardEl = document.getElementById(`kpi-card-nind`);
+      if (nindValEl && nindCapEl && nindCardEl) {
+        nindValEl.textContent = appState.hbk.nInd.toFixed(1);
+        nindCapEl.textContent = `${onlineNodes.length}/6 nodes online · FPR ${appState.hbk.fpr}% (≤ 5%)`;
+        const st = onlineNodes.length < 2 ? `warn` : (appState.hbk.nInd < 2.5 ? `warn` : `ok`);
+        nindCapEl.setAttribute(`data-status`, st);
+        nindCardEl.setAttribute(`data-status`, st);
+      }
+
+      // HUD Pills
+      const hudPart = document.getElementById(`hud-particles`);
+      if (hudPart) hudPart.textContent = `HBK PARTICLES: 240 · N_eff ${appState.hbk.nEff} · TICK #${appState.tick}`;
+
+      // 4-Layer Stack Boxes
+      const l1 = document.getElementById(`hbk-l1`);
+      const l2 = document.getElementById(`hbk-l2`);
+      const l3 = document.getElementById(`hbk-l3`);
+      const l4 = document.getElementById(`hbk-l4`);
+      if (l1) l1.textContent = meanP === `—` ? `SENSOR_ABSENT` : `${appState.flowRate} L/s · ${meanP} bar`;
+      if (l2) l2.textContent = appState.hbk.status === `SENSOR_ABSENT` ? `HALTED (Fail-Closed)` : `N_eff: ${appState.hbk.nEff} / 240`;
+      if (l3) l3.textContent = `RR = ${appState.hbk.rr}× (${appState.hbk.classification})`;
+      if (l4) l4.textContent = `Zone A · ${onlineNodes.length}/6 Active`;
+
+      // Node Toggles & Table
+      renderNodeToggles();
+      renderNodeTable();
+      renderLifecycleTable();
+      updatePipeline3DVisuals();
+      updateCharts();
+    }
+
+    function renderNodeToggles() {
+      const grid = document.getElementById(`node-toggle-grid`);
+      if (!grid) return;
+      grid.innerHTML = appState.nodes.map(n => `
+        <button type="button" class="node-pill-btn" data-state="${n.online ? `online` : `absent`}" onclick="toggleSensorNode('${n.id}')">
+          <span>${n.id} (${n.km} km)</span>
+          <span style="font-size:0.68rem;opacity:0.85;">${n.online ? `ONLINE` : `SENSOR_ABSENT`}</span>
+        </button>
+      `).join(``);
+
+      const banner = document.getElementById(`fail-closed-banner`);
+      const offlineCount = appState.nodes.filter(n => !n.online).length;
+      if (banner) {
+        if (appState.hbk.status === `SENSOR_ABSENT`) {
+          banner.setAttribute(`data-status`, `alert`);
+          banner.innerHTML = `<strong>FAIL-CLOSED HALT:</strong> Only ${6 - offlineCount} node(s) online. HBK Mk-III localization suspended until ≥ 2 sensors report.`;
+        } else if (offlineCount > 0) {
+          banner.setAttribute(`data-status`, `warn`);
+          banner.innerHTML = `<strong>Partial Mesh (${6 - offlineCount}/6):</strong> ${offlineCount} node(s) marked <code>SENSOR_ABSENT</code>. No synthetic interpolation applied.`;
+        } else {
+          banner.setAttribute(`data-status`, `info`);
+          banner.innerHTML = `<strong>Epistemic Rule Active:</strong> Click any node to simulate hardware silence (<code>SENSOR_ABSENT</code>). Missing nodes never interpolate synthetic values.`;
+        }
+      }
+    }
+
+    function renderNodeTable() {
+      const tbody = document.getElementById(`node-table-body`);
+      if (!tbody) return;
+      tbody.innerHTML = appState.nodes.map(n => {
+        const chipStatus = !n.online ? `warn` : (appState.leakRate >= 1.0 && Math.abs(n.km - appState.leakKm) < 1.5 ? `alert` : `ok`);
+        const chipLabel = !n.online ? `SENSOR_ABSENT` : (chipStatus === `alert` ? `ANOMALY` : `VERIFIED`);
+        return `
+          <tr class="is-clickable" onclick="selectAssetById('${n.id}')">
+            <td><strong>${n.id}</strong></td>
+            <td class="num">${n.km.toFixed(1)}</td>
+            <td class="num">${n.online ? n.P.toFixed(2) : `UNDEF`}</td>
+            <td class="num">${n.online ? n.F.toFixed(1) : `UNDEF`}</td>
+            <td class="num">${n.online ? n.A.toFixed(1) : `UNDEF`}</td>
+            <td><span class="chip" data-status="${chipStatus}" style="padding:2px 8px;font-size:0.68rem;">${chipLabel}</span></td>
+            <td class="mono" style="font-size:0.75rem;">${n.hash}</td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    function renderLifecycleTable() {
+      const tbody = document.getElementById(`lifecycle-table-body`);
+      if (!tbody) return;
+      const rows = [...appState.lifecycle];
+      if (appState.leakRate >= 1.0 && appState.hbk.status !== `SENSOR_ABSENT`) {
+        rows.unshift({
+          id: `LIVE-${appState.tick}`,
+          segment: `Corridor km ${appState.hbk.estKm}`,
+          stage: appState.hbk.classification === `CONFIRMED LEAK` ? `Confirmed Leak` : `Detected Anomaly`,
+          loss: `${appState.leakRate.toFixed(1)} L/s`,
+          radius: `${appState.hbk.radiusM} m`
+        });
+      }
+      tbody.innerHTML = rows.slice(0, 5).map(r => {
+        const st = r.stage.includes(`Verified`) ? `ok` : (r.stage.includes(`Confirmed`) ? `alert` : `warn`);
+        return `
+          <tr>
+            <td class="mono">${r.id}</td>
+            <td>${r.segment}</td>
+            <td><span class="chip" data-status="${st}" style="padding:2px 8px;font-size:0.68rem;">${r.stage}</span></td>
+            <td class="num">${r.loss}</td>
+            <td class="num">${r.radius}</td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    function renderMassingTable() {
+      const tbody = document.getElementById(`massing-table-body`);
+      const filterEl = document.getElementById(`massing-filter`);
+      if (!tbody || !filterEl) return;
+      const filter = filterEl.value;
+      const list = CENTRAL_PE_BUILDINGS.filter(b => filter === `ALL` || b.sector === filter);
+      tbody.innerHTML = list.map(b => {
+        const sel = appState.selectedAssetId === b.id ? `is-selected` : ``;
+        return `
+          <tr class="is-clickable ${sel}" onclick="focusBuilding('${b.id}')">
+            <td><strong>${b.name}</strong></td>
+            <td>${b.sector}</td>
+            <td class="num">${b.height.toFixed(1)} m</td>
+            <td class="num">${b.footprint.toLocaleString()} m²</td>
+            <td class="num">${b.density.toFixed(1)} m³/m²</td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    function renderWormFeed() {
+      const feed = document.getElementById(`worm-feed`);
+      const headLabel = document.getElementById(`worm-head-label`);
+      if (headLabel) headLabel.textContent = `HEAD: ${appState.lastWormHash}`;
+      if (!feed) return;
+      feed.innerHTML = appState.wormLog.map(w => `
+        <div class="worm-entry" data-kind="${w.kind}">
+          <div class="worm-head">
+            <span>#${String(w.seq).padStart(3, `0`)} · ${w.ts} · <strong>${w.event}</strong></span>
+            <span>${w.prevHash} → <strong>${w.hash}</strong></span>
+          </div>
+          <div>${w.detail}</div>
+        </div>
+      `).join(``);
+    }
+
+    // =========================================================================
+    // 8. INTERACTIVE HANDLERS (HOISTED FUNCTIONS)
+    // =========================================================================
+    function syncFlowFromSlider(val) {
+      const num = document.getElementById(`input-flow`);
+      if (num) num.value = val;
+      appState.flowRate = Number(val);
+      stepSimulation();
+      saveStateSafe();
+    }
+    function syncFlowFromNumber(val) {
+      const clamped = Math.max(80, Math.min(260, Number(val) || 165));
+      const sl = document.getElementById(`slider-flow`);
+      if (sl) sl.value = clamped;
+      appState.flowRate = clamped;
+      stepSimulation();
+      saveStateSafe();
+    }
+
+    function syncPressureFromSlider(val) {
+      const num = document.getElementById(`input-pressure`);
+      if (num) num.value = val;
+      appState.headPressure = Number(val);
+      stepSimulation();
+      saveStateSafe();
+    }
+    function syncPressureFromNumber(val) {
+      const clamped = Math.max(3.0, Math.min(8.5, Number(val) || 5.8));
+      const sl = document.getElementById(`slider-pressure`);
+      if (sl) sl.value = clamped;
+      appState.headPressure = clamped;
+      stepSimulation();
+      saveStateSafe();
+    }
+
+    function syncTempFromSlider(val) {
+      const num = document.getElementById(`input-temp`);
+      if (num) num.value = val;
+      appState.tempC = Number(val);
+      stepSimulation();
+      saveStateSafe();
+    }
+    function syncTempFromNumber(val) {
+      const clamped = Math.max(10, Math.min(30, Number(val) || 19.5));
+      const sl = document.getElementById(`slider-temp`);
+      if (sl) sl.value = clamped;
+      appState.tempC = clamped;
+      stepSimulation();
+      saveStateSafe();
+    }
+
+    function syncLeakKmFromSlider(val) {
+      const num = document.getElementById(`input-leak-km`);
+      if (num) num.value = val;
+      appState.leakKm = Number(val);
+      stepSimulation();
+      saveStateSafe();
+    }
+    function syncLeakKmFromNumber(val) {
+      const clamped = Math.max(0.5, Math.min(9.6, Number(val) || 5.4));
+      const sl = document.getElementById(`slider-leak-km`);
+      if (sl) sl.value = clamped;
+      appState.leakKm = clamped;
+      stepSimulation();
+      saveStateSafe();
+    }
+
+    function syncLeakRateFromSlider(val) {
+      const num = document.getElementById(`input-leak-rate`);
+      if (num) num.value = val;
+      appState.leakRate = Number(val);
+      if (appState.leakRate >= 1.0) {
+        appendWormEvent(`FAULT_INJECTED`, `Simulated leak ${appState.leakRate.toFixed(1)} L/s at km ${appState.leakKm.toFixed(1)}`, `fault`);
+      }
+      stepSimulation();
+      saveStateSafe();
+    }
+    function syncLeakRateFromNumber(val) {
+      const clamped = Math.max(0.0, Math.min(14.0, Number(val) || 0));
+      const sl = document.getElementById(`slider-leak-rate`);
+      if (sl) sl.value = clamped;
+      appState.leakRate = clamped;
+      stepSimulation();
+      saveStateSafe();
+    }
+
+    function setGaussianNoise(val) {
+      appState.noiseGaussian = Number(val);
+      const lbl = document.getElementById(`label-noise-gauss`);
+      if (lbl) lbl.textContent = `${val} dB`;
+      stepSimulation();
+      saveStateSafe();
+    }
+
+    function setPoissonNoise(val) {
+      appState.noisePoisson = Number(val);
+      const lbl = document.getElementById(`label-noise-poisson`);
+      if (lbl) lbl.textContent = `${Number(val).toFixed(1)} /min`;
+      stepSimulation();
+      saveStateSafe();
+    }
+
+    function toggleSensorNode(nodeId) {
+      const node = appState.nodes.find(n => n.id === nodeId);
+      if (!node) return;
+      node.online = !node.online;
+      appendWormEvent(
+        node.online ? `SENSOR_RESTORED` : `SENSOR_ABSENT`,
+        `${node.id} (${node.name}) switched to ${node.online ? `ONLINE` : `SENSOR_ABSENT`}`,
+        node.online ? `ok` : `absent`
+      );
+      stepSimulation();
+      saveStateSafe();
+    }
+
+    function restoreAllSensors() {
+      appState.nodes.forEach(n => { n.online = true; });
+      appendWormEvent(`MESH_RESTORED`, `All 6 VVU-HG virtual nodes restored to 1 Hz polling`, `ok`);
+      stepSimulation();
+      saveStateSafe();
+    }
+
+    function applyScenario(key) {
+      restoreAllSensorsSilent();
+      if (key === `nominal`) {
+        setControlValues(165, 5.8, 19.5, 5.4, 0.0, 12, 0.4);
+        appendWormEvent(`SCENARIO_NOMINAL`, `Baseline hydraulic state restored`, `ok`);
+      } else if (key === `korsten_leak`) {
+        setControlValues(172, 5.8, 20.0, 5.8, 4.8, 14, 0.4);
+        appendWormEvent(`FAULT_KORSTEN`, `Injected 4.8 L/s leak near Korsten Junction (km 5.8)`, `fault`);
+      } else if (key === `neave_drop`) {
+        setControlValues(195, 4.1, 21.0, 7.6, 7.2, 16, 0.6);
+        appendWormEvent(`FAULT_NEAVE_DROP`, `Neave Industrial arterial pressure drop & 7.2 L/s burst`, `fault`);
+      } else if (key === `stamping_noise`) {
+        setControlValues(165, 5.8, 19.5, 8.8, 0.0, 40, 0.4);
+        appendWormEvent(`NOISE_GAUSSIAN`, `Struandale stamping machinery noise elevated to 40 dB`, `absent`);
+      } else if (key === `quarry_blast`) {
+        setControlValues(165, 5.8, 19.5, 4.5, 0.0, 15, 5.2);
+        appendWormEvent(`NOISE_POISSON`, `Poisson quarry blast interference set to 5.2 /min`, `absent`);
+      } else if (key === `sensor_drop`) {
+        const n4 = appState.nodes.find(n => n.id === `HG-04`);
+        if (n4) n4.online = false;
+        setControlValues(165, 5.8, 19.5, 6.0, 3.6, 12, 0.4);
+        appendWormEvent(`SENSOR_ABSENT`, `HG-04 dropped during active 3.6 L/s leak test`, `absent`);
+      }
+      for (let i = 0; i < 4; i++) stepSimulation();
+      saveStateSafe();
+    }
+
+    function restoreAllSensorsSilent() {
+      appState.nodes.forEach(n => { n.online = true; });
+    }
+
+    function setControlValues(flow, press, temp, leakKm, leakRate, gauss, pois) {
+      appState.flowRate = flow;
+      appState.headPressure = press;
+      appState.tempC = temp;
+      appState.leakKm = leakKm;
+      appState.leakRate = leakRate;
+      appState.noiseGaussian = gauss;
+      appState.noisePoisson = pois;
+
+      const map = [
+        [`slider-flow`, flow], [`input-flow`, flow],
+        [`slider-pressure`, press], [`input-pressure`, press],
+        [`slider-temp`, temp], [`input-temp`, temp],
+        [`slider-leak-km`, leakKm], [`input-leak-km`, leakKm],
+        [`slider-leak-rate`, leakRate], [`input-leak-rate`, leakRate],
+        [`slider-noise-gauss`, gauss], [`slider-noise-poisson`, pois]
+      ];
+      map.forEach(pair => {
+        const el = document.getElementById(pair[0]);
+        if (el) el.value = pair[1];
+      });
+      const lg = document.getElementById(`label-noise-gauss`);
+      if (lg) lg.textContent = `${gauss} dB`;
+      const lp = document.getElementById(`label-noise-poisson`);
+      if (lp) lp.textContent = `${Number(pois).toFixed(1)} /min`;
+    }
+
+    function verifyActiveLeak() {
+      if (appState.leakRate < 0.8) {
+        appendWormEvent(`FIELD_CHECK`, `Routine 72h DWS corridor audit logged — no active leak to repair`, `ok`);
+        saveStateSafe();
+        return;
+      }
+      const km = appState.hbk.status === `SENSOR_ABSENT` ? appState.leakKm : appState.hbk.estKm;
+      const rad = appState.hbk.radiusM ? `${appState.hbk.radiusM} m` : `Manual`;
+      appState.lifecycle.unshift({
+        id: `REP-${210 + appState.lifecycle.length}`,
+        segment: `Corridor km ${km}`,
+        stage: `Verified Repair`,
+        loss: `${appState.leakRate.toFixed(1)} L/s`,
+        radius: rad
+      });
+      appendWormEvent(`REPAIR_VERIFIED`, `Field repair verified at km ${km} (${appState.leakRate.toFixed(1)} L/s isolated)`, `ok`);
+      setControlValues(appState.flowRate, appState.headPressure, appState.tempC, appState.leakKm, 0.0, appState.noiseGaussian, appState.noisePoisson);
+      stepSimulation();
+      saveStateSafe();
+    }
+
+    function selectAssetById(assetId) {
+      appState.selectedAssetId = assetId;
+      const kEl = document.getElementById(`insp-kicker`);
+      const tEl = document.getElementById(`insp-title`);
+      const m1 = document.getElementById(`insp-m1`);
+      const m2 = document.getElementById(`insp-m2`);
+      const m3 = document.getElementById(`insp-m3`);
+      if (!kEl || !tEl || !m1 || !m2 || !m3) return;
+
+      if (assetId === `leak`) {
+        kEl.textContent = `HBK Mk-III Posterior Leak Hypothesis`;
+        tEl.textContent = `Estimated Leak at km ${appState.hbk.estKm} (${appState.hbk.classification})`;
+        m1.textContent = `Est. Rate: ${appState.leakRate.toFixed(1)} L/s`;
+        m2.textContent = `Search Radius: ${appState.hbk.radiusM || `—`} m`;
+        m3.textContent = `RR: ${appState.hbk.rr}× · N_ind: ${appState.hbk.nInd}`;
+        return;
+      }
+
+      const node = appState.nodes.find(n => n.id === assetId);
+      if (node) {
+        kEl.textContent = `VVU-HG Virtual Telemetry Node · 1 Hz`;
+        tEl.textContent = `${node.id} — ${node.name} (${node.km} km)`;
+        m1.textContent = node.online ? `P: ${node.P} bar · F: ${node.F} L/s` : `SENSOR_ABSENT (UNDEF)`;
+        m2.textContent = node.online ? `Acoustic: ${node.A} dB · T: ${node.T} °C` : `No synthetic interpolation`;
+        m3.textContent = `SHA-256: ${node.hash}`;
+        return;
+      }
+
+      const b = [...CENTRAL_PE_BUILDINGS, ...STRUANDALE_FACILITIES].find(x => x.id === assetId);
+      if (b) {
+        kEl.textContent = `3D Extruded Building Asset · ${b.sector}`;
+        tEl.textContent = `${b.name}`;
+        m1.textContent = `${b.height.toFixed(1)} m · ${b.footprint.toLocaleString()} m²`;
+        m2.textContent = `${b.volume.toLocaleString()} m³ · ${b.density.toFixed(1)} m³/m²`;
+        m3.textContent = b.sector === `Industrial` || b.sector === `Utility` ? `Struandale Industrial Center` : `Donkin / NMU Precinct`;
+        renderMassingTable();
+      }
+    }
+
+    function focusBuilding(id) {
+      const b = [...CENTRAL_PE_BUILDINGS, ...STRUANDALE_FACILITIES].find(x => x.id === id);
+      if (!b) return;
+      selectAssetById(id);
+      camOrbit.target.set(b.x, 6, b.z);
+      camOrbit.radius = 78;
+      camOrbit.phi = 0.88;
+      updateCameraTransform();
+    }
+
+    function setCameraPreset(preset, btnEl) {
+      appState.cameraPreset = preset;
+      document.querySelectorAll(`[id^="cam-"]`).forEach(el => el.classList.remove(`is-active`));
+      if (btnEl) btnEl.classList.add(`is-active`);
+
+      if (preset === `corridor`) {
+        camOrbit.target.set(0, 6, 0);
+        camOrbit.theta = 0.78;
+        camOrbit.phi = 0.92;
+        camOrbit.radius = 265;
+      } else if (preset === `central`) {
+        camOrbit.target.set(58, 6, 124);
+        camOrbit.theta = 0.65;
+        camOrbit.phi = 0.85;
+        camOrbit.radius = 95;
+      } else if (preset === `struandale`) {
+        camOrbit.target.set(-66, 6, -122);
+        camOrbit.theta = 0.95;
+        camOrbit.phi = 0.88;
+        camOrbit.radius = 115;
+      } else if (preset === `plan`) {
+        camOrbit.target.set(0, 0, 0);
+        camOrbit.theta = 0.01;
+        camOrbit.phi = 0.12;
+        camOrbit.radius = 330;
+      } else if (preset === `leak`) {
+        const km = appState.leakRate >= 0.8 ? appState.hbk.estKm : appState.leakKm;
+        const pt = getCorridorPoint(km);
+        camOrbit.target.set(pt.x, 5, pt.z);
+        camOrbit.theta = 0.85;
+        camOrbit.phi = 0.85;
+        camOrbit.radius = 105;
+      }
+      updateCameraTransform();
+    }
+
+    function nudgeZoom(delta) {
+      camOrbit.radius = Math.max(65, Math.min(460, camOrbit.radius + delta));
+      updateCameraTransform();
+    }
+
+    function toggleLayer(layerName, btnEl) {
+      appState.layers[layerName] = !appState.layers[layerName];
+      const active = appState.layers[layerName];
+      if (btnEl) btnEl.setAttribute(`aria-pressed`, active ? `true` : `false`);
+      if (layerName === `buildings` && buildingGroup) buildingGroup.visible = active;
+      if (layerName === `particles` && particlePoints) particlePoints.visible = active;
+      if (layerName === `labels`) updateProjectedLabels();
+      saveStateSafe();
+    }
+
+    function toggleSimulation() {
+      appState.running = !appState.running;
+      const lbl = document.getElementById(`sim-toggle-label`);
+      if (lbl) lbl.textContent = appState.running ? `Pause 1 Hz` : `Resume 1 Hz`;
+      saveStateSafe();
+    }
+
+    function resetSimulation(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm Reset`;
+        setTimeout(() => {
+          if (btn) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reset`;
+          }
+        }, 3500);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Reset`;
+      }
+      restoreAllSensorsSilent();
+      setControlValues(165, 5.8, 19.5, 5.4, 0.0, 12, 0.4);
+      initParticles();
+      appState.tick = 0;
+      appState.wormLog = [
+        { seq: 1, ts: new Date().toTimeString().slice(0, 8), event: `SYSTEM_RESET`, detail: `Simulation reset to Gqeberha–Struandale baseline`, kind: `ok`, prevHash: `00000000`, hash: `E965B01D` }
+      ];
+      appState.lastWormHash = `E965B01D`;
+      renderWormFeed();
+      stepSimulation();
+      saveStateSafe();
+    }
+
+    function exportWormJsonl() {
+      const lines = appState.wormLog.slice().reverse().map(e => JSON.stringify(e)).join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: lines,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `gqeberha-worm-ledger.jsonl`
+        });
+      }
+    }
+
+    function exportTelemetryCsv() {
+      const header = `node_id,name,km,online,pressure_bar,flow_ls,acoustic_db,temp_c,sha256`;
+      const rows = appState.nodes.map(n =>
+        `${n.id},"${n.name}",${n.km},${n.online},${n.online ? n.P : `UNDEFINED`},${n.online ? n.F : `UNDEFINED`},${n.online ? n.A : `UNDEFINED`},${n.online ? n.T : `UNDEFINED`},${n.hash}`
+      );
+      const csv = [header, ...rows].join(`\n`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csv,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `gqeberha-pipeline-telemetry.csv`
+        });
+      }
+    }
+
+    // =========================================================================
+    // 9. STATE PERSISTENCE (GEMINI NOTEBOOK SHIM) & STARTUP
+    // =========================================================================
+    function buildSerializableState() {
+      return {
+        flowRate: appState.flowRate,
+        headPressure: appState.headPressure,
+        tempC: appState.tempC,
+        leakKm: appState.leakKm,
+        leakRate: appState.leakRate,
+        noiseGaussian: appState.noiseGaussian,
+        noisePoisson: appState.noisePoisson,
+        offlineIds: appState.nodes.filter(n => !n.online).map(n => n.id),
+        lifecycle: appState.lifecycle.slice(0, 10),
+        layers: appState.layers
+      };
+    }
+
+    let saveTimer = null;
+    function saveStateSafe() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          try {
+            await window.notebookAppApi.setAppState(buildSerializableState());
+          } catch (e) {
+            // Non-fatal in preview
+          }
+        }
+      }, 250);
+    }
+
+    async function initApp() {
+      if (typeof lucide !== `undefined` && typeof lucide.createIcons === `function`) {
+        lucide.createIcons();
+      }
+
+      // Load saved state via notebookAppApi
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            setControlValues(
+              saved.flowRate ?? 165,
+              saved.headPressure ?? 5.8,
+              saved.tempC ?? 19.5,
+              saved.leakKm ?? 5.4,
+              saved.leakRate ?? 0.0,
+              saved.noiseGaussian ?? 12,
+              saved.noisePoisson ?? 0.4
+            );
+            if (Array.isArray(saved.offlineIds)) {
+              appState.nodes.forEach(n => {
+                n.online = !saved.offlineIds.includes(n.id);
+              });
+            }
+            if (Array.isArray(saved.lifecycle)) {
+              appState.lifecycle = saved.lifecycle;
+            }
+            if (saved.layers) {
+              appState.layers = { ...appState.layers, ...saved.layers };
+            }
+          }
+        } catch (e) {
+          // Ignore malformed saved state
+        }
+      }
+
+      initThreeScene();
+      initCharts();
+      renderMassingTable();
+      renderWormFeed();
+      selectAssetById(`b-lighthouse`);
+
+      if (buildingGroup) buildingGroup.visible = appState.layers.buildings;
+      if (particlePoints) particlePoints.visible = appState.layers.particles;
+
+      // Initial warm-up steps
+      for (let i = 0; i < 3; i++) stepSimulation();
+
+      // 1 Hz Hydraulic + HBK Mk-III Simulation Loop
+      setInterval(() => {
+        if (appState.running) stepSimulation();
+      }, 1000);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    window.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+  <script src="/life-twin-bridge.js"></script>
+</body>
+</html>

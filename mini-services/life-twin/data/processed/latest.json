@@ -1,0 +1,33 @@
+{
+  "sources": [
+    "sensors"
+  ],
+  "sensors": {
+    "N1": {
+      "p": 5.85,
+      "f": 142.4,
+      "name": "Central Bird St / Donkin"
+    },
+    "N2": {
+      "p": 5.52,
+      "f": 138.9,
+      "name": "North End PRV Station"
+    },
+    "N3": {
+      "p": 5.18,
+      "f": 135.2,
+      "name": "Neave / Korsten Hub"
+    },
+    "N4": {
+      "p": 4.74,
+      "f": 112.6,
+      "name": "Algoa Park Bulk Junction"
+    },
+    "N5": {
+      "p": 4.36,
+      "f": 81.4,
+      "name": "Struandale Industrial Center"
+    },
+    "_source": "SIM_BASELINE"
+  }
+}

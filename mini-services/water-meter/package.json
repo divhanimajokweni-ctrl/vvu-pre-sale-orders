@@ -1,0 +1,13 @@
+{
+  "name": "water-meter-slice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PHASE 3 WATER METER VERTICAL SLICE - authenticated telemetry ingestion, 9-gate pipeline, mass-balance cross-check, chain-eligibility append, fake-data attack tests. Port 8010. Python service (not bun); package.json exists for mini-service discoverability.",
+  "scripts": {
+    "dev": "python3 src/main.py",
+    "test": "python3 -m pytest tests/ -v",
+    "health": "curl -s http://localhost:8010/health"
+  },
+  "port": 8010,
+  "runtime": "python3"
+}

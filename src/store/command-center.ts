@@ -95,11 +95,11 @@ export const useCommandCenter = create<CommandCenterState>()(
 // ── RBAC helpers (the Constitution's access matrix, one source of truth) ────
 
 export const ROLE_VIEWS: Record<UserRole, CommandCenterView[]> = {
-  FOUNDER_CLASS_A: ['command', 'onboarding', 'grid', 'integrations', 'ledger', 'estate', 'pipeline', 'models', 'events', 'agents', 'hydro', 'outreach', 'twin', 'perry', 'vvu'],
+  FOUNDER_CLASS_A: ['command', 'onboarding', 'grid', 'integrations', 'ledger', 'presale', 'estate', 'pipeline', 'models', 'events', 'agents', 'hydro', 'outreach', 'twin', 'perry', 'vvu'],
   // Class B (Trust/ESD): financials + trust gates read-only; NO live security feeds (events hidden)
-  TRUST_CLASS_B: ['command', 'onboarding', 'grid', 'integrations', 'ledger', 'estate', 'pipeline', 'models', 'agents', 'hydro', 'outreach', 'twin', 'perry', 'vvu'],
+  TRUST_CLASS_B: ['command', 'onboarding', 'grid', 'integrations', 'ledger', 'presale', 'estate', 'pipeline', 'models', 'agents', 'hydro', 'outreach', 'twin', 'perry', 'vvu'],
   // Operator (Security/MLOps): camera feeds + MLOps pipeline; financial + MOI data hidden from DOM
-  OPERATOR: ['command', 'grid', 'ledger', 'estate', 'pipeline', 'models', 'events', 'agents', 'hydro', 'twin', 'perry', 'vvu'],
+  OPERATOR: ['command', 'grid', 'ledger', 'presale', 'estate', 'pipeline', 'models', 'events', 'agents', 'hydro', 'twin', 'perry', 'vvu'],
 }
 
 export function canAccessView(role: UserRole, view: CommandCenterView): boolean {

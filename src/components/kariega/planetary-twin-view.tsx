@@ -154,10 +154,9 @@ export function PlanetaryTwinView() {
   }, [pollHydro])
 
   const chain = business?.chain
-  const worm = business?.worm
-  const headHash = worm?.head ?? chain?.head ?? ''
-  const headSeq = worm?.seq ?? chain?.seq ?? 0
-  const entries = worm?.entriesCount ?? chain?.entriesCount ?? 0
+  const headHash = chain?.head ?? ''
+  const headSeq = chain?.seq ?? 0
+  const entries = chain?.entriesCount ?? 0
   const isLive = hydro.operationalMode === 'LIVE'
   const motion = !motionOff
 

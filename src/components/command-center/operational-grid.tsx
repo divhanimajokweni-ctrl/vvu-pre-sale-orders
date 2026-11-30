@@ -40,7 +40,7 @@ import type { DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable } from '@tanstack/react-table'
-import type { Column, ColumnDef, ColumnOrderState, ColumnVisibilityState, RowSelectionState, SortingState } from '@tanstack/react-table'
+import type { Column, ColumnDef, ColumnOrderState, RowSelectionState, SortingState, VisibilityState } from '@tanstack/react-table'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -122,7 +122,7 @@ function orderForPreset(preset: GridPreset, role: UserRole): ColumnOrderState {
   return PRESET_ORDER[preset].filter((id) => id !== 'mrr' || founder)
 }
 
-function visibilityForPreset(preset: GridPreset, role: UserRole): ColumnVisibilityState {
+function visibilityForPreset(preset: GridPreset, role: UserRole): VisibilityState {
   const founder = role === 'FOUNDER_CLASS_A'
   const order = orderForPreset(preset, role)
   const hidden = ALL_COLUMN_IDS.filter((id) => (id !== 'mrr' || founder) && !order.includes(id))
@@ -302,7 +302,7 @@ export function OperationalGrid(props: OperationalGridProps) {
   // ── Grid state (order, visibility, selection, sorting, filter, editing) ──
   const [preset, setPreset] = useState<GridPreset>('default')
   const [columnOrder, setColumnOrder] = useState<ColumnOrderState>(() => orderForPreset('default', role))
-  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(() => visibilityForPreset('default', role))
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => visibilityForPreset('default', role))
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [sorting, setSorting] = useState<SortingState>([])
   const [query, setQuery] = useState('')

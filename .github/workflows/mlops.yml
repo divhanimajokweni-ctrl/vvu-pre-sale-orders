@@ -1,0 +1,77 @@
+# LIFE TWIN - MLOps runner pipeline.
+# Ingest -> Train (PyTorch) -> Serve (FastAPI) -> Verify.
+# The 3D twin (public/life-twin.html) calls the served API at runtime.
+name: Life Twin MLOps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mini-services/life-twin/**'
+      - 'public/life-twin.html'
+      - 'public/life-twin-bridge.js'
+      - '.github/workflows/mlops.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-serve:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mini-services/life-twin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          # torch is commented in requirements.txt; install CPU build for training
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+
+      - name: STEP 1 - Ingest
+        run: python3 src/ingest.py --source github --source org_data --source sensors
+
+      - name: STEP 2 - Train
+        run: python3 src/train.py --epochs 40 --output models/
+
+      - name: Assert model artifact exists
+        run: test -f models/leaknet.pt && echo "leaknet.pt present"
+
+      - name: STEP 3 - Serve (background)
+        run: |
+          python3 src/infer.py &
+          echo $! > /tmp/infer.pid
+          sleep 4
+          curl -s http://localhost:8000/health
+
+      - name: STEP 4 - Verify telemetry
+        run: |
+          curl -s http://localhost:8000/api/telemetry | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)
+          assert len(d["nodes"]) == 5, "expected 5 nodes"
+          assert d["model_status"] == "LIVE", f"model not LIVE: {d[\"model_status\"]}"
+          print("telemetry OK - 5 nodes, model LIVE")
+          '
+
+      - name: STEP 5 - Verify fault injection
+        run: |
+          curl -s -X POST http://localhost:8000/api/fault \
+            -H 'Content-Type: application/json' \
+            -d '{"faultType":"leak","leakRateLs":6.5,"faultKm":4.6}' | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)
+          downstream = [n for n in d["nodes"] if n["km"] >= 4.6]
+          assert any(n["p"] < 4.5 for n in downstream), "downstream pressure did not drop"
+          assert any(n["status"] == "CANDIDATE" for n in d["nodes"]), "no CANDIDATE flagged"
+          print("fault injection OK - downstream dropped, CANDIDATE flagged")
+          '
+
+      - name: Teardown
+        if: always()
+        run: kill $(cat /tmp/infer.pid) 2>/dev/null || true

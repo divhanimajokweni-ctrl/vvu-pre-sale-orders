@@ -1,0 +1,150 @@
+{
+ "dry_run": true,
+ "settings": {
+  "temperature": 0.7,
+  "max_new_tokens": 200,
+  "do_sample": true,
+  "seed_base": 20261126
+ },
+ "transformers": null,
+ "skipped_models": {},
+ "pass_bar": 3.5,
+ "drop_bar": 3.0,
+ "items": [
+  {
+   "lang": "en",
+   "prompt_no": 1,
+   "prompt": "Write 150 words: A boy in Steynsburg finds water bubbling from a pipe on his walk to school.",
+   "model": "A",
+   "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+   "output": "[dry-run output from model A, prompt 1]",
+   "blind_id": "EN-13"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 2,
+   "prompt": "Write 150 words: A grandmother tells her grandchild why you must not waste water.",
+   "model": "A",
+   "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+   "output": "[dry-run output from model A, prompt 2]",
+   "blind_id": "EN-10"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 3,
+   "prompt": "Write 100 words in short, blunt sentences, then one long lyrical sentence: A Karoo drought breaks.",
+   "model": "A",
+   "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+   "output": "[dry-run output from model A, prompt 3]",
+   "blind_id": "EN-05"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 4,
+   "prompt": "Continue: \"The Twin said the pipe was silent. We don't invent readings. So we went to look...\"",
+   "model": "A",
+   "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+   "output": "[dry-run output from model A, prompt 4]",
+   "blind_id": "EN-01"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 5,
+   "prompt": "Write a 5-line dialogue between a municipal worker and a farmer about a leak.",
+   "model": "A",
+   "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+   "output": "[dry-run output from model A, prompt 5]",
+   "blind_id": "EN-09"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 1,
+   "prompt": "Write 150 words: A boy in Steynsburg finds water bubbling from a pipe on his walk to school.",
+   "model": "B",
+   "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+   "output": "[dry-run output from model B, prompt 1]",
+   "blind_id": "EN-08"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 2,
+   "prompt": "Write 150 words: A grandmother tells her grandchild why you must not waste water.",
+   "model": "B",
+   "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+   "output": "[dry-run output from model B, prompt 2]",
+   "blind_id": "EN-03"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 3,
+   "prompt": "Write 100 words in short, blunt sentences, then one long lyrical sentence: A Karoo drought breaks.",
+   "model": "B",
+   "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+   "output": "[dry-run output from model B, prompt 3]",
+   "blind_id": "EN-15"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 4,
+   "prompt": "Continue: \"The Twin said the pipe was silent. We don't invent readings. So we went to look...\"",
+   "model": "B",
+   "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+   "output": "[dry-run output from model B, prompt 4]",
+   "blind_id": "EN-02"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 5,
+   "prompt": "Write a 5-line dialogue between a municipal worker and a farmer about a leak.",
+   "model": "B",
+   "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+   "output": "[dry-run output from model B, prompt 5]",
+   "blind_id": "EN-12"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 1,
+   "prompt": "Write 150 words: A boy in Steynsburg finds water bubbling from a pipe on his walk to school.",
+   "model": "C",
+   "model_id": "google/gemma-2-2b-it",
+   "output": "[dry-run output from model C, prompt 1]",
+   "blind_id": "EN-11"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 2,
+   "prompt": "Write 150 words: A grandmother tells her grandchild why you must not waste water.",
+   "model": "C",
+   "model_id": "google/gemma-2-2b-it",
+   "output": "[dry-run output from model C, prompt 2]",
+   "blind_id": "EN-06"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 3,
+   "prompt": "Write 100 words in short, blunt sentences, then one long lyrical sentence: A Karoo drought breaks.",
+   "model": "C",
+   "model_id": "google/gemma-2-2b-it",
+   "output": "[dry-run output from model C, prompt 3]",
+   "blind_id": "EN-04"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 4,
+   "prompt": "Continue: \"The Twin said the pipe was silent. We don't invent readings. So we went to look...\"",
+   "model": "C",
+   "model_id": "google/gemma-2-2b-it",
+   "output": "[dry-run output from model C, prompt 4]",
+   "blind_id": "EN-07"
+  },
+  {
+   "lang": "en",
+   "prompt_no": 5,
+   "prompt": "Write a 5-line dialogue between a municipal worker and a farmer about a leak.",
+   "model": "C",
+   "model_id": "google/gemma-2-2b-it",
+   "output": "[dry-run output from model C, prompt 5]",
+   "blind_id": "EN-14"
+  }
+ ]
+}

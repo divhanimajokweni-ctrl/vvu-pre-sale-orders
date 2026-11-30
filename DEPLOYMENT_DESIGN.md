@@ -386,3 +386,69 @@ has a concrete check. Run them in order; stop at the first red.
 A deployment is **successful** when G1–G14 are all green and the
 `Final Kariega.zip` archive is the one that was unpacked to produce the
 running system.
+
+---
+
+## G. Phase gates — the evidence-first rebuild
+
+The critique was correct: the interface was finished while the foundations
+were simulated. The rebuild goes bottom-up: provenance → evidence schema →
+backend → one real slice → agents as untrusted producers → thin client →
+adversarial readiness. Phase 1 is now implemented; the phases below record
+the roadmap and its exit criteria so nothing is claimed before it is built.
+
+### Phase status
+
+| Phase | Scope | Status |
+|---|---|---|
+| 0 | Provenance labels (SIMULATED / MEASURED / ATTESTED / REPRODUCED) | Implemented — the four states are the `provenance.source_type` enum; the finding API returns `provenanceLabel`; simulated is structurally locked to `candidate` |
+| 1 | The evidence schema, before any UI | **Implemented** — `schemas/finding.schema.json` + `src/lib/estate/finding-schema.ts` + the gate at `/api/evidence/finding` |
+| 2 | Minimal backend, server-side chain | Partial — the estate's WORM chains exist (chain.jsonl, 28k+ entries; EdgeEvent hash chain); the finding gate seals only eligible findings; external Merkle-root anchoring (Phase 2 proper) is NOT yet built |
+| 3 | One real vertical slice | Not started — decision required: ESG utility route vs private-security route |
+| 4 | Agents as untrusted producers | Not started — agent output must enter as `candidate` with `observer.type: "agent"` and can only transition via a separate retester's `cross_check` (the schema already enforces this) |
+| 5 | Dashboard as thin client | Not started |
+| 6 | Adversarial readiness | Partial — `verify-chain.js` (offline) and `/api/edge/verify` exist; red-team pass + external reviewer outstanding |
+
+### Phase 1 artifacts
+
+| Artifact | Role |
+|---|---|
+| `schemas/finding.schema.json` | JSON Schema (draft 2020-12, `urn:vvu:schema:finding:0.1.0`) with the two conditional rules baked in |
+| `src/lib/estate/finding-schema.ts` | Runtime gate: `validateFinding()` (structural mirror incl. conditionals), `chainEligible()` (the garbage-in guard), `provenanceLabel()` |
+| `src/app/api/evidence/finding/route.ts` | POST gate (422 reject / store candidate / seal eligible) + GET list |
+| `scripts/verify-finding-schema.ts` | The exit-criterion oracle — 18 assertions, runnable standalone with bun |
+| prisma `Finding` model | Candidate store; `chainSeq`/`chainHash` recorded only on commit; POPIA: personal data behind opaque refs, only commitments reach the chain |
+
+### The chain-eligibility rule (enforced in code)
+
+```
+ELIGIBLE FOR CHAIN ⟺ status == "reproduced"
+                     AND provenance.environment == "production"
+                     AND provenance.source_type ∈ {measured, attested, reproduced}
+                     AND provenance.attestation.verification_result == "valid"
+                     AND provenance.cross_check.result == "reproduced"
+```
+
+The chain payload carries ONLY commitments (finding id, claim, artifact
+hash, asset, provenance labels) — never raw artifacts, never personal data.
+
+### New success gates
+
+- **G15 · Invalid findings cannot be created**
+  `bun scripts/verify-finding-schema.ts` → 18 passed, 0 failed, exit 0.
+- **G16 · The API gate rejects at the boundary**
+  `curl -X POST /api/evidence/finding` with a finding missing `artifact` →
+  `422 {"error":"FINDING_REJECTED","code":"MISSING_FIELD"}`.
+- **G17 · Candidates never reach the chain**
+  POST a valid candidate → `200`, `chainCommitted: false`; the Finding row
+  exists, no `finding.commit` EdgeEvent is created.
+- **G18 · Only full-proof findings commit, and the chain verifies**
+  POST a reproduced + production + attested + cross-checked finding → `201`
+  with `chainSeq`; then `POST /api/edge/verify` → `verdict: "VERIFIED_UNBROKEN"`
+  with terminal hash matching the seal response.
+
+### Decisions still open (from the critique)
+
+1. Which vertical first for Phase 3 (industrial ESG vs private security).
+2. Who the independent verifier/audit partner is (their requirements shape the schema).
+3. Where the anchors live (public chain, TSA, or both) — Phase 2 proper.

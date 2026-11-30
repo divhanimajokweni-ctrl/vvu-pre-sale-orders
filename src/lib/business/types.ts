@@ -141,6 +141,7 @@ export type CommandCenterView =
   | 'grid' // Operational Grid (spreadsheet)
   | 'integrations' // Integration Hub
   | 'ledger' // WORM ledger (existing ChainView)
+  | 'presale' // Pre-Sale One-Pager — prices + Kariega V2 proof + QR (VVU Telemetry + VVU Net)
   | 'estate' | 'pipeline' | 'models' | 'events' | 'chain' | 'agents' | 'hydro' | 'outreach' // operations modules
   | 'twin' // Planetary Digital Twin (Gqeberha massing · hydro-basin · neural observatory)
   | 'perry' // Perry digital-twin avatar — the embodied face of the agent mesh (LLM + TTS lip-sync)

@@ -13,7 +13,7 @@
 // ============================================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Camera, Droplets, FlaskConical, Gauge, Radio, RefreshCw, Send, Waves, Zap } from 'lucide-react'
+import { Activity, AlertTriangle, Camera, Droplets, FlaskConical, Gauge, Radio, RefreshCw, Send, Waves, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
@@ -260,6 +260,15 @@ export function HydroView() {
               title={isLive ? 'Manually arm the gateway and create a PENDING event — the ESP32-S3-CAM then POSTs frames to confirm.' : 'Force a snapshot burst regardless of posterior (SIM)'}
             >
               <Zap className="h-3.5 w-3.5 mr-1.5" aria-hidden /> {isLive ? 'MANUAL TRIGGER' : 'FORCE TRIGGER'}
+            </Button>
+            {/* LIFE TWIN — open the 3D Gqeberha-Struandale pipeline twin (Fed by the FastAPI+PyTorch infer service on :8000 via the gateway). */}
+            <Button
+              variant="outline" size="sm"
+              onClick={() => window.open('/life-twin.html', '_blank', 'noopener')}
+              className="h-9 border-[var(--k-cyan)]/40 bg-[var(--k-cyan-t)] text-[#67e8f9] hover:bg-[#06b6d4]/25 hover:text-[#67e8f9] font-mono text-[10px] tracking-wide"
+              title="Open the 3D pipeline digital twin — fed live by the PyTorch infer service (FastAPI :8000)"
+            >
+              <Activity className="h-3.5 w-3.5 mr-1.5" aria-hidden /> LIFE TWIN · 3D
             </Button>
           </div>
         </div>

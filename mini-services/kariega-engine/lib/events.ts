@@ -12,7 +12,7 @@
 import { createHash } from 'node:crypto'
 import canonicalize from 'canonicalize'
 import type { CVEventInfo } from '../../../src/lib/kariega/types'
-import { PIPELINE } from '../../../src/lib/kariega/vocabulary'
+import { PIPELINE, WINDOWS } from '../../../src/lib/kariega/vocabulary'
 
 export interface EventHooks {
   commitReceipt(payload: Record<string, unknown>, metaExtra?: Record<string, unknown>): { seq: number }
@@ -109,7 +109,7 @@ export class EventStream {
     }
 
     // Merkle batch every N events — event-stream integrity marker
-    if (this.batch.length >= PIPELINE.EVENT_BATCH_SIZE) {
+    if (this.batch.length >= WINDOWS.EVENT_BATCH_SIZE) {
       const root = merkleRoot(this.batch)
       const alarms = this.batchAlarms
       const snipped = this.batchSnipped
@@ -120,7 +120,7 @@ export class EventStream {
         type: 'EVENT_RECEIPT',
         reason: 'CV_DETECTION',
         batch: true,
-        batch_size: PIPELINE.EVENT_BATCH_SIZE,
+        batch_size: WINDOWS.EVENT_BATCH_SIZE,
         alarms,
         snipped,
         merkle_root: root,
