@@ -19,7 +19,7 @@ evidence pack, the WORM chain evidence, and the narrative + gate toolkits.
 ## The Two Products
 
 - **VVU Telemetry** — water / farm / factory (Isuzu) / software. Passive, read-only proof. The agent replies with signed proof: PASS / SUSPECT / SENSOR_ABSENT + timestamp + hash. We never control a customer's machine, valve, or pump.
-- **VVU Net** — WiFi / house / shop / school. Board 1 grabs fibre / LTE / public WiFi; Board 2 becomes the customer's private WiFi + VPN + Agent. Commands: `SPEED` · `WHO` · `BOOST` · `GUEST 1H` · `BLOCK TIKTOK` · `KIDS OFF 9PM`.
+- **VVU Net** — WiFi / house / shop / school. Board 1 grabs fibre / LTE / public WiFi; Board 2 becomes the customer's private WiFi + VPN + Agent. Commands: `SPEED` · `WHO` · `BOOST` · `GUEST 1H` · `BLOCK TIKTOK` · `KIDS OFF 9PM`. Pay-as-you-go: **FibreTime micro-vouchers — R5/day**, 16-digit codes typed on the Board 2 keypad (`firmware/board2_voucher_host.cpp` — ESP32-C3 SuperMini V2, hardware HMAC-SHA256, anti-replay, USB CDC-ACM receipts).
 
 ## Prices (of record — WHITEPAPER.md §6)
 
