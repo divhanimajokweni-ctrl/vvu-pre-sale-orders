@@ -23,6 +23,8 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include "mbedtls/md.h"
+#include "nvs_flash.h"
+#include "nvs.h"
 
 // -------------------------------------------------------------------
 // Hardware Pin Definitions
@@ -52,7 +54,23 @@ char keys[ROW_NUM][COL_NUM] = {
 #define SCREEN_HEIGHT 64
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 
-static const char DEVICE_SECRET[] = "VVU-KEY-2026-KARIEGA-EPISTEMIC-SECRET-KEY";
+// FIX (2026-12 bench build): the draft hardcoded DEVICE_SECRET as a guessable
+// string in source ("VVU-KEY-2026-KARIEGA-EPISTEMIC-SECRET-KEY" — rejected,
+// burned; see VVU_IP_PROTECTION.md Round-3 adjudication). The key is now
+// loaded from NVS (namespace "vvu-sec", key "hmac_key") at boot, provisioned
+// by firmware/vvu-box-bench (provisioner or --inject from the offline vault).
+// An unprovisioned unit HALTS fail-closed — it never verifies with a weak key.
+static char DEVICE_SECRET[65] = {0};  // NVS-backed HMAC key (64 hex chars)
+static bool hmac_key_loaded = false;
+
+static bool load_hmac_key_nvs() {
+  nvs_handle_t h;
+  if (nvs_open("vvu-sec", NVS_READONLY, &h) != ESP_OK) return false;
+  size_t len = sizeof(DEVICE_SECRET) - 1;
+  esp_err_t err = nvs_get_str(h, "hmac_key", DEVICE_SECRET, &len);
+  nvs_close(h);
+  return (err == ESP_OK && len >= 32);
+}
 static uint32_t last_seen_seq = 0;
 static bool voucher_active = true;
 static String input_buffer = "";
@@ -105,6 +123,7 @@ bool verify_hmac(const TelemetryPacket* pkt) {
 // -------------------------------------------------------------------
 void OnDataRecv(const uint8_t * mac, const uint8_t *incomingData, int len) {
   if (len != sizeof(TelemetryPacket)) return;
+  if (!hmac_key_loaded) return;  // fail-closed: never verify without the provisioned key
 
   memcpy(&last_pkt, incomingData, sizeof(TelemetryPacket));
 
@@ -153,6 +172,22 @@ char getKey() {
 // -------------------------------------------------------------------
 void setup() {
   Serial.begin(115200);
+
+  // Load the provisioned HMAC key FIRST — fail-closed on any failure.
+  esp_err_t nret = nvs_flash_init();
+  if (nret == ESP_ERR_NVS_NO_FREE_PAGES || nret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+    nvs_flash_erase();
+    nret = nvs_flash_init();
+  }
+  hmac_key_loaded = (nret == ESP_OK) && load_hmac_key_nvs();
+  if (!hmac_key_loaded) {
+    Serial.println("[CRITICAL] NVS 'vvu-sec'/'hmac_key' not provisioned — HALTING (fail-closed).");
+    Serial.println("           Provision with firmware/vvu-box-bench (provisioner or --inject).");
+    pinMode(LED_FAIL_PIN, OUTPUT);
+    digitalWrite(LED_FAIL_PIN, HIGH);
+    while (true) { delay(1000); }
+  }
+  Serial.println("[SECURITY] Hardware HMAC key loaded from NVS.");
 
   pinMode(LED_PASS_PIN, OUTPUT);
   pinMode(LED_FAIL_PIN, OUTPUT);

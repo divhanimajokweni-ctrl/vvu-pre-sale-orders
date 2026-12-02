@@ -37,6 +37,14 @@ keys.csv
 *_secret*
 *_private*
 
+# ── VVU bench key vault & injection header (raw HMAC keys — NEVER committed) ──
+# firmware/vvu-box-bench/vault/keys.jsonl holds the per-device box keys that
+# bench_provision.py captures from the device CSPRNG (mode 0600). The inject
+# header is generated transiently for Board 2 builds and deleted after.
+firmware/vvu-box-bench/vault/
+firmware/vvu-box-bench/src/inject_key.h
+firmware/vvu-box-bench/sdkconfig
+
 # ── ESP32 / PlatformIO / ESP-IDF build artifacts ──────────────────────────────
 .pio/
 .esptool/
@@ -49,3 +57,14 @@ managed_components/
 *.onnx
 *.pt
 *.safetensors
+
+# ── publication firewall (VVU-IP-2026-V1 Part 7) — local-only, never committed ──
+# These exist in the founder's working tree but are withheld from the public
+# release repository until the CIPC provisional is lodged (pre-filing
+# disclosure destroys novelty). Tracked copies are removed on sight.
+db/identity-key.json
+VVU_IP_PROTECTION.md
+src/components/kariega/ip-protection-view.tsx
+firmware/board1_csi_ble_dualstack.cpp
+firmware/provision_nvs.cpp
+firmware/vvu-box-bench/
