@@ -481,8 +481,8 @@ nav.liquid-nav {
       </div>
       <div class="kpi">
         <span class="kpi-label">WORM Head</span>
-        <span class="kpi-value" id="kpi-worm" style="font-size:13px;">E965B01D</span>
-        <span class="kpi-sub" id="kpi-worm-seq">seq 4821</span>
+        <span class="kpi-value" id="kpi-worm" style="font-size:13px;">—</span>
+        <span class="kpi-sub" id="kpi-worm-seq">seq —</span>
       </div>
     </div>
 
@@ -863,7 +863,7 @@ nav.liquid-nav {
       </div>
       <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);line-height:1.7;">
         <div>Root: <span style="color:var(--cyan);" id="mmr-root">0x7f8a...9d2e</span></div>
-        <div>Chain head: <span style="color:var(--cyan);" id="mmr-head">E965B01D</span></div>
+        <div>Chain head: <span style="color:var(--cyan);" id="mmr-head">—</span></div>
         <div>Verification: <span style="color:var(--green);">O(log n) · 17 hashes for 250,000 entries</span></div>
         <div>Canonicalization: <span style="color:var(--cyan);">RFC 8785 (JSON Canonicalization)</span></div>
         <div>Signer: <span style="color:var(--amber);">ATECC608B slot 1 (CAVP-tested primitives, not FIPS-validated)</span></div>
@@ -1687,6 +1687,31 @@ function renderLedger() {
 }
 
 // =====================================================================
+// REAL WORM CHAIN HEAD (No-Primitives Law: never display a fabricated head —
+// read the live head + seq from the engine via the app API; fail closed to a
+// SIM tag if unreachable. The old static "E965B01D" value was fabricated.)
+// =====================================================================
+async function loadRealChainHead() {
+  const short = (h) => (h ? h.slice(0, 8).toUpperCase() : 'OFFLINE');
+  let chain = null;
+  try {
+    const res = await fetch('/api/v1/business/state', { cache: 'no-store' });
+    if (res.ok) {
+      const d = await res.json();
+      if (d && d.ok && d.chain && d.chain.head) chain = d.chain;
+    }
+  } catch (_) { /* fail closed below */ }
+  const head = chain ? short(chain.head) : 'SIM · ENGINE OFFLINE';
+  for (const id of ['kpi-worm', 'mmr-head']) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = head;
+  }
+  const seqEl = document.getElementById('kpi-worm-seq');
+  if (seqEl && chain) seqEl.textContent = 'seq ' + chain.seq;
+  if (chain) appState.wormSeq = chain.seq;
+}
+
+// =====================================================================
 // BOOT
 // =====================================================================
 document.addEventListener('DOMContentLoaded', () => {
@@ -1694,6 +1719,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const active = document.querySelector('.nav-item.active');
     if (active) switchView(active);
   }, 50);
+
+  loadRealChainHead();
+  setInterval(loadRealChainHead, 15000);
 
   initThree();
   bindControls();

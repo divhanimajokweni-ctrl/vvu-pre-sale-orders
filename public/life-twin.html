@@ -1246,7 +1246,7 @@
           <div style="border-top: 1px solid var(--outline-variant); padding-top: var(--space-md);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xs);">
               <span class="kicker">WORM Hash-Chained Audit Feed (SHA-256)</span>
-              <span class="mono kicker" id="worm-head-label">HEAD: E965B01D</span>
+              <span class="mono kicker" id="worm-head-label">HEAD: 2cb11cee</span>
             </div>
             <div class="worm-list" id="worm-feed"></div>
           </div>
@@ -1339,7 +1339,7 @@
         F: 165,
         A: 18,
         T: 19.5,
-        hash: `E965B01D`
+        hash: `2cb11cee`
       })),
       particles: [],
       hbk: {
@@ -1367,9 +1367,9 @@
         { id: `ANM-209`, segment: `Struandale Branch (km 9.4)`, stage: `Detected Anomaly`, loss: `0.9 L/s`, radius: `690 m` }
       ],
       wormLog: [
-        { seq: 1, ts: `08:00:00`, event: `BOOT_GENESIS`, detail: `WORM Chain anchored at E965B01D · 6/6 VVU-HG nodes online`, kind: `ok`, prevHash: `00000000`, hash: `E965B01D` }
+        { seq: 1, ts: `08:00:00`, event: `BOOT_GENESIS`, detail: `WORM Chain anchored at 2cb11cee · 6/6 VVU-HG nodes online`, kind: `ok`, prevHash: `00000000`, hash: `2cb11cee` }
       ],
-      lastWormHash: `E965B01D`
+      lastWormHash: `2cb11cee`
     };
 
     // Seed 240 HBK particles
@@ -3081,9 +3081,9 @@
       initParticles();
       appState.tick = 0;
       appState.wormLog = [
-        { seq: 1, ts: new Date().toTimeString().slice(0, 8), event: `SYSTEM_RESET`, detail: `Simulation reset to Gqeberha–Struandale baseline`, kind: `ok`, prevHash: `00000000`, hash: `E965B01D` }
+        { seq: 1, ts: new Date().toTimeString().slice(0, 8), event: `SYSTEM_RESET`, detail: `Simulation reset to Gqeberha–Struandale baseline`, kind: `ok`, prevHash: `00000000`, hash: `2cb11cee` }
       ];
-      appState.lastWormHash = `E965B01D`;
+      appState.lastWormHash = `2cb11cee`;
       renderWormFeed();
       stepSimulation();
       saveStateSafe();

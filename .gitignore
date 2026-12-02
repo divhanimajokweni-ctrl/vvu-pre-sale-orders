@@ -23,3 +23,29 @@ Thumbs.db
 # misc
 tsconfig.tsbuildinfo
 next-env.d.ts
+
+# ── hardware secrets, keys & provisioning binaries (VVU-IP-2026-V1 Pillar 2) ─
+# NVS / key provisioning artifacts are NEVER committed. The HMAC key lives in
+# device NVS + the offline vault, never in source, CSV, or chat.
+nvs_keys.bin
+keys.csv
+*.pem
+*.key
+*.crt
+*.pfx
+*.p12
+*_secret*
+*_private*
+
+# ── ESP32 / PlatformIO / ESP-IDF build artifacts ──────────────────────────────
+.pio/
+.esptool/
+build/
+sdkconfig.old
+sdkconfig.local
+managed_components/
+
+# ── model weights & training artifacts ────────────────────────────────────────
+*.onnx
+*.pt
+*.safetensors

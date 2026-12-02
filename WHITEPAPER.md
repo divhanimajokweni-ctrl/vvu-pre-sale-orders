@@ -138,6 +138,35 @@ And the fail-closed rejects — the box never invents a reading:
 {"verified":false,"error":"REPLAY_DETECTED","seq":172}
 ```
 
+### The Host Software — `firmware/board2_daemon.js` — The Zero-API-Cost Stack
+
+Board 2's host side is a plain Node.js daemon (`board2_daemon.js`) that reads the CDC-ACM JSON stream from `/dev/ttyACM0` and runs a four-stage pipeline. The design goal: **zero external cloud API dependencies, zero recurring SaaS fees (no Twilio, no Firebase, no paid AWS subscriptions), zero vendor lock-in.**
+
+```
+[ Board 1: Headless Field Node ]
+               │
+               ▼  2.4 GHz ESP-NOW peer-to-peer packet
+[ Board 2: Host Mesh Dongle ]
+               │
+               ▼  USB CDC-ACM /dev/ttyACM0 serial JSON stream
+[ Node.js Host Daemon — board2_daemon.js ]
+               │
+               ├─► 1. Local HMAC-SHA256 verification + monotonicity check
+               ├─► 2. Puter.js KV storage (api.puter.com/v2/kv/set)
+               │       └─ zero-cost serverless key-value persistence + web app hosting
+               ├─► 3. Webhook event dispatcher (WhatsApp / Discord / custom bridge)
+               └─► 4. Local Whisper / audio bus — offline voice announcements
+```
+
+| Stage | Implementation |
+|---|---|
+| Signature & replay gate | Canonical core (`{node,seq,ts,p_bar,t_c,db,state}`) re-verified against the pre-shared secret with HMAC-SHA256; any packet with `seq <= lastSeq` for that node is rejected as a replay — the daemon trusts nothing the voucher box has not already proven, and proves it again |
+| Persistence | Verified telemetry snapshots written to Puter's free key-value cloud store (`vvu:node:<node_id>:telemetry`) via `api.puter.com/v2/kv/set` — zero monthly infrastructure CapEx; static dashboards host on Puter the same way |
+| Alerting | Direct webhook POST dispatch (WhatsApp bridge / Discord / custom) on any `state !== 'PASS'` verdict (e.g. `BEARING_CAVITATION`, `PRESSURE_DROP`) — no paid messaging API in the loop |
+| Offline audio | Local Whisper / audio bus fires on-critical announcements (e.g. `p_bar < 2.0`) on the host machine — telemetry voice alerts keep working through fibre / internet cuts |
+
+Configuration is environment-only (`BOARD2_PORT`, `VVU_HMAC_KEY`, `VVU_WEBHOOK_URL`) — no secrets in the repo. Headless Board 1 pilot node reference: `firmware/vvu_headless_pilot_node_schematic.png` (IP67 PVC box, G1/4 brass transducer, DS18B20 probe, ESP-NOW to the Board 2 USB-C host dongle).
+
 ## 5. Kariega V2 — Validation
 
 This is not theory. Kariega V2 was tested.
@@ -192,7 +221,7 @@ Why R1,499? It covers hardware + time. It is cheap enough for a manager to appro
 
 ### Fleet Lease Ladder — VVU-AGMT-2026-V1
 
-For customers who prefer rent-first / Hardware-as-a-Service over buying, the full 6-tier fleet-lease ladder is a separate agreement of record: **VVU_RATE_CARD.md (VVU-AGMT-2026-V1)**. Summary: VVU Net Voucher R5/day · VVU Net Home R350/mo (or R500 once + R199/mo) · Business & Retail from R799/mo · Surveillance & Farms from R1,499/mo · Industrial & OEM from R2,499/mo · Municipal & Enterprise custom quote. Under every fleet tier the hardware remains VVU-owned capital property; the R1,499 pilot fee is 100% credited on conversion to a 12–36 month HaaS lease. The WhatsApp agent auto-sends the pilot link with this ladder whenever a customer selects Business / Shop / Farm / Factory (see VVU_PRODUCTS.md — Discovery Script).
+For customers who prefer rent-first / Hardware-as-a-Service over buying, the full 6-tier fleet-lease ladder is a separate agreement of record: **VVU_RATE_CARD.md (VVU-AGMT-2026-V1)**. Summary: VVU Net Voucher R5/day · VVU Net Home R399/mo (or R500 once + R199/mo) · Business & Retail from R799/mo · Surveillance & Farms from R1,499/mo · Industrial & OEM from R2,499/mo · Municipal & Enterprise custom quote. Under every fleet tier the hardware remains VVU-owned capital property; the R1,499 pilot fee is 100% credited on conversion to a 12–36 month HaaS lease. The WhatsApp agent auto-sends the pilot link with this ladder whenever a customer selects Business / Shop / Farm / Factory (see VVU_PRODUCTS.md — Discovery Script).
 
 ## 7. Why VVU Wins
 

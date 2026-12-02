@@ -49,11 +49,39 @@ Template reply (keep it short, plain WhatsApp language):
 
 Rules:
 - **ALWAYS send the pilot link with the ladder** — never the ladder alone, never the link alone.
-- Home / house customer → offer **R350/mo all-in** (or R500 once + R199/mo) + the 14-Day Free Take-Back Pilot, not the R1,499 pilot.
+- Home / house customer → offer **R399/mo all-in** (or R500 once + R199/mo) + the 14-Day Free Take-Back Pilot, not the R1,499 pilot.
 - Cash / unbanked / "like airtime" → **FibreTime voucher, R5/day** (16-digit code on the Board 2 keypad).
 - Community / stokvel / school SGB / committee → send the **Ubuntu Pools waiting-list link**: `https://wa.me/27623506594?text=Ubuntu%20Pools%20waiting%20list%20%E2%80%94%20add%20me%20(stokvel%20model).`
 - Municipal / metro / water corridor → **do not quote**. Book a discovery call: "Custom scope — governed by written MoA. Let me set up a call with Divhani."
 - Prices of record for this ladder: `VVU_RATE_CARD.md` (VVU-AGMT-2026-V1). If a price is not there or in WHITEPAPER.md §6, it does not exist.
+
+---
+
+## Board Types & Scale Pricing — Full Matrix (of record: `VVU_BOARD_TYPES_PRICING.csv`)
+
+The 10-configuration fleet matrix. If a configuration is not in this table, it does not exist.
+
+| Board type | Acquisition | Upfront | Recurring | Segment |
+|---|---|---|---|---|
+| Board 1: Headless Mesh Node (Pilot) | 14-Day Free Take-Back Pilot | R0 (lent) | R0 (pilot period) | Residential / starter pilot validation |
+| Board 1 & 2: Home Internet & Telemetry | RENT (primary push) | R0 | R399/mo | Home internet + sensor telemetry |
+| Board 1 & 2: Home Internet (Buy) | BUY — only if customer insists | R500 once | R199/mo | Home ownership preference (6-mo breakeven disincentive) |
+| Board 2: FibreTime Voucher Box | Micro-voucher PAYG | R500 once | R5/day | Low-income / off-grid cash economy |
+| Board 1 & 2: Home+ Smart Home | RENT (fleet) | R0 | From R499/mo | Smart home / multi-room telemetry |
+| Board 1 & 2: Business & Spaza Pack | RENT (fleet) | R0 | From R799/mo | Spaza shops, salons, small commercial |
+| Board 1 & 2: Surveillance & VLM Vision | RENT / HaaS | R0 | From R1,499/mo | Commercial estates, private security |
+| Board 1 & 2: Industrial Manufacturing | HaaS / Shadow Pilot | R1,499 (90-day pilot) | From R2,499/mo | Tier-1 automotive (Isuzu), stamping press lines |
+| Board 1 & 2: Municipal Infrastructure | Custom / tender | Custom | Custom (annual) | Nelson Mandela Bay / municipal water utilities |
+
+Handoff rules (verbatim from the CSV — the agent never overrides these):
+
+- **Home is a RENT push.** Poster price R399/mo, auto-quote on 1:1 WhatsApp. The buy option (R500 + R199/mo) is only quoted if the customer explicitly insists on buying.
+- **Spaza / Business & Surveillance: NEVER quote R399.** These are R799+ / R1,499+ tiers. Trigger: "Let me check with Divhani" → pre-order call.
+- **Industrial:** R1,499 90-Day Shadow Pilot → 100% credited to the Year-1 invoice on conversion.
+- **Municipal:** strictly "Book a Demo" → direct founder consultation (Divhani). Never self-serve.
+- Headless pilot node: R0 lent for 14 days — WhatsApp agent control, ESP-NOW mesh, zero-risk take-back → converts to Home rent R399/mo.
+
+*Price ruling (Divhani, 2026): the Home poster price is R399/mo — R350/mo was below cost and has been withdrawn from every document of record. The marketing poster (`marketing/vvu-net-poster-R399-APPROVED.jpg`) headline "HOME INTERNET FROM R399/MO" is now aligned with the CSV and VVU-AGMT-2026-V1. Still open: the poster's R120/MO / R200/MO callout matches no document of record — do not quote those figures until separately ruled.*
 
 ---
 
@@ -72,6 +100,13 @@ Prices (Telemetry only):
 - Factory / Isuzu: **R499/mo** (annual R4,990)
 
 ---
+
+## VVU Box v1 — Single Enclosure (Locked Fleet Standard)
+
+Both boards in ONE 100 × 100 × 40 mm IP67 PVC box (per the 1:1 edge drill template + Technician Work-Order SOP v2): Board 1 (Field Node) on the floor, Board 2 (Voucher Host) 12 mm above on standoffs. 10-minute single-visit install · one USB-C 5V power input · hardwired inter-board UART (GPIO 20↔21 crossed) replacing open-air ESP-NOW RF · lid carries the 4×4 voucher keypad + 0.96" OLED · USB-C + master ON/OFF switch share the same front wall · PG7 sensor gland + breather on the bottom · single VVU security tamper screw seals the lid. Hardware BOM ~R285.
+
+- **Price of record: R399/mo all-in Home rent (VVU-AGMT-2026-V1).** The single-enclosure spec v1.0 still prints "R350/mo" — that figure is superseded by the 2026 price ruling (R350 withdrawn, below cost). Never quote R350 for the box.
+- The console PRE-SALE view carries an interactive 3D viewer of the box turning by R = R_z(ψ) R_y(θ) R_x(φ) with live cos/sin matrices — the corner (1,1,1) never changes length (RRᵀ = I, det R = 1).
 
 ## VVU Net — for WiFi / House / Shop / School
 
@@ -116,4 +151,5 @@ MVP path (do not build a custom router from scratch):
 - Pilot payment: bank transfer only, receipted under WORM chain.
 - Phone number = the customer's single ID. Reference format is issued 1:1 after they join.
 - POPIA / MNDA signed before any install.
+- IP protection & licensing of record: `VVU_IP_PROTECTION.md` (VVU-IP-2026-V1) — patent pipeline, copyright headers, MNDA `VVU-NDA-AUT-001`, licensing tiers A/B/C, Three Doors. Pre-filing confidential — Class A only.
 - We never promise a job. We never promise money. We never invent a reading.

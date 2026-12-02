@@ -1,5 +1,10 @@
 /**
+ * (c) 2026 Vaguely Vanity (Pty) Ltd t/a Venture Vision Ubuntu.
+ * All Rights Reserved. Confidential, Proprietary, and Trade Secret.
+ * Unauthorized copying, decompilation, or distribution is strictly prohibited.
+ *
  * Venture Vision Ubuntu (VVU) — Board 2 (Host Keypad Voucher Box) Firmware
+ * Proprietary architecture: see VVU_IP_PROTECTION.md (VVU-IP-2026-V1).
  * Target MCU: ESP32-C3 SuperMini V2 (Dual-Core @ 240 MHz)
  * 
  * Features:

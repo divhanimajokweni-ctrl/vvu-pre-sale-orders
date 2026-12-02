@@ -30,7 +30,7 @@ const PART_A = [
     tier: '2. VVU Net · Home (Rent-First Poster Offer)',
     hardware: 'Board 1 Edge Node + Board 2 Host Gateway',
     billing: 'Monthly EFT / Debit Order (All-in fleet lease)',
-    rate: 'R350.00 / month',
+    rate: 'R399.00 / month',
     rateNote: 'or R500 once + R199/mo',
     pilot: '14-Day Free Take-Back Pilot ("Breaks = fixed; dislike = taken back")',
     strong: true,
@@ -65,6 +65,20 @@ const PART_A = [
     rateNote: 'Discovery call required',
     pilot: 'Governed by written MoA & independent verification protocol',
   },
+]
+
+// The board-type fleet matrix — of record: VVU_BOARD_TYPES_PRICING.csv.
+// Never edit a price here without editing the CSV first.
+const BOARD_TYPES = [
+  { type: 'Board 1 · Headless Mesh Node (Pilot)', acq: '14-Day Free Take-Back Pilot', upfront: 'R0 (lent)', recurring: 'R0 (pilot period)', segment: 'Residential / starter pilot validation' },
+  { type: 'Boards 1+2 · Home Internet & Telemetry', acq: 'RENT (primary push)', upfront: 'R0', recurring: 'R399/mo', segment: 'Home internet + sensor telemetry', strong: true },
+  { type: 'Boards 1+2 · Home Internet (Buy)', acq: 'BUY — only if customer insists', upfront: 'R500 once', recurring: 'R199/mo', segment: 'Home ownership preference (6-mo breakeven disincentive)' },
+  { type: 'Board 2 · FibreTime Voucher Box', acq: 'Micro-voucher PAYG', upfront: 'R500 once', recurring: 'R5/day', segment: 'Low-income / off-grid cash economy (Steynsburg / Kariega)' },
+  { type: 'Boards 1+2 · Home+ Smart Home', acq: 'RENT (fleet)', upfront: 'R0', recurring: 'From R499/mo', segment: 'Smart home / multi-room telemetry' },
+  { type: 'Boards 1+2 · Business & Spaza Pack', acq: 'RENT (fleet)', upfront: 'R0', recurring: 'From R799/mo', segment: 'Spaza shops, salons, small commercial' },
+  { type: 'Boards 1+2 · Surveillance & VLM Vision', acq: 'RENT / HaaS', upfront: 'R0', recurring: 'From R1,499/mo', segment: 'Commercial estates, private security' },
+  { type: 'Boards 1+2 · Industrial Manufacturing', acq: 'HaaS / Shadow Pilot', upfront: 'R1,499 (90-day pilot)', recurring: 'From R2,499/mo', segment: 'Tier-1 automotive (Isuzu), stamping press lines' },
+  { type: 'Boards 1+2 · Municipal Infrastructure', acq: 'Custom / tender', upfront: 'Custom (bespoke PO)', recurring: 'Custom (annual)', segment: 'Nelson Mandela Bay / municipal water utilities' },
 ]
 
 export function RateCardView() {
@@ -149,7 +163,7 @@ export function RateCardView() {
             <div className="k-panel border-[var(--k-border-hi)] p-4 print:border print:border-slate-300 print:bg-white">
               <h3 className="text-[12px] font-bold text-[var(--k-text)] print:text-black">2. Fleet Ownership, Maintenance &amp; Epistemic Doctrine</h3>
               <ul className="mt-2 space-y-2 text-[11px] leading-relaxed text-[var(--k-muted)] print:text-slate-800">
-                <li><span className="font-semibold text-[var(--k-text)] print:text-black">Retained Asset Ownership:</span> Under all Rent-First (R350/mo) and HaaS Fleet Lease tiers, all physical hardware (Board 1, Board 2, sensors, and enclosures) remains the sole capital property of Venture Vision Ubuntu (Pty) Ltd.</li>
+                <li><span className="font-semibold text-[var(--k-text)] print:text-black">Retained Asset Ownership:</span> Under all Rent-First (R399/mo) and HaaS Fleet Lease tiers, all physical hardware (Board 1, Board 2, sensors, and enclosures) remains the sole capital property of Venture Vision Ubuntu (Pty) Ltd.</li>
                 <li><span className="font-semibold text-[var(--k-text)] print:text-black">All-Inclusive Swap Warranty:</span> VVU covers all hardware faults, sensor drift, and firmware updates for the duration of an active lease. Faulty nodes are swapped on-site by VVU at no charge (excluding willful physical damage or theft).</li>
                 <li><span className="font-semibold text-[var(--k-text)] print:text-black">No Invented Certainty &amp; POPIA Compliance:</span> VVU systems enforce fail-closed reporting (SENSOR_ABSENT on signal loss — never interpolated estimates). No biometric, facial, or personal customer surveillance data is stored; all telemetry is processed within South Africa in compliance with POPIA (Act 4 of 2013).</li>
               </ul>
@@ -172,13 +186,70 @@ export function RateCardView() {
             <div className="grid grid-cols-[10rem_1fr] items-end gap-2">
               <span className="font-semibold text-[var(--k-text)] print:text-black">Selected Tier / Pilot:</span>
               <span className="leading-relaxed">
-                [ ] Home R350/mo &nbsp;&nbsp; [ ] R1,499 90-Day Business Pilot
+                [ ] Home R399/mo &nbsp;&nbsp; [ ] R1,499 90-Day Business Pilot
               </span>
               <span className="font-semibold text-[var(--k-text)] print:text-black">Site / Node Count:</span>
               <span className="border-b border-dashed border-[var(--k-border-hi)] print:border-slate-400">&nbsp;</span>
               <span className="font-semibold text-[var(--k-text)] print:text-black">VVU Convener:</span>
               <span className="leading-relaxed">Mihle Iviwe Majokweni · Venture Vision Ubuntu</span>
             </div>
+          </div>
+        </div>
+
+        {/* ── Board Types & Scale Pricing (the fleet matrix) ─────────── */}
+        <div className="mt-5">
+          <h2 className="flex items-center gap-2 font-mono text-[11px] font-bold tracking-wide text-[var(--k-text)] uppercase print:text-black">
+            Board Types &amp; Scale Pricing — of record: VVU_BOARD_TYPES_PRICING.csv
+          </h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full border-collapse text-[12px]">
+              <thead>
+                <tr className="border-b border-[var(--k-border-hi)] text-left font-mono text-[9px] tracking-wide text-[var(--k-muted)] uppercase print:border-slate-400 print:text-slate-700">
+                  <th className="py-2 pr-3">Board type</th>
+                  <th className="px-3 py-2">Acquisition model</th>
+                  <th className="px-3 py-2">Upfront</th>
+                  <th className="px-3 py-2">Recurring</th>
+                  <th className="py-2 pl-3">Segment</th>
+                </tr>
+              </thead>
+              <tbody>
+                {BOARD_TYPES.map((r) => (
+                  <tr key={r.type} className={`border-b border-dashed border-[var(--k-border)] ${r.strong ? 'text-[var(--k-text)]' : 'text-[var(--k-muted)]'} print:border-slate-200`}>
+                    <td className={`py-2.5 pr-3 font-semibold ${r.strong ? 'text-[var(--k-cyan)] print:text-black' : ''}`}>{r.type}</td>
+                    <td className="px-3 py-2.5">{r.acq}</td>
+                    <td className="px-3 py-2.5 font-mono whitespace-nowrap">{r.upfront}</td>
+                    <td className="px-3 py-2.5 font-mono font-bold whitespace-nowrap text-[var(--k-text)] print:text-black">{r.recurring}</td>
+                    <td className="py-2.5 pl-3">{r.segment}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-[10px] leading-relaxed text-[var(--k-muted)] print:text-slate-600">
+            Handoff rules: Home is a RENT push (R399/mo auto-quote 1:1 on WhatsApp; buy option R500 + R199/mo only if the customer insists).
+            Spaza / Business &amp; Surveillance are R799+ / R1,499+ tiers — never quote R399; trigger “Let me check with Divhani” → pre-order call.
+            Municipal: strictly “Book a Demo” → founder consultation.
+          </p>
+        </div>
+
+        {/* ── Headless pilot node schematic ───────────────────────────── */}
+        <div className="mt-5">
+          <h2 className="font-mono text-[11px] font-bold tracking-wide text-[var(--k-text)] uppercase print:text-black">
+            Board 1 Headless Pilot Node — Technical Overview
+          </h2>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
+            <img
+              src="/board1-headless-schematic.png"
+              alt="Board 1 headless pilot node: IP67 PVC box (no screen, no LED) with G1/4 brass transducer and DS18B20 temp probe; ESP32-C3 SuperMini V2 pinout (ADC1_CH0 pressure, OneWire temp, I2S MEMS mic, 2.4GHz ESP-NOW mesh to the Board 2 USB-C host dongle)"
+              className="w-full max-w-xl rounded-md border border-[var(--k-border)] print:border print:border-slate-300"
+            />
+            <p className="text-[11px] leading-relaxed text-[var(--k-muted)] print:text-slate-800 sm:max-w-xs">
+              Stripped-down 4x4 PVC IP67 box — no OLED, no LEDs, no keypad. G1/4 brass pressure transducer (ADC1_CH0), DS18B20 temp probe
+              (OneWire), INMP441 I2S MEMS mic (audio input), SW-18020P vibration. Signs what it hears on-board and streams it over
+              2.4 GHz ESP-NOW to the Board 2 USB-C host dongle — the daemon on the host re-verifies the HMAC before anything is stored or said.
+              Host software of record: <span className="font-mono text-[var(--k-cyan)] print:text-black">firmware/board2_daemon.js</span> —
+              Puter.js KV persistence + webhook dispatch + offline Whisper audio, zero cloud API fees.
+            </p>
           </div>
         </div>
 
@@ -200,7 +271,7 @@ export function RateCardView() {
       </section>
 
       <p className="font-mono text-[10px] text-[var(--k-muted)] print:hidden">
-        Document of record: VVU_RATE_CARD.md (VVU-AGMT-2026-V1) · Prices of record: WHITEPAPER.md §6 + Part A ladder above · Never invent a price.
+        Documents of record: VVU_RATE_CARD.md (VVU-AGMT-2026-V1) + VVU_BOARD_TYPES_PRICING.csv · Prices of record: WHITEPAPER.md §6 + the ladders above · Never invent a price.
       </p>
     </div>
   )

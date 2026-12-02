@@ -13,6 +13,7 @@
 import { QrCode, MessageCircle, ShieldCheck, Wifi, Droplets, Factory, Server, Home, Users, ScrollText } from 'lucide-react'
 import { SectionTitle } from './shared'
 import { useCommandCenter } from '@/store/command-center'
+import { VvuBox3D } from './vvu-box-3d'
 
 const POOLS_LINK =
   'https://wa.me/27623506594?text=' +
@@ -116,6 +117,9 @@ export function PreSaleView() {
           </div>
         </div>
       </section>
+
+      {/* VVU Box v1 — the single-enclosure product, turning in 3D */}
+      <VvuBox3D />
 
       {/* Prices */}
       <section className="k-panel p-5 sm:p-6">
