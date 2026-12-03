@@ -119,12 +119,21 @@ def ask_question(q: str = Query(..., description="Query string for VVU knowledge
     Query endpoint: Searches VVU docs + Kiwix/OSM, formats 1-sentence WhatsApp response.
     Never crashes, never invents prices/PINs, never returns empty.
     """
-    start_time = time.time()
+    t0 = time.perf_counter()
+    retrieval_ms = 0.0
+    llm_ms = 0.0
+    llm_used = False
     
     try:
+        t_r = time.perf_counter()
         chunks = retrieve_context(q)
-        answer = format_whatsapp_response(q, chunks)
-        sources = [c["source"] for c in chunks]
+        retrieval_ms = round((time.perf_counter() - t_r) * 1000, 2)
+
+        result = format_whatsapp_response(q, chunks)
+        answer = result["message"]
+        llm_ms = result["llm_ms"]
+        llm_used = result["llm_used"]
+        sources = [c.get("source", "VVU Field SOP") if isinstance(c, dict) else "VVU Field SOP" for c in chunks]
         status = "OK"
     except Exception as e:
         # Hard fail-closed fallback
@@ -132,14 +141,20 @@ def ask_question(q: str = Query(..., description="Query string for VVU knowledge
         sources = ["VVU Field SOP"]
         status = f"FALLBACK_TRIGGERED ({str(e)})"
 
-    latency_ms = round((time.time() - start_time) * 1000, 2)
+    total_ms = round((time.perf_counter() - t0) * 1000, 2)
 
+    # Latency honesty: retrieval (FTS5) and LLM (1.5B SLM) are reported
+    # separately. total_ms == retrieval_ms + llm_ms only when the LLM ran.
     return JSONResponse(content={
         "query": q,
         "answer": answer,
         "sources": sources,
         "status": status,
-        "latency_ms": latency_ms
+        "retrieval_ms": retrieval_ms,
+        "llm_ms": llm_ms,
+        "llm_used": llm_used,
+        "total_ms": total_ms,
+        "latency_ms": total_ms  # kept for backwards compatibility
     })
 
 @app.get("/", response_class=HTMLResponse)
