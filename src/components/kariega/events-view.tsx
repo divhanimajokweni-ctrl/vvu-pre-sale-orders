@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react'
 import { Eye, Radio, GitBranch, Crosshair } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useKariega } from '@/store/kariega'
-import { PIPELINE } from '@/lib/kariega/vocabulary'
+import { PIPELINE, WINDOWS } from '@/lib/kariega/vocabulary'
 import { SectionTitle, SimBadge, Stat, fmtTime, shortHash } from './shared'
 import { cn } from '@/lib/utils'
 
@@ -72,7 +72,7 @@ export function EventsView() {
         {withMerkle.length > 0 && withMerkle[0].merkleRoot && (
           <div className="mt-3 rounded-md border border-[#a78bfa]/30 bg-[var(--k-purple-t)] px-3 py-2 text-[10px] font-mono text-[#c4b5fd] flex flex-wrap items-center gap-2">
             <GitBranch className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span className="shrink-0">event-stream merkle root (batch {PIPELINE.EVENT_BATCH_SIZE}):</span>
+            <span className="shrink-0">event-stream merkle root (batch {WINDOWS.EVENT_BATCH_SIZE}):</span>
             <span className="k-value truncate">{withMerkle[0].merkleRoot}</span>
             {withMerkle[0].receiptSeq != null && <span className="shrink-0 text-[var(--k-muted)]">· receipt seq {withMerkle[0].receiptSeq}</span>}
           </div>
@@ -132,7 +132,7 @@ export function EventsView() {
           })}
         </div>
         <p className="k-label !normal-case !tracking-normal !text-[10px] mt-3 leading-relaxed text-[var(--k-faint)]">
-          The 35% threshold trades missed detections against alarm fatigue. Only ALARM SENT events commit EVENT_RECEIPTs to the WORM chain — snipped events stay in the stream but are not evidence. Every {PIPELINE.EVENT_BATCH_SIZE} events a Merkle root is committed for end-to-end stream integrity.
+          The 35% threshold trades missed detections against alarm fatigue. Only ALARM SENT events commit EVENT_RECEIPTs to the WORM chain — snipped events stay in the stream but are not evidence. Every {WINDOWS.EVENT_BATCH_SIZE} events a Merkle root is committed for end-to-end stream integrity.
         </p>
       </div>
     </div>

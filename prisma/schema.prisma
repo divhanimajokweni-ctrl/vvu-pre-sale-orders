@@ -341,3 +341,27 @@ model EstateSetting {
   value     String
   updatedAt DateTime @updatedAt
 }
+
+// Phase 1 — evidence-first rebuild: the Finding record. A finding enters as a
+// candidate; only chain-eligible (reproduced + production + attested +
+// cross-checked) findings are sealed to the WORM chain, recording the chain
+// seq here. Personal data never lives inline (POPIA) — only opaque pointers.
+model Finding {
+  id          String   @id @default(cuid())
+  findingId   String   @unique // f_ + 32 hex
+  status      String // candidate | captured | reproduced | failed
+  sourceType  String // simulated | measured | attested | reproduced
+  environment String // production | staging | test | simulation
+  claimStmt   String // claim.statement (searchable)
+  assetId     String // asset_anchor.asset_id
+  artifactHash String // artifact.hash (commitment — the only thing that reaches the chain)
+  payload     String // full validated finding JSON (canonical)
+  chainSeq    Int? // set ONLY when sealed to the WORM chain
+  chainHash   String? // chain hash of the sealed link
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status])
+  @@index([sourceType])
+  @@index([assetId])
+}

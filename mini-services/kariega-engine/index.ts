@@ -80,7 +80,22 @@ function syncNext(payload: Record<string, unknown>) {
 
 // ── Commit + broadcast plumbing ─────────────────────────────────────────────
 function commit(type: string, payload: Record<string, unknown>, metaExtra: Record<string, unknown> = {}): { seq: number; entry: ChainEntry } {
-  const entry = chain.append({ type, ...payload, sim: true }, { sim: true, engine: 'kariega-engine', ...metaExtra })
+  let entry: ChainEntry
+  try {
+    entry = chain.append({ type, ...payload, sim: true }, { sim: true, engine: 'kariega-engine', ...metaExtra })
+  } catch (err) {
+    // CHAIN_FORK_GUARD (fail-closed single-writer guard, chain.ts): another
+    // process appended while our in-memory tip was stale (typically a hot-
+    // reload overlap leaving a zombie writer). Adopt the durable file state
+    // and retry EXACTLY once — this writer is the designated single writer;
+    // a zombie that hits the guard without recovery wedges and stops writing
+    // (which is exactly what we want). If the retry still refuses, the tick
+    // fails loudly — never silently fork.
+    if (!(err instanceof Error) || !err.message.startsWith('CHAIN_FORK_GUARD')) throw err
+    console.warn(`[chain] ${err.message.split('—')[0].trim()} — reopening and retrying once`)
+    chain.reopen()
+    entry = chain.append({ type, ...payload, sim: true }, { sim: true, engine: 'kariega-engine', ...metaExtra })
+  }
   mesh.attribute(type)
   io.emit('chain:append', entry)
   return { seq: entry.seq, entry }
@@ -278,11 +293,28 @@ function businessAnomaly(code: string): { ok: boolean; message?: string; error?:
   return { ok: true, message: `thermal drill injected on ${code} — APU temp will cross 85°C (SIM)` }
 }
 
-/** Business WORM append — the Next.js business routes proxy every receipt here. */
+/**
+ * Business WORM append — the Next.js business routes proxy every receipt here.
+ * v2.1: appendDedup — external producer payloads are fingerprinted
+ * (VVU-DEDUP-v1, the (box_serial, msg_seq) UNIQUE-equivalent). A re-delivered
+ * payload inside the 15-min dedup window is idempotent: it returns the
+ * ORIGINAL seq instead of minting a duplicate entry (the epoch-0 corruption
+ * class: ingest restart → re-POST → duplicate seqs). Internal engine receipts
+ * (heartbeats, ticks — time-varying, single-writer owned) use commit().
+ */
 function commitBusiness(type: string, source: string, actor: string, payload: Record<string, unknown>, sim: boolean) {
-  const entry = chain.append({ type, source, ...payload, ...(sim ? { sim: true } : {}) }, { actor, engine: 'kariega-engine', ...(sim ? { sim: true } : {}) })
-  io.emit('chain:append', entry)
-  return { seq: entry.seq, entry }
+  const { duplicate, seq, entry } = chain.appendDedup(
+    { type, source, ...payload, ...(sim ? { sim: true } : {}) },
+    { actor, engine: 'kariega-engine', ...(sim ? { sim: true } : {}) },
+  )
+  if (duplicate) {
+    // re-delivery — the entry is already on chain; do NOT broadcast a second
+    // chain:append (the UI would render a ghost commit). Report it honestly.
+    console.log(`[chain] DEDUP: ${type} from ${source} is a re-delivery of seq ${seq} — no new entry`)
+    return { seq, entry, duplicate }
+  }
+  if (entry) io.emit('chain:append', entry)
+  return { seq, entry, duplicate }
 }
 
 function businessTick() {

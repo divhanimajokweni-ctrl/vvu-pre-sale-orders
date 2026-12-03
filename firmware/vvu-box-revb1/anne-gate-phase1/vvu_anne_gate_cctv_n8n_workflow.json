@@ -1,0 +1,171 @@
+{
+  "name": "VVU Gate + Dahua/Hikvision CCTV Snapshot Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vvu-anne-gate",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "node-webhook",
+      "name": "VVU Box Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "cond-is-alert",
+              "leftValue": "={{ $json.body.grab_snapshot }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "node-if-alert",
+      "name": "Is Alert Event?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-brand",
+              "name": "camera_brand",
+              "value": "DAHUA",
+              "type": "string"
+            },
+            {
+              "id": "cfg-ip",
+              "name": "camera_ip",
+              "value": "192.168.1.108",
+              "type": "string"
+            },
+            {
+              "id": "cfg-url",
+              "name": "snapshot_url",
+              "value": "={{ ($json.camera_brand || 'DAHUA') === 'HIKVISION' ? 'http://' + ($json.camera_ip || '192.168.1.108') + '/ISAPI/Streaming/channels/101/picture' : 'http://' + ($json.camera_ip || '192.168.1.108') + '/cgi-bin/snapshot.cgi?channel=1' }}",
+              "type": "string"
+            },
+            {
+              "id": "cfg-caption",
+              "name": "alert_caption",
+              "value": "={{ $json.body.event === 'ALERT:CRITICAL_GATE_AND_CCTV' ? '🚨 CRITICAL BREACH — Gate OPEN + Person Spotted at ' + $now.setZone('Africa/Johannesburg').toFormat('HH:mm:ss') + ' (Magnet FAILED + Cam Trigger)' : ($json.body.event === 'ALERT:GATE_OPEN_NO_CODE' ? '⚠️ OPEN GATE CAUTION — Gate opened WITHOUT code at ' + $now.setZone('Africa/Johannesburg').toFormat('HH:mm:ss') + ' (Magnet FAILED)' : ($json.body.event === 'ALERT:CCTV_PERIMETER_SPOT' ? '👁️ PERIMETER MOVEMENT — Camera detected activity near gate at ' + $now.setZone('Africa/Johannesburg').toFormat('HH:mm:ss') : '⚠️ GATE STILL OPEN (>45s) — Please check gate.')) }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "node-config",
+      "name": "Camera Config & SAST Caption",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [640, 220]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.snapshot_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpDigestAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          },
+          "timeout": 4000
+        }
+      },
+      "id": "node-grab-jpeg",
+      "name": "Grab Live JPEG",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 220],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "cond-has-binary",
+              "leftValue": "={{ Boolean($binary && $binary.data) }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "node-has-jpeg",
+      "name": "Snapshot Captured?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1100, 220]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "27000000000",
+        "messageType": "image",
+        "mediaDataSource": "binary",
+        "binaryPropertyName": "data",
+        "caption": "={{ $node['Camera Config & SAST Caption'].json.alert_caption }}"
+      },
+      "id": "node-wa-image",
+      "name": "Send WhatsApp Photo Alert",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [1340, 140]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $env.WHATSAPP_PHONE_NUMBER_ID }}",
+        "recipientPhoneNumber": "27000000000",
+        "textBody": "={{ $node['Camera Config & SAST Caption'].json.alert_caption + '\\n(Snapshot offline — check NVR feed)' }}"
+      },
+      "id": "node-wa-fallback",
+      "name": "Send WhatsApp Text Fallback",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [1340, 320]
+    }
+  ],
+  "connections": {
+    "VVU Box Webhook": {
+      "main": [[{ "node": "Is Alert Event?", "type": "main", "index": 0 }]]
+    },
+    "Is Alert Event?": {
+      "main": [
+        [{ "node": "Camera Config & SAST Caption", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Camera Config & SAST Caption": {
+      "main": [[{ "node": "Grab Live JPEG", "type": "main", "index": 0 }]]
+    },
+    "Grab Live JPEG": {
+      "main": [[{ "node": "Snapshot Captured?", "type": "main", "index": 0 }]]
+    },
+    "Snapshot Captured?": {
+      "main": [
+        [{ "node": "Send WhatsApp Photo Alert", "type": "main", "index": 0 }],
+        [{ "node": "Send WhatsApp Text Fallback", "type": "main", "index": 0 }]
+      ]
+    }
+  }
+}

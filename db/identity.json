@@ -1,5 +1,8 @@
 {
-  "publicKey": "MCowBQYDK2VwAyEAPnc1IWlmu7vpblXB2cJK+Tb4XI01lEFTcejWO+Jpk1E=",
-  "createdAt": "2026-11-20T09:44:01.560Z",
-  "note": "KARIEGA MLOps C&C · demo estate identity · SIM"
+  "publicKey": "MCowBQYDK2VwAyEAUEo8vWEFV74awok4ShW/0U+EwVoMfloXzu8hnKKJX9E=",
+  "pqPublicKey": "MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAET1yzE1Dsl6AybG0uygLvRog0R+HrQqMDFrExZ+FZmneQYFZCodRGpjPNAMmWTs7WcqTujRkUZXKqPBzpDKLsBwrHEAuvqxtq7tp0BzElEcHBcS1DOUFQNpVLogkEKeBP",
+  "pqAlgo": "ECDSA-P384-SHA384",
+  "epoch": 1,
+  "createdAt": "2026-12-03T09:13:34.687Z",
+  "note": "Epoch-1 rotated identity (hybrid). The epoch-0 key is REVOKED — see epoch0-identity.json."
 }

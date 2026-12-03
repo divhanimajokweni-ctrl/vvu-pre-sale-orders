@@ -36,7 +36,7 @@ interface EstateTick {
   }[]
 }
 
-interface KariegaStore {
+export interface KariegaStore {
   booted: boolean
   connected: boolean
   engineDown: boolean

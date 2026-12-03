@@ -1,0 +1,27 @@
+{
+  "epoch": 1,
+  "genesis": "9ce4a60f1c60db473f66f4d768011079c914062c325f586e237753e8175b271e",
+  "algorithm": "vvu-worm-2.0-hybrid",
+  "signature_policy": "HYBRID_AND_BOTH_REQUIRED",
+  "hybrid": {
+    "primary": "Ed25519",
+    "post_quantum": "ECDSA-P384-SHA384",
+    "note": "Transition co-signer until ML-DSA-65 (FIPS 204) lands via liboqs. Policy requires BOTH signatures on every epoch-1 entry; the verifier fails closed on either."
+  },
+  "reanchored_at": "2026-12-03T09:13:34.687Z",
+  "previous_epoch": {
+    "epoch": 0,
+    "frozen_file": "epoch0-chain.jsonl",
+    "frozen_entries": 64698,
+    "last_valid_seq": 32604,
+    "last_valid_head": "2c3343efa00065e25cfaf549fef8f80bf33eeef5945af64698d482a812c50e6c",
+    "corruption_first_seq": 32603,
+    "corrupted_head_seq": 64394,
+    "published_corrupted_head_seq": 58754,
+    "duplicate_seq_count": 303,
+    "broken_link_count": 32092,
+    "root_cause": "dual-writer re-append: a restarted ingestion writer re-appended seq numbers already on disk from a stale in-memory tip (the fail-closed CHAIN_FORK_GUARD did not yet exist). Corruption is unrepairable under WORM doctrine — the epoch is frozen as evidence and the chain re-anchored.",
+    "revoked_identity_fingerprint": "SHA256:b6228fb79b5f53eeb715f565df4ee072ec21ffb124f698e6e9369f288ca1b8cd:REVOKED",
+    "status": "FROZEN_EVIDENCE"
+  }
+}

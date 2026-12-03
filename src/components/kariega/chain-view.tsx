@@ -25,6 +25,10 @@ interface ChainPage {
     entriesCount: number
     identity: { publicKey: string; createdAt: string } | null
     chainPath: string
+    epoch?: number
+    algorithm?: string
+    signaturePolicy?: string
+    previousEpochFrozenAs?: string
   }
   entries: ChainEntry[]
 }
@@ -109,9 +113,14 @@ export function ChainView() {
             >
               <ShieldCheck className="h-3.5 w-3.5 mr-1.5" aria-hidden /> VERIFY CHAIN
             </Button>
-            <a href="/api/chain/export?file=chain" download="chain.json">
+            <a href="/api/chain/export?file=chain" download="chain.jsonl">
               <Button variant="outline" size="sm" className="h-9 border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] text-[var(--k-muted)] hover:bg-[var(--k-panel-hi2)] font-mono text-[9px] tracking-widest">
-                <Download className="h-3 w-3 mr-1.5" aria-hidden /> CHAIN.JSON
+                <Download className="h-3 w-3 mr-1.5" aria-hidden /> CHAIN.JSONL
+              </Button>
+            </a>
+            <a href="/api/chain/export?file=epoch" download="epoch.json">
+              <Button variant="outline" size="sm" className="h-9 border-[var(--k-border-hi)] bg-[var(--k-panel-hi)] text-[var(--k-muted)] hover:bg-[var(--k-panel-hi2)] font-mono text-[9px] tracking-widest">
+                <Download className="h-3 w-3 mr-1.5" aria-hidden /> EPOCH
               </Button>
             </a>
             <a href="/api/chain/export?file=identity" download="identity.json">
@@ -127,11 +136,20 @@ export function ChainView() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-3">
           <Stat label="Entries" value={meta?.entriesCount ?? 0} tone="cyan" />
           <Stat label="Seq" value={meta?.seq ?? 0} />
           <Stat label="Head" value={<span title={meta?.head}>{shortHash(meta?.head, 10)}</span>} />
           <Stat label="Identity (Ed25519)" value={<span title={meta?.identity?.publicKey}>{shortHash(meta?.identity?.publicKey, 12)}</span>} />
+          <Stat
+            label="Epoch"
+            value={
+              typeof meta?.epoch === 'number' && meta.epoch >= 1
+                ? <span title={`${meta.algorithm ?? 'vvu-worm-2.0-hybrid'} · ${meta.signaturePolicy ?? ''}${meta.previousEpochFrozenAs ? ` · epoch 0 frozen as ${meta.previousEpochFrozenAs}` : ''}`}>{meta.epoch} · hybrid</span>
+                : '0 · legacy'
+            }
+            tone="cyan"
+          />
         </div>
 
         {verifyResult && (
@@ -147,7 +165,7 @@ export function ChainView() {
               <div className="text-[10px] mt-1">{verifyResult.failure.mode} at seq {verifyResult.failure.atSeq ?? '—'} · {verifyResult.failure.message}</div>
             )}
             <div className="text-[9px] text-[var(--k-faint)] mt-1.5">
-              Verified {fmtTime(verifyResult.verifiedAt)} · offline verifier: node scripts/verify-chain.js db/chain.json db/identity.json
+              Verified {fmtTime(verifyResult.verifiedAt)} · offline verifier: node scripts/verify-chain.js db/chain.jsonl db/identity.json db/epoch.json
             </div>
           </div>
         )}
@@ -179,7 +197,7 @@ export function ChainView() {
         <SectionTitle
           right={
             <div className="flex items-center gap-2">
-              <span className="k-label hidden sm:flex items-center gap-1"><Link2 className="h-3 w-3" aria-hidden /> RFC 8785 · SHA-256 · Ed25519</span>
+              <span className="k-label hidden sm:flex items-center gap-1"><Link2 className="h-3 w-3" aria-hidden /> RFC 8785 · SHA-256 · Ed25519 + P-384</span>
               <span className="k-label flex items-center gap-1"><Lock className="h-3 w-3" aria-hidden /> VVU-SOURCE-v1 / VVU-CHAIN-v1</span>
             </div>
           }

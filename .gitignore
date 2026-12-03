@@ -1,54 +1,107 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-local-*
-.claude
-.z-ai-config
+# build / runtime
+node_modules/
+.next/
+out/
 *.log
 dev.log
-dev.out.log
-test
-prompt
+.env
+.env.*
+!.env.example
 
-server.log
-# Skills directory
-/skills/
+# agent workspace (not product)
+agent-ctx/
+tool-results/
+download/
+upload/
+.zscripts/
+screenshots/.DS_Store
+
+# os
+.DS_Store
+Thumbs.db
+
+# misc
+tsconfig.tsbuildinfo
+next-env.d.ts
+
+# ── hardware secrets, keys & provisioning binaries (VVU-IP-2026-V1 Pillar 2) ─
+# NVS / key provisioning artifacts are NEVER committed. The HMAC key lives in
+# device NVS + the offline vault, never in source, CSV, or chat.
+nvs_keys.bin
+keys.csv
+*.pem
+*.key
+*.crt
+*.pfx
+*.p12
+*_secret*
+*_private*
+
+# ── VVU bench key vault & injection header (raw HMAC keys — NEVER committed) ──
+# firmware/vvu-box-bench/vault/keys.jsonl holds the per-device box keys that
+# bench_provision.py captures from the device CSPRNG (mode 0600). The inject
+# header is generated transiently for Board 2 builds and deleted after.
+firmware/vvu-box-bench/vault/
+firmware/vvu-box-bench/src/inject_key.h
+firmware/vvu-box-bench/sdkconfig
+
+# ── ESP32 / PlatformIO / ESP-IDF build artifacts ──────────────────────────────
+.pio/
+.esptool/
+build/
+sdkconfig.old
+sdkconfig.local
+managed_components/
+
+# ── model weights & training artifacts ────────────────────────────────────────
+*.onnx
+*.pt
+*.safetensors
+
+# ── publication firewall (VVU-IP-2026-V1 Part 7) — local-only, never committed ──
+# Withheld from the public release repository until the CIPC provisional is
+# lodged (pre-filing disclosure destroys novelty). Tracked copies are removed
+# on sight — both here and in the release clone.
+db/identity-key.json
+VVU_IP_PROTECTION.md
+src/components/kariega/ip-protection-view.tsx
+firmware/board1_csi_ble_dualstack.cpp
+firmware/provision_nvs.cpp
+firmware/vvu-box-bench/
+
+# ── epoch-1 re-anchoring & device provisioning (from hybrid-ledger review) ───
+# Device HMAC vaults (server-side copies of per-box keys) and temporary NVS
+# partition artifacts are NEVER committed.
+vault_device_keys.jsonl
+*device_keys*.jsonl
+temp_*_nvs.*
+nvs_*.bin
+nvs_*.csv
+# Server signing keys for the re-anchored epoch (classical + PQ): files only.
+secrets_epoch*/
+*pq_keys*.json
+*.der
+# SQLite runtime state of a future epoch-1 ledger (exported JSONL is the evidence)
+db/*.sqlite
+db/*.sqlite-wal
+db/*.sqlite-shm
+# runtime ingest-dedup ledger (rebuilt per epoch; never evidence)
+db/dedup.json
+
+# ── comms-bridge generated artifacts (:3021) ─────────────────────────────────
+# The FTS5 index + gate_events memory is regenerated from app/docs by
+# `python3 -m app.indexer` (or at Docker build time) — never committed.
+comms-bridge/vvu_knowledge.db
+comms-bridge/**/__pycache__/
+
+# ── credential hygiene — tokens are pasted, used transiently, revoked ────────
+# No GitHub PAT, API token, or credential cache may ever be committed or
+# stored in a file in this tree. Paste-only: use via env/extraheader,
+# then revoke at the provider.
+github_pat*
+*.token
+.token_cache
+.git-credentials
+
+# ── chain identity private key (Ed25519 + PQ) — NEVER committed ──────────────
+db/identity-key.json

@@ -125,6 +125,10 @@ export interface ChainMeta {
   entriesCount: number
   identity: { publicKey: string; createdAt: string }
   chainPath: string
+  /** Active epoch (v2.0 hybrid re-anchoring) — present from epoch 1 onward. */
+  epoch?: number
+  algorithm?: string
+  signaturePolicy?: string
 }
 
 export interface ChainEntry {
@@ -160,6 +164,10 @@ export interface VerifyResult {
   failure?: { mode: VerifyFailureMode; atSeq?: number; message: string }
   warnings: string[]
   verifiedAt: string
+  /** Active epoch (v2.0 hybrid) — present from epoch 1 onward. */
+  epoch?: number
+  /** The frozen evidence file of the previous epoch (graveyard pointer). */
+  previousEpochFrozenAs?: string
 }
 
 // ── Engine snapshot (GET /state + socket engine:snapshot)

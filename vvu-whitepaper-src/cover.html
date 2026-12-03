@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Playfair+Display:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  @page { size: 794px 1123px; margin: 0; }
+  :root {
+    --c-bg: #f1f0ef;
+    --c-accent: #8c7325;
+    --c-text: #1c1b19;
+    --c-muted: #87847d;
+    --c-mid: #675c3c;
+    --c-surface: #e9e8e6;
+  }
+  html, body { margin: 0; padding: 0; width: 794px; height: 1123px; background: var(--c-bg); font-family: 'Inter', sans-serif; }
+  @media screen {
+    html { height: auto; display: flex; justify-content: center; min-height: 100vh; background: var(--c-bg); }
+    body { transform-origin: top center; scale: min(1, calc(100vw / 794), calc(100vh / 1123)); margin: 0 auto; box-shadow: 0 0 60px rgba(0,0,0,0.12); }
+  }
+  .cover { width: 794px; height: 1123px; position: relative; border: none; outline: none; box-shadow: none; }
+
+  /* Layer 1 - background grid, clipped */
+  .layer1 { position: absolute; inset: 0; overflow: hidden; z-index: 1; }
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(103, 92, 60, 0.05) 0.5px, transparent 0.5px),
+      linear-gradient(to bottom, rgba(103, 92, 60, 0.05) 0.5px, transparent 0.5px);
+    background-size: 50px 50px;
+  }
+
+  /* Layer 2 - structure: thick vertical anchor line */
+  .layer2 { position: absolute; inset: 0; z-index: 2; }
+  .anchor-line { position: absolute; left: 95px; top: 112px; bottom: 112px; width: 6px; background: var(--c-accent); }
+
+  /* Layer 3 - content, offset 2U right of the thick line */
+  .layer3 { position: absolute; inset: 0; z-index: 3; }
+  .kicker {
+    position: absolute; left: 175px; top: 168px;
+    font-size: 16pt; font-weight: 400; letter-spacing: 3pt;
+    text-transform: uppercase; color: var(--c-text); opacity: 0.6;
+    max-width: 520px;
+  }
+  .hero {
+    position: absolute; left: 175px; top: 300px;
+    font-family: 'Playfair Display', serif;
+    font-size: 50pt; font-weight: 900; line-height: 1.15;
+    color: var(--c-text); max-width: 540px;
+  }
+  .summary {
+    position: absolute; left: 175px; top: 560px;
+    font-size: 16pt; font-weight: 400; line-height: 1.6;
+    color: var(--c-text); opacity: 0.85; max-width: 470px;
+  }
+  .meta {
+    position: absolute; left: 175px; top: 800px;
+    font-size: 17pt; font-weight: 500; line-height: 1.5;
+    color: var(--c-mid); max-width: 500px;
+  }
+  .meta .sub { font-size: 13pt; font-weight: 400; color: var(--c-muted); margin-top: 10px; }
+  .footer {
+    position: absolute; left: 175px; bottom: 118px;
+    font-size: 11pt; font-weight: 400; letter-spacing: 1.5pt;
+    text-transform: uppercase; color: var(--c-text); opacity: 0.6;
+    max-width: 540px;
+  }
+</style>
+</head>
+<body>
+  <div class="cover">
+    <div class="layer1"><div class="grid"></div></div>
+    <div class="layer2"><div class="anchor-line"></div></div>
+    <div class="layer3">
+      <div class="kicker">VVU Whitepaper &middot; The Witness Architecture</div>
+      <div class="hero">Venture<br>Vision<br>Ubuntu</div>
+      <div class="summary">Fail-closed telemetry, WORM receipt chains, and evidence you can re-verify without trusting us. Every number in this paper carries its provenance label &mdash; SIM, PROSPECTIVE, or MEASURED &mdash; and no claim outruns its witness.</div>
+      <div class="meta">
+        Mihle Iviwe Majokweni &mdash; Director and Chief
+        <div class="sub">Kariega Command and Control &middot; Eastern Cape, South Africa</div>
+      </div>
+      <div class="footer">Version 1.0&nbsp;&middot;&nbsp;30 November 2026&nbsp;&middot;&nbsp;Tier 1 &mdash; Non-Enabling&nbsp;&middot;&nbsp;NDA VVU-NDA-AUT-001</div>
+    </div>
+  </div>
+</body>
+</html>

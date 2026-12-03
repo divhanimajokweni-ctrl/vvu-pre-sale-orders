@@ -80,7 +80,7 @@ export function PerryAgentChat() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const blobUrlRef = useRef<string | null>(null)
 
-  const wormHead = business?.worm?.head ?? business?.chain?.head ?? ''
+  const wormHead = business?.chain?.head ?? ''
   const agentsOnline = engine.agents.filter((a) => a.status !== 'offline').length
   // alert if a recent fail-closed/leak event (< 5s)
   const lastNotice = engine.lastEventNotice

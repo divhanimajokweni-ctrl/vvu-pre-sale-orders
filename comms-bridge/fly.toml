@@ -1,0 +1,49 @@
+# Fly.io configuration for VVU Comms-Bridge (:3021)
+app = "vvu-comms-bridge"
+primary_region = "jnb"
+
+# Auto-sleep when idle to cost almost nothing — these are TOP-LEVEL keys in
+# fly.toml (inside [[services]] they are silently ignored and the machine
+# would never auto-stop).
+auto_stop_machines = true
+auto_start_machines = true
+min_machines_running = 0
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "3021"
+  PYTHONUNBUFFERED = "1"
+  KIWIX_ENDPOINT = "http://localhost:8080/search"
+  LLM_ENDPOINT = "http://localhost:11434/api/generate"
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 3021
+
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+    force_https = true
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+
+  [[services.ports]]
+    port = 3021
+    handlers = ["http"]
+
+  [services.concurrency]
+    type = "connections"
+    hard_limit = 25
+    soft_limit = 20
+
+[[services.http_checks]]
+  interval = "15s"
+  timeout = "2s"
+  grace_period = "5s"
+  method = "get"
+  path = "/health"
+  protocol = "http"

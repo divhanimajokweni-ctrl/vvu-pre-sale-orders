@@ -1,0 +1,114 @@
+KARIEGA-EPOCH-01 - CLOSED EVIDENCE EPOCH - RUN LOG
+====================================================
+Run date: 2026-11-29 (SAST, Africa/Johannesburg)
+Operator: Mihle Iviwe Majokweni - Director and Chief, Venture Vision Ubuntu
+Skill:    kariega-epoch-1 (installed verbatim; executed exactly as written)
+Pack:     /home/z/my-project/download/Kariega_Epoch_1_Locked/
+Formula:  Projection = fold(Genesis, ProofLog, Epoch)
+Data:     SIM ONLY (Sprint 1). One epoch = one data type. Not hardware.
+          Every number below comes from this run and carries its label.
+
+=== STEP 1: FREEZE GENESIS  [/kariega-epoch-1-genesis] ===
+FROZEN  Epoch_1_Genesis.json
+genesis_sha256 = ae7670deecb9b790ddd6bd1eda9234d3b031ac7bf57b6bba4e39edb2583abadf
+threshold frozen = 6.281781435012817 (rule: q95 x 3.0, train split only)
+data_type = SIM (one type only)
+Corridor frozen from study v1.2: N1 Bird Street headworks (km 0.00, 4.80 bar)
+  -> N2 Richmond Hill (km 2.45) -> N3 Neave/Korsten (km 6.10, 4.25 bar)
+  -> N4 Struandale South (km 9.65) -> N5 Struandale/Kariega (km 11.80, 3.70 bar).
+  NOTE: skill draft said 10.8 km; study v1.2 says 11.8 km (N5 at km 11.80).
+  Genesis froze the study value; discrepancy recorded in the register.
+Window: 2026-11-23T00:00:00+02:00 to 2026-11-29T23:59:59+02:00 (7 days).
+Genesis is closed. Corrections require KARIEGA-EPOCH-02.
+
+=== STEP 2+3: COLLECT PROOFLOG, RUN THE WITNESS  [/kariega-epoch-1-prooflog] ===
+Model files verified against Genesis hashes before any scoring: 4/4 OK.
+anchor (genesis sha256) : ae7670deecb9b790ddd6bd1eda9234d3b031ac7bf57b6bba4e39edb2583abadf
+receipts                : 107 (100 STREAM + 6 FAULT_PROBE + 1 DROP_PROBE)
+chain head              : 55e249c30f30a4d2c0cb9802bc883c55355613526af3df4adbd78980d25a88b2
+verdicts                : {'PARKED': 102, 'SUSPECT': 4, 'SENSOR_ABSENT': 1}
+splits                  : {'TRAIN': 70, 'HELDOUT': 30, 'BENCH': 7}
+held-out false alarms   : 0 of 30  (Sprint 1 target: 0 of 30)
+full-stream SUSPECT     : 0 of 100
+threshold               : 6.281781435012817 - NOT retuned
+Determinism: score(stream) run twice - identical, digit for digit.
+Held-out manifest cross-checked against the stream by timestamp: 30/30 agree.
+VAE outputs: PARKED / SUSPECT / SENSOR_ABSENT only. No FAIL. FAIL is human-only.
+Drop probe: EMPTY channels, EMPTY error, verdict SENSOR_ABSENT. Never zero.
+
+=== STEP 4: FOLD THE PROJECTION  [/kariega-epoch-1-fold] ===
+plate  1/12  Plate_01_Line_StreamErrorTimeline_E1.png
+plate  2/12  Plate_02_Scatter_ChannelField_E1.png
+plate  3/12  Plate_03_Histogram_ErrorDistribution_E1.png
+plate  4/12  Plate_04_Bar_ThresholdLadder_E1.png
+plate  5/12  Plate_05_Pie_VerdictComposition_E1.png
+plate  6/12  Plate_06_Sunburst_ReceiptTaxonomy_E1.png
+plate  7/12  Plate_07_Line_SeveritySweep_E1.png
+plate  8/12  Plate_08_Scatter_HeldoutField_E1.png
+plate  9/12  Plate_09_Bar_ProbeLadder_E1.png
+plate 10/12  Plate_10_Bar_TwinStateDrift_E1.png
+plate 11/12  Plate_11_Scatter_ChainWalk_E1.png
+plate 12/12  Plate_12_Line_PressureTrace_E1.png
+
+chain breaks            : 0
+re-score mismatches     : 0 (of 106 scoreable)
+determinism             : two scoring runs identical
+stream stats            : median 0.5235 mean 0.8438 q95 2.2923 q99 3.1164 max 4.4216
+held-out false alarms   : 0/30
+verdicts                : {'PARKED': 102, 'SUSPECT': 4, 'SENSOR_ABSENT': 1}
+projection              : Epoch_1_Projection.pdf (12 vector plates, 16:9)
+projection_sha256       : afcf5c0ad1935c06de2e54d870563a3b99d3b814732119b83e8e1a7e16ba45f3
+ALL FOLD CHECKS PASSED - epoch eligible for locking.
+No stored state was read: stream statistics, twin state and verdicts were all
+regenerated from Epoch_1_Genesis.json + Epoch_1_ProofLog.csv alone.
+
+=== STEP 5: LOCK THE EPOCH PACK  [/kariega-epoch-1-lock] ===
+Evidence workbook : Epoch_1_Evidence.xlsx  sha256 1e136e5b0467eab6e614a7276c56f003d1324c70a4f463cd6b78c6ee16739e17
+Register          : Epoch_1_Provenance_Register.md
+Folder hash (5 artifacts, register excluded):
+  c4f9c22ce329584c53fc2fe81991180ef3b6eac8b6a851dcbb44183ef406cca5
+
+Pack contents:
+  Epoch_1_Evidence.xlsx                  32,433 bytes
+  Epoch_1_Genesis.json                    5,929 bytes
+  Epoch_1_Projection.pdf                 97,573 bytes
+  Epoch_1_ProofLog.csv                   24,275 bytes
+  Epoch_1_ProofLog.hash                      78 bytes
+  Epoch_1_Provenance_Register.md          7,856 bytes
+
+STOP. Epoch 1 is closed. One Genesis. One ProofLog. One Projection.
+
+=== INDEPENDENT VERIFICATION (verify_epoch_1.py) ===
+  [PASS] all six pack artifacts present - 6 of 6
+  [PASS] witness model + threshold verify against Genesis hashes
+  [PASS] Genesis hash == chain anchor (receipt 1 prev_hash) - ae7670deecb9b790...
+  [PASS] hash chain verifies (107 receipts) - 0 breaks
+  [PASS] ProofLog.hash == recomputed head + count - head 55e249c30f30a4d2...
+  [PASS] scoring is deterministic (two runs identical)
+  [PASS] re-scored errors match ProofLog (106 scoreable) - 0 mismatches
+  [PASS] verdicts legal (PARKED/SUSPECT/SENSOR_ABSENT; FAIL forbidden)
+  [PASS] drop probe: empty channels, empty error, SENSOR_ABSENT
+  [PASS] every receipt carries a provenance label (SIM / SIM-PROBE)
+  [PASS] register records Projection sha256 correctly
+  [PASS] register records Evidence sha256 correctly
+  [PASS] register records folder hash correctly (5 artifacts, register excluded)
+  [PASS] held-out false alarms counted and reported - 0 of 30
+  [PASS] tandem status PROSPECTIVE only (no engagement claimed)
+  [PASS] v1.2 study referenced; v1.1 declared not circulated
+ALL CHECKS PASSED: 16/16
+
+=== ENVIRONMENTAL NOTES ===
+1. torch was reinstalled for this run (CPU wheel 2.15.0+cpu - the same
+   version as Sprint 1) after the environment had been reset.
+2. Step 1 must NEVER be re-run against this pack: Genesis is frozen, and a
+   rewrite would change its hash and break the chain by design.
+3. The five selected chart types (scatter, pie, line, bar, sunburst) are all
+   present among the 12 plates, plus histogram:
+   line (P1, P7, P12) - scatter (P2, P8, P11) - histogram (P3)
+   bar (P4, P9, P10) - pie (P5) - sunburst (P6).
+
+=== PROVENANCE (applies to every number above) ===
+SIM:        not hardware. SIM-PROBE: synthetic fault injection, not telemetry.
+PROSPECTIVE: commitments, not results (NMU tandem: not engaged, nothing claimed).
+Referenced study: The_Witness_and_the_Corpus_Kariega_C2C_Study_v1.2.pdf
+(v1.1 superseded, not circulated).

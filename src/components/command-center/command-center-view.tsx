@@ -31,6 +31,7 @@ import { OnboardingFunnel } from '@/components/command-center/onboarding-funnel'
 import { SectionTitle, SimBadge, Sparkline, StateChip, fmtAgo } from '@/components/kariega/shared'
 import { useBusinessState } from '@/lib/business/client'
 import { estateCounts, useKariega } from '@/store/kariega'
+import type { KariegaStore } from '@/store/kariega'
 import { useCommandCenter } from '@/store/command-center'
 import type { BusinessState } from '@/lib/business/types'
 import { cn } from '@/lib/utils'
@@ -203,7 +204,7 @@ function Kpi({ label, value, sub }: { label: string; value: React.ReactNode; sub
 
 // ── Spatial Twin widget ─────────────────────────────────────────────────────
 
-type EngineSlice = ReturnType<typeof useKariega>
+type EngineSlice = KariegaStore
 
 function SpatialTwinWidget({ business, engine }: { business: BusinessState; engine: EngineSlice }) {
   const goProtocol = useCommandCenter((s) => s.setView)

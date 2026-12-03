@@ -31,7 +31,10 @@ import {
   MessageSquare,
   Orbit,
   Power,
+  QrCode,
+  ScrollText,
   Radar,
+  ShieldCheck,
   Rows3,
   Sparkles,
   Table2,
@@ -57,8 +60,11 @@ import { ChainView } from '@/components/kariega/chain-view'
 import { AgentsView } from '@/components/kariega/agents-view'
 import { HydroView } from '@/components/kariega/hydro-view'
 import { OutreachView } from '@/components/kariega/outreach-view'
+import { PreSaleView } from '@/components/kariega/presale-view'
+import { RateCardView } from '@/components/kariega/rate-card-view'
+import { IpProtectionView } from '@/components/kariega/ip-protection-view'
 import { SimBadge, shortHash } from '@/components/kariega/shared'
-import { CommandCenterView } from '@/components/command-center/command-center-view'
+import { CommandCenterView as CommandCenterViewEl } from '@/components/command-center/command-center-view'
 import { OnboardingFunnel } from '@/components/command-center/onboarding-funnel'
 import { CommandPalette } from '@/components/command-center/command-palette'
 import { FailClosedOverlay } from '@/components/command-center/fail-closed-overlay'
@@ -81,6 +87,9 @@ const NAV_COMMAND: NavItem[] = [
   { id: 'grid', label: 'Grid', icon: Table2, hint: 'Operational Grid · spreadsheet view' },
   { id: 'integrations', label: 'Rails', icon: MessageSquare, hint: 'Integration Hub · payments/messaging/OAuth' },
   { id: 'ledger', label: 'Ledger', icon: Link2, hint: 'WORM evidence chain + offline verifier' },
+  { id: 'presale', label: 'Pre-Sale', icon: QrCode, hint: 'Pre-Sale One-Pager · prices + Kariega V2 proof + QR · VVU Telemetry + VVU Net' },
+  { id: 'ratecard', label: 'Rate Card', icon: ScrollText, hint: 'Rate Card & 90-Day Fleet Lease · VVU-AGMT-2026-V1 · printable' },
+  { id: 'ipstrategy', label: 'IP Shield', icon: ShieldCheck, hint: 'IP Protection & Licensing Strategy · VVU-IP-2026-V1 · Class A only · pre-filing confidential' },
   { id: 'outreach', label: 'Outreach', icon: Target, hint: 'Business development pipeline · AI-drafted first touches · WORM-logged' },
   { id: 'twin', label: 'Twin', icon: Orbit, hint: 'Planetary Digital Twin · Gqeberha massing · hydro-basin · neural observatory' },
   { id: 'perry', label: 'Perry', icon: Headset, hint: 'Perry digital-twin avatar · embodied agent mesh · TTS lip-sync · WORM-utteranced' },
@@ -151,11 +160,14 @@ export function Console() {
 
   // ── the active view ────────────────────────────────────────────────────────
   const body = (() => {
-    if (view === 'command') return <CommandCenterView />
+    if (view === 'command') return <CommandCenterViewEl />
     if (view === 'onboarding') return <OnboardingFunnel />
     if (view === 'grid') return <GridSection role={role} nodes={business?.nodes ?? []} chainHead={business?.chain.head ?? ''} gates={business?.gates ?? []} />
     if (view === 'integrations') return <IntegrationsSection role={role} />
     if (view === 'ledger') return <ChainView />
+    if (view === 'presale') return <PreSaleView />
+    if (view === 'ratecard') return <RateCardView />
+    if (view === 'ipstrategy') return <IpProtectionView />
     if (view === 'estate') return <EstateView />
     if (view === 'pipeline') return <PipelineView />
     if (view === 'models') return <ModelsView />

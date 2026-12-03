@@ -1,0 +1,46 @@
+{
+ "en": {
+  "vetted_by": "control (English)",
+  "note": "Control language.",
+  "prompts": [
+   "Write 150 words: A boy in Steynsburg finds water bubbling from a pipe on his walk to school.",
+   "Write 150 words: A grandmother tells her grandchild why you must not waste water.",
+   "Write 100 words in short, blunt sentences, then one long lyrical sentence: A Karoo drought breaks.",
+   "Continue: \"The Twin said the pipe was silent. We don't invent readings. So we went to look...\"",
+   "Write a 5-line dialogue between a municipal worker and a farmer about a leak."
+  ]
+ },
+ "af": {
+  "vetted_by": null,
+  "note": "Native Afrikaans speaker must vet wording before running.",
+  "prompts": [
+   "Skryf 150 woorde: 'n Seun in Steynsburg kry water wat uit 'n pyp borrel op pad skool toe.",
+   "Skryf 150 woorde: 'n Ouma vertel haar kleinkind hoekom mens nie water moet mors nie.",
+   "Skryf 100 woorde in kort, droe sinne: 'n Karoo-droogte breek.",
+   "Gaan voort: \"Die Twin het gese die pyp is stil. Ons fabriseer nie lesings nie. So ons het gaan kyk...\"",
+   "Skryf 'n 5-reel dialoog tussen 'n munisipale werker en 'n boer oor 'n lek."
+  ]
+ },
+ "xh": {
+  "vetted_by": null,
+  "note": "Native isiXhosa speaker must vet wording (esp. prompt 14) before running.",
+  "prompts": [
+   "Bhala amagama ayi-150: Inkwenkwe yase-Steynsburg ifumana amanzi aphuma kumbhobho endleleni eya esikolweni.",
+   "Bhala amagama ayi-150: Umakhulu uxelela umzukulu wakhe ukuba kutheni singachithi amanzi.",
+   "Bhala amagama ayi-100 ngemisho emifutshane: Imbalela yase-Karoo iyaphela.",
+   "Qhubeka: \"I-Twin yathi umbhobho uthule. Asiqambi ufundo. Siye sajonga...\"",
+   "Bhala incoko yemigca emi-5 phakathi komsebenzi kamasipala nomlimi malunga nokuvuza."
+  ]
+ },
+ "st": {
+  "vetted_by": null,
+  "note": "WARNING: these 5 prompts look like Sepedi/Northern Sotho, not Sesotho. Decide which language is needed and have a native speaker REWRITE them.",
+  "prompts": [
+   "Ngola mantshu a 150: Moshimane wa Steynsburg o hwetsha meetse a tswa peiping tseleng ya go ya sekolong.",
+   "Ngola mantshu a 150: Nkoko o botsha setlogolo sa gagwe gore ke ka lebaka la eng re sa swanelago go senya meetse.",
+   "Ngola mantshu a 100 ka mafoko a makopana: Komelelo ya Karoo e a kgaoga.",
+   "Tswela pele: \"Twin e rile peipi e khutsitse. Ha re qape dipalo. Ka gona re ile ra yo lebelela...\"",
+   "Ngola poledishano ya mela e 5 magareng ga moshomi wa mmasepala le molemi ka ga go dutla."
+  ]
+ }
+}

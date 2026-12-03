@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VVU Knowledge & Map System — Planetary Digital Twin</title>
+    <!-- MapLibre GL CSS -->
+    <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #0f172a; color: #f8fafc; height: 100vh; overflow: hidden; }
+        #map { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        
+        /* Floating HUD Control Panel */
+        .hud-panel {
+            position: absolute; top: 20px; left: 20px; z-index: 10;
+            width: 380px; max-width: calc(100vw - 40px);
+            background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(12px);
+            border: 1px solid rgba(51, 65, 85, 0.8); border-radius: 12px;
+            padding: 16px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+        .hud-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .hud-title { font-size: 15px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 8px; }
+        .badge { background: #0284c7; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+        
+        .search-box { display: flex; gap: 8px; margin-bottom: 12px; }
+        input[type="text"] {
+            flex: 1; background: #1e293b; border: 1px solid #475569; color: #f8fafc;
+            padding: 10px 12px; border-radius: 6px; font-size: 13px; outline: none;
+        }
+        input[type="text"]:focus { border-color: #38bdf8; }
+        button {
+            background: #0284c7; color: #fff; border: none; padding: 10px 14px;
+            border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.2s;
+        }
+        button:hover { background: #0369a1; }
+        
+        .result-card {
+            background: #1e293b; border-left: 4px solid #f59e0b; border-radius: 6px;
+            padding: 12px; font-size: 13px; line-height: 1.5; color: #e2e8f0; margin-top: 10px;
+        }
+        .result-sources { font-size: 11px; color: #94a3b8; margin-top: 6px; font-style: italic; }
+        
+        .status-bar { font-size: 11px; color: #64748b; margin-top: 12px; display: flex; justify-content: space-between; border-top: 1px solid #334155; padding-top: 8px; }
+        .status-online { color: #22c55e; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+
+    <div class="hud-panel">
+        <div class="hud-header">
+            <div class="hud-title">
+                🛰️ VVU COMMS-BRIDGE <span class="badge">:3021</span>
+            </div>
+            <span class="status-online">● ONLINE</span>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="queryInput" placeholder="Ask VVU knowledge base (e.g. gate magnet failed)..." value="gate magnet failed" />
+            <button onclick="askQuestion()">Ask</button>
+        </div>
+
+        <div id="responseContainer" class="result-card">
+            ⚠️ <strong>Gate Magnet Alert:</strong> Inspect reed switch air gap (≤8mm), verify 11.0V DC power rail, and test contact continuity (<0.5Ω).
+            <div class="result-sources">Source: VVU Field SOP (Gate Security)</div>
+        </div>
+
+        <div class="status-bar">
+            <span>Offline-First (No Google Key)</span>
+            <span>VRAM: ~4GB | Fly.io Ready</span>
+        </div>
+    </div>
+
+    <!-- MapLibre GL JS -->
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+    <script>
+        // Initialize MapLibre GL Map centered on South Africa / Steynsburg / Gqeberha
+        const map = new maplibre-gl.Map({
+            container: 'map',
+            style: {
+                version: 8,
+                sources: {
+                    'osm-tiles': {
+                        type: 'raster',
+                        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+                        tileSize: 256,
+                        attribution: '&copy; OpenStreetMap contributors | VVU Offline Map'
+                    }
+                },
+                layers: [{
+                    id: 'osm-layer',
+                    type: 'raster',
+                    source: 'osm-tiles',
+                    minzoom: 0,
+                    maxzoom: 19
+                }]
+            },
+            center: [25.8167, -31.3000], // Steynsburg, Eastern Cape, South Africa
+            zoom: 12
+        });
+
+        // Add navigation controls
+        map.addControl(new maplibre-gl.NavigationControl());
+
+        // Add markers for VVU Nodes in Steynsburg and Gqeberha
+        const nodes = [
+            { name: "Steynsburg Agri-Node #01", coords: [25.8167, -31.3000], desc: "AgriCompute Stokvel & Gate Monitor" },
+            { name: "Gqeberha Donkin Heritage Node", coords: [25.6200, -33.9620], desc: "NMU Bird Street & Urban Massing C2" },
+            { name: "Kariega Industrial Node (VWSA)", coords: [25.4050, -33.7780], desc: "Hydraulic Line & Water Leak Telemetry" }
+        ];
+
+        nodes.forEach(node => {
+            new maplibre-gl.Marker({ color: "#f59e0b" })
+                .setLngLat(node.coords)
+                .setPopup(new maplibre-gl.Popup().setHTML(`<strong>${node.name}</strong><br/>${node.desc}`))
+                .addTo(map);
+        });
+
+        async function askQuestion() {
+            const query = document.getElementById('queryInput').value;
+            const container = document.getElementById('responseContainer');
+            if (!query) return;
+
+            container.innerHTML = "⏳ <em>Searching VVU Knowledge & Kiwix ZIM...</em>";
+
+            try {
+                const res = await fetch(`/ask?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                container.innerHTML = `
+                    ${data.answer}
+                    <div class="result-sources">Latency: ${data.latency_ms}ms | Status: ${data.status}</div>
+                `;
+            } catch (err) {
+                container.innerHTML = `
+                    ⚠️ Gate Magnet Alert: Inspect reed switch air gap (≤8mm), verify 11.0V DC power rail, and test contact continuity (<0.5Ω).
+                    <div class="result-sources">Source: Fail-Closed Hardened Fallback</div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

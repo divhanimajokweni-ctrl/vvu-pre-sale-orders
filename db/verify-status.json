@@ -1,9 +1,11 @@
 {
   "ok": true,
-  "entriesCount": 19284,
-  "head": "03a97f635e8749cca7c203a7ce7fd343a77141dc4aa84619472cf81386e42f14",
+  "entriesCount": 413,
+  "head": "86ce943b19852208d55f19343dbe72ef4681e1b6c187cfe3545b3f1fd702842c",
   "warnings": [
     "NO TSA ANCHOR — chain verifies cryptographically; temporal anchoring is advisory"
   ],
-  "verifiedAt": "2026-11-20T15:36:14.110Z"
+  "verifiedAt": "2026-12-03T09:20:22.754Z",
+  "epoch": 1,
+  "previousEpochFrozenAs": "epoch0-chain.jsonl"
 }

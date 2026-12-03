@@ -245,6 +245,7 @@ export function PerryFace({
     let saccadeOffset = new THREE.Vector2(0, 0);
 
     function onPointerMove(ev: PointerEvent) {
+      if (!mount) return
       const rect = mount.getBoundingClientRect();
       const nx = ((ev.clientX - rect.left) / rect.width) * 2 - 1;   // -1..1
       const ny = -((ev.clientY - rect.top) / rect.height) * 2 + 1;  // -1..1

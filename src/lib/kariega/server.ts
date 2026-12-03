@@ -71,7 +71,7 @@ export function readChainFile(): { genesis: string; entries: unknown[] } | null 
   }
 }
 
-export function readIdentityFile(): { publicKey: string; createdAt: string } | null {
+export function readIdentityFile(): { publicKey: string; pqPublicKey?: string; pqAlgo?: string; createdAt: string } | null {
   try {
     return JSON.parse(fs.readFileSync(path.join(chainDir(), 'identity.json'), 'utf8'))
   } catch {

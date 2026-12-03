@@ -1,0 +1,8 @@
+# LIFE TWIN - Python runtime requirements
+# Install with: pip install -r requirements.txt
+# torch is optional at runtime (infer.py lazy-imports it; the service runs in
+# BASELINE mode without it). Install torch to enable real LeakNet inference.
+fastapi>=0.110
+uvicorn[standard]>=0.29
+# torch>=2.2            # uncomment for real ML inference
+# pandas>=2.0           # uncomment when ingesting real CSV sensor logs

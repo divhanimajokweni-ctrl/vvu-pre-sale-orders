@@ -1,10 +1,10 @@
 // GET /api/chain?offset=0&limit=40 — WORM chain entries (newest first) + meta
-// Reads db/chain.json DIRECTLY from disk — local-first: works even when the
-// engine is down.
-import { KariegaChain } from '@/lib/kariega/chain'
-import { chainDir, fail, ok } from '@/lib/kariega/server'
-import * as fs from 'node:fs'
-import * as path from 'node:path'
+// Reads db/chain.jsonl + db/tail.json DIRECTLY from disk — local-first: works
+// even when the engine is down. (v2: the chain lives in chain.jsonl since the
+// JSONL migration; epoch metadata from db/epoch.json is included from epoch 1.
+// Read-only: never opens the chain with signing rights.)
+import { readTailJson, readChainJsonlSlice, readEpochFile, chainJsonlPath, activeGenesis } from '@/lib/kariega/chain'
+import { chainDir, fail, ok, readIdentityFile } from '@/lib/kariega/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,29 +13,33 @@ export async function GET(request: Request) {
   const offset = Math.max(0, Number(url.searchParams.get('offset') ?? 0))
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') ?? 40)))
 
-  const chainPath = path.join(chainDir(), 'chain.json')
-  if (!fs.existsSync(chainPath)) return fail('chain.json not found — no chain has been created yet', 404)
+  const dir = chainDir()
+  const tail = readTailJson(dir)
+  const entries = readChainJsonlSlice(dir, offset, limit)
+  const identity = readIdentityFile()
+  const epoch = readEpochFile(dir)
 
-  // Read-only view over the chain file (never opens with signing rights)
-  const chainFile = JSON.parse(fs.readFileSync(chainPath, 'utf8')) as { genesis: string; entries: unknown[] }
-  const identityPath = path.join(chainDir(), 'identity.json')
-  const identity = fs.existsSync(identityPath)
-    ? JSON.parse(fs.readFileSync(identityPath, 'utf8')) as { publicKey: string; createdAt: string }
-    : null
-
-  const entries = chainFile.entries ?? []
-  const lastEntry = entries.length ? (entries[entries.length - 1] as { chain_hash?: string }) : null
-  const meta = {
-    genesis: chainFile.genesis,
-    seq: entries.length - 1,
-    head: lastEntry?.chain_hash ?? chainFile.genesis,
-    entriesCount: entries.length,
-    identity: identity ? { publicKey: identity.publicKey, createdAt: identity.createdAt } : null,
-    chainPath,
+  if (!tail && entries.length === 0) {
+    return fail('chain.jsonl not found or empty — no chain has been created yet', 404)
   }
 
-  const start = Math.max(0, entries.length - offset - limit)
-  const slice = entries.slice(start, entries.length - offset).reverse()
+  const genesis = tail?.genesis ?? activeGenesis(dir)
+  const meta = {
+    genesis,
+    seq: tail?.seq ?? entries.length - 1,
+    head: tail?.head ?? genesis,
+    entriesCount: tail?.entriesCount ?? entries.length,
+    identity: identity ? { publicKey: identity.publicKey, createdAt: identity.createdAt } : null,
+    chainPath: chainJsonlPath(dir),
+    ...(epoch
+      ? {
+          epoch: epoch.epoch,
+          algorithm: epoch.algorithm,
+          signaturePolicy: epoch.signature_policy,
+          ...(epoch.previous_epoch ? { previousEpochFrozenAs: epoch.previous_epoch.frozen_file } : {}),
+        }
+      : {}),
+  }
 
-  return ok({ meta, entries: slice })
+  return ok({ meta, entries })
 }

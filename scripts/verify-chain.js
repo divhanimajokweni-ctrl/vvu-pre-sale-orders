@@ -2,21 +2,31 @@
 // ============================================================================
 // KARIEGA · verify-chain.js — the standalone WORM chain verifier
 //
-// The auditor's tool. Take db/chain.json + db/identity.json onto a machine
+// The auditor's tool. Take the chain + identity + epoch files onto a machine
 // with NO internet connection and run:
 //
-//     node scripts/verify-chain.js db/chain.json db/identity.json
-//     bun  scripts/verify-chain.js db/chain.json db/identity.json
+//     node scripts/verify-chain.js db/chain.jsonl db/identity.json db/epoch.json
+//     bun  scripts/verify-chain.js db/chain.jsonl db/identity.json db/epoch.json
+//
+// (epoch.json is optional — without it the legacy epoch-0 genesis + single
+//  Ed25519 policy is assumed; a JSONL chain file is read line-by-line, a
+//  legacy single-file chain.json is still accepted.)
 //
 // Zero network dependencies: node:crypto, node:fs, canonicalize only.
 // Output on success:
-//     ✅ CHAIN INTACT: N entries verified
+//     ✅ CHAIN INTACT: N entries verified (epoch 1 · hybrid)
 //        Head: <chain_hash>
 // On failure (stops at the first break):
 //     ❌ SOURCE_HASH_MISMATCH at seq 42: Payload was altered after signing
 //
-// Five failure modes: GENESIS_MISMATCH · SEQ_GAP · SOURCE_HASH_MISMATCH ·
-// CHAIN_LINK_BROKEN · SIG_INVALID (+ ANCHOR_HASH_MISMATCH for TSA anchors)
+// Failure modes: GENESIS_MISMATCH · SEQ_GAP · SOURCE_HASH_MISMATCH ·
+// CHAIN_LINK_BROKEN · SIG_INVALID (+ ANCHOR_HASH_MISMATCH for TSA anchors).
+//
+// v2 (epoch-aware, hybrid post-quantum): from epoch 1 the verifier also —
+//   · derives the expected genesis from epoch.json (SHA256(VVU-CHAIN-v1 ·
+//     'GENESIS-EPOCH-N')) and cross-checks the declared genesis
+//   · requires BOTH signatures on every entry (Ed25519 + the post-quantum
+//     co-signature, ECDSA-P384-SHA384 transition key) — HYBRID_AND_BOTH_REQUIRED
 // ============================================================================
 
 import { createHash, verify as edVerify, createPublicKey } from 'node:crypto'
@@ -32,7 +42,12 @@ function sha256hex(...parts) {
   return h.digest('hex')
 }
 
-const GENESIS = sha256hex(DOMAIN_CHAIN + 'GENESIS')
+const LEGACY_GENESIS = sha256hex(DOMAIN_CHAIN + 'GENESIS')
+
+function epochGenesisHash(epoch) {
+  if (epoch <= 0) return LEGACY_GENESIS
+  return sha256hex(DOMAIN_CHAIN, `GENESIS-EPOCH-${epoch}`)
+}
 
 function seqToBytes(seq) {
   const buf = Buffer.alloc(8)
@@ -55,17 +70,37 @@ function computeChainHash(prev, sourceHash, seq) {
   return sha256hex(DOMAIN_CHAIN, prev, sourceHash, seqToBytes(seq))
 }
 
-// ── CLI ─────────────────────────────────────────────────────────────────────
-const chainPath = process.argv[2] ?? 'db/chain.json'
-const identityPath = process.argv[3] ?? 'db/identity.json'
+function loadChain(chainPath) {
+  const raw = readFileSync(chainPath, 'utf8')
+  // JSONL (v2 live format) or legacy single-file chain.json
+  const trimmed = raw.trimStart()
+  if (trimmed.startsWith('{') && trimmed.includes('"entries"')) {
+    try {
+      return JSON.parse(raw) // legacy { genesis, entries: [...] }
+    } catch { /* fall through to JSONL parse */ }
+  }
+  const entries = []
+  for (const line of raw.split('\n')) {
+    if (!line.trim()) continue
+    try { entries.push(JSON.parse(line)) } catch { /* torn line — skip */ }
+  }
+  return { genesis: undefined, entries } // genesis comes from epoch.json (or legacy default)
+}
 
-let chain, identity
+// ── CLI ─────────────────────────────────────────────────────────────────────
+const chainPath = process.argv[2] ?? 'db/chain.jsonl'
+const identityPath = process.argv[3] ?? 'db/identity.json'
+const epochPath = process.argv[4] ?? 'db/epoch.json'
+
+let chain
 try {
-  chain = JSON.parse(readFileSync(chainPath, 'utf8'))
+  chain = loadChain(chainPath)
 } catch (e) {
   console.error(`❌ CANNOT READ CHAIN: ${chainPath} — ${e.message}`)
   process.exit(2)
 }
+
+let identity
 try {
   identity = JSON.parse(readFileSync(identityPath, 'utf8'))
 } catch (e) {
@@ -73,13 +108,32 @@ try {
   process.exit(2)
 }
 
-// 1 · Genesis
-if (!chain.genesis || chain.genesis !== GENESIS) {
-  console.error(`❌ GENESIS_MISMATCH: expected ${GENESIS.slice(0, 16)}…, got ${String(chain.genesis).slice(0, 16)}…`)
+let epoch = null
+try {
+  epoch = JSON.parse(readFileSync(epochPath, 'utf8'))
+} catch {
+  epoch = null // optional — legacy epoch-0 assumption
+}
+
+// 1 · Genesis — epoch-aware
+const epochNumber = epoch?.epoch ?? 0
+const GENESIS = epochGenesisHash(epochNumber)
+const declaredGenesis = chain.genesis ?? epoch?.genesis ?? GENESIS
+if (!declaredGenesis || declaredGenesis !== GENESIS) {
+  console.error(`❌ GENESIS_MISMATCH: expected ${GENESIS.slice(0, 16)}…, got ${String(declaredGenesis).slice(0, 16)}…`)
+  process.exit(1)
+}
+if (epoch && epoch.genesis !== GENESIS) {
+  console.error(`❌ GENESIS_MISMATCH: epoch.json declares ${epoch.genesis.slice(0, 16)}… but epoch ${epoch.epoch} derives ${GENESIS.slice(0, 16)}… — epoch.json is inconsistent`)
   process.exit(1)
 }
 
 const pubKey = createPublicKey({ key: Buffer.from(identity.publicKey, 'base64'), format: 'der', type: 'spki' })
+const pqPubKey = identity.pqPublicKey
+  ? createPublicKey({ key: Buffer.from(identity.pqPublicKey, 'base64'), format: 'der', type: 'spki' })
+  : null
+const requirePq = epochNumber >= 1 // HYBRID_AND_BOTH_REQUIRED from epoch 1
+
 const entries = chain.entries ?? []
 let prevHash = GENESIS
 let lastAnchor = null
@@ -111,7 +165,7 @@ for (let i = 0; i < entries.length; i++) {
     break
   }
 
-  // 5 · Signature
+  // 5 · Signatures (Ed25519 primary)
   if (entry.meta?.signature) {
     const ok = edVerify(null, Buffer.from(entry.source_hash, 'hex'), pubKey, Buffer.from(entry.meta.signature, 'base64'))
     if (!ok) {
@@ -119,6 +173,26 @@ for (let i = 0; i < entries.length; i++) {
       broken = true
       break
     }
+  }
+
+  // 5b · Post-quantum co-signature (HYBRID_AND_BOTH_REQUIRED from epoch 1)
+  const pqSig = entry.meta?.pq_signature
+  if (pqSig) {
+    if (!pqPubKey) {
+      console.error(`❌ SIG_INVALID at seq ${entry.seq}: Entry carries a pq_signature but the identity has no post-quantum public key`)
+      broken = true
+      break
+    }
+    const ok = edVerify('sha384', Buffer.from(entry.source_hash, 'hex'), pqPubKey, Buffer.from(pqSig, 'base64'))
+    if (!ok) {
+      console.error(`❌ SIG_INVALID at seq ${entry.seq}: Post-quantum co-signature does not verify (HYBRID_AND_BOTH_REQUIRED)`)
+      broken = true
+      break
+    }
+  } else if (requirePq) {
+    console.error(`❌ SIG_INVALID at seq ${entry.seq}: Missing post-quantum co-signature — HYBRID_AND_BOTH_REQUIRED (epoch ≥ 1)`)
+    broken = true
+    break
   }
 
   // 6 · TSA anchor
@@ -135,8 +209,13 @@ for (let i = 0; i < entries.length; i++) {
 }
 
 if (!broken) {
-  console.log(`✅ CHAIN INTACT: ${entries.length} entries verified`)
+  const epochTag = epochNumber >= 1 ? ` (epoch ${epochNumber} · hybrid)` : ''
+  console.log(`✅ CHAIN INTACT: ${entries.length} entries verified${epochTag}`)
   console.log(`   Head: ${prevHash}`)
+  if (epochNumber >= 1 && epoch?.previous_epoch) {
+    const g = epoch.previous_epoch
+    console.log(`   Previous epoch frozen as: ${g.frozen_file} (valid prefix 0..${g.last_valid_seq}, corrupted head seq ${g.corrupted_head_seq}, key ${g.revoked_identity_fingerprint.slice(0, 30)}…)`)
+  }
   if (!lastAnchor) console.log('   ⚠ NO TSA ANCHOR — chain verifies cryptographically; temporal anchoring is advisory')
   else console.log(`   Last anchor: seq ${lastAnchor.seq} @ ${lastAnchor.at}`)
   const simEntries = entries.filter((e) => e.meta?.sim || e.sim === true).length

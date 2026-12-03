@@ -380,7 +380,8 @@ export async function triggerEvent(force = false): Promise<TriggerResult> {
   // Fused decision: acoustic posterior + median visual score
   // LIVE: fusedScore stays null + decision PENDING until real frames land.
   const fusedScore: number | null = isLive ? null : Math.round((0.55 * posterior + 0.45 * visualMedian) * 1000) / 1000
-  const decision: string = isLive ? 'PENDING' : fusedScore > FUSED_THRESHOLD ? 'ALERT' : 'LOG_ONLY'
+  // (fusedScore is only null when isLive; the ALERT/LOG_ONLY branch is unreachable with null)
+  const decision: string = isLive ? 'PENDING' : (fusedScore ?? 0) > FUSED_THRESHOLD ? 'ALERT' : 'LOG_ONLY'
 
   // WORM hash chain: sourceHash = sha256(canonical JSON of evidence),
   // chainHash = sha256(prevChainHash + sourceHash). Genesis = sha256("hydro-genesis").

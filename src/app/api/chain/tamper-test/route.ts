@@ -6,8 +6,9 @@
 // (Estate/Narrative Drift Check: it changes only how evidence is shown, never
 //  the evidence itself.)
 import { db } from '@/lib/db'
-import { readChainFile, readIdentityFile, fail, ok } from '@/lib/kariega/server'
+import { readChainFile, readIdentityFile, fail, ok, chainDir } from '@/lib/kariega/server'
 import { verifyChainObject, formatVerifyResult } from '@/lib/kariega/verify'
+import { readEpochFile, epochGenesisHash, GENESIS_HASH } from '@/lib/kariega/chain'
 import type { ChainFile, VerifyResult } from '@/lib/kariega/types'
 
 export const dynamic = 'force-dynamic'
@@ -62,7 +63,13 @@ export async function POST(request: Request) {
       return fail(`unknown tamper mode ${mode}`, 400)
   }
 
-  const result: VerifyResult = verifyChainObject(copy, identity.publicKey)
+  const epoch = readEpochFile(chainDir())
+  const opts = {
+    expectedGenesis: epoch ? epochGenesisHash(epoch.epoch) : GENESIS_HASH,
+    ...(identity.pqPublicKey ? { pqPublicKeyB64: identity.pqPublicKey } : {}),
+    ...(epoch && epoch.epoch >= 1 ? { requirePqSignature: true } : {}),
+  }
+  const result: VerifyResult = verifyChainObject(copy, identity.publicKey, opts)
 
   await db.verifyRecord.create({
     data: {

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life Twin — Prospect</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { font-family: 'Figtree', system-ui, sans-serif; color: #0f172a; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; padding: 16mm 18mm; position: relative; page-break-after: always; overflow: hidden; }
+  .page:last-child { page-break-after: auto; }
+
+  /* ── shared header band ── */
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8mm; border-bottom: 1px solid #e2e8f0; margin-bottom: 8mm; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo-box { width: 42px; height: 42px; border: 2px dashed #94a3b8; border-radius: 8px; display: grid; place-items: center; color: #94a3b8; font: 600 8px/1 'IBM Plex Mono', monospace; text-align: center; }
+  .brand-name { font: 800 16px/1 'Figtree'; letter-spacing: -.01em; color: #0f172a; }
+  .brand-sub { font: 500 8.5px/1.3 'IBM Plex Mono', monospace; color: #64748b; letter-spacing: .04em; text-transform: uppercase; margin-top: 3px; }
+  .topbar-right { text-align: right; font: 500 8px/1.4 'IBM Plex Mono', monospace; color: #64748b; letter-spacing: .05em; text-transform: uppercase; }
+  .topbar-right b { color: #0ea5e9; }
+
+  /* ── hero ── */
+  .hero { background: linear-gradient(135deg, #0c4a6e 0%, #0e7490 60%, #0891b2 100%); color: #fff; border-radius: 12px; padding: 12mm 14mm; margin-bottom: 8mm; position: relative; overflow: hidden; }
+  .hero::after { content: ''; position: absolute; right: -30px; bottom: -30px; width: 180px; height: 180px; border: 2px solid rgba(255,255,255,.12); border-radius: 50%; }
+  .hero::before { content: ''; position: absolute; right: 20px; bottom: 10px; width: 110px; height: 110px; border: 2px solid rgba(255,255,255,.1); border-radius: 50%; }
+  .hero h1 { font: 800 30px/1.1 'Figtree'; letter-spacing: -.02em; margin-bottom: 6px; }
+  .hero .lede { font: 400 13px/1.5 'Figtree'; color: #e0f2fe; max-width: 120mm; }
+  .hero .tag { display: inline-block; font: 600 8.5px/1 'IBM Plex Mono', monospace; letter-spacing: .12em; text-transform: uppercase; background: rgba(255,255,255,.14); padding: 5px 9px; border-radius: 4px; margin-bottom: 10px; }
+
+  /* ── section ── */
+  .section { margin-bottom: 7mm; }
+  .section h2 { font: 700 13px/1.2 'Figtree'; color: #0c4a6e; margin-bottom: 4mm; display: flex; align-items: center; gap: 8px; }
+  .section h2 .num { display: inline-grid; place-items: center; width: 20px; height: 20px; background: #0ea5e9; color: #fff; border-radius: 50%; font: 700 10px/1 'IBM Plex Mono', monospace; }
+  .section p { font: 400 10.5px/1.55 'Figtree'; color: #334155; margin-bottom: 3mm; }
+  .section p b { color: #0f172a; font-weight: 600; }
+
+  /* ── steps ── */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 3mm; }
+  .step { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 8px 9px; }
+  .step .sn { font: 700 8px/1 'IBM Plex Mono', monospace; color: #0ea5e9; letter-spacing: .1em; margin-bottom: 4px; }
+  .step .st { font: 700 10px/1.15 'Figtree'; color: #0c4a6e; margin-bottom: 3px; }
+  .step .sd { font: 400 8.5px/1.35 'Figtree'; color: #475569; }
+
+  /* ── benefits grid ── */
+  .benefits { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .benefit { display: flex; gap: 9px; padding: 8px 10px; background: #f8fafc; border-left: 3px solid #0ea5e9; border-radius: 4px; }
+  .benefit .bt { font: 700 9.5px/1.2 'Figtree'; color: #0f172a; margin-bottom: 2px; }
+  .benefit .bd { font: 400 8.5px/1.35 'Figtree'; color: #64748b; }
+
+  /* ── map ── */
+  .map-wrap { background: #0f172a; border-radius: 12px; padding: 10mm 12mm; margin-bottom: 6mm; color: #e2e8f0; position: relative; overflow: hidden; }
+  .map-wrap h3 { font: 700 12px/1.2 'Figtree'; color: #fff; margin-bottom: 2mm; }
+  .map-wrap .map-sub { font: 400 9px/1.4 'Figtree'; color: #94a3b8; margin-bottom: 6mm; }
+  svg.map { width: 100%; height: 130px; display: block; }
+  .map-legend { display: flex; gap: 14px; margin-top: 4mm; font: 500 8px/1 'IBM Plex Mono', monospace; color: #94a3b8; letter-spacing: .04em; text-transform: uppercase; }
+  .map-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .map-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* ── start grid ── */
+  .start-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6mm; }
+  .start-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; }
+  .start-card .n { font: 700 9px/1 'IBM Plex Mono', monospace; color: #0ea5e9; margin-bottom: 3px; }
+  .start-card .t { font: 600 9.5px/1.2 'Figtree'; color: #0f172a; }
+
+  /* ── pilot band ── */
+  .pilot { background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%); border: 1px solid #67e8f9; border-radius: 10px; padding: 8mm 10mm; margin-bottom: 6mm; }
+  .pilot h3 { font: 700 13px/1.2 'Figtree'; color: #0e7490; margin-bottom: 3mm; }
+  .pilot p { font: 400 10px/1.5 'Figtree'; color: #155e75; }
+
+  /* ── footer ── */
+  .footer { position: absolute; bottom: 10mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between; align-items: center; padding-top: 5mm; border-top: 1px solid #e2e8f0; font: 500 8px/1.3 'IBM Plex Mono', monospace; color: #94a3b8; letter-spacing: .05em; text-transform: uppercase; }
+  .footer b { color: #0ea5e9; }
+  .contact-block { background: #0f172a; color: #fff; border-radius: 10px; padding: 7mm 10mm; text-align: center; }
+  .contact-block .cl { font: 700 11px/1.2 'Figtree'; color: #67e8f9; margin-bottom: 3px; letter-spacing: .04em; text-transform: uppercase; }
+  .contact-block .cv { font: 400 10px/1.5 'Figtree'; color: #cbd5e1; }
+  .contact-block .cn { font: 600 13px/1.2 'Figtree'; color: #fff; margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ─────────────────────────── PAGE 1 ─────────────────────────── -->
+<div class="page">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo-box">LOGO</div>
+      <div>
+        <div class="brand-name">LIFE TWIN</div>
+        <div class="brand-sub">Hydraulic Digital Twin</div>
+      </div>
+    </div>
+    <div class="topbar-right">Gqeberha–Struandale Pilot<br><b>PVC Pipeline Monitoring</b></div>
+  </div>
+
+  <div class="hero">
+    <span class="tag">30-day pilot · 1–2 km section</span>
+    <h1>See your pipeline before it bursts.</h1>
+    <p class="lede">A live 3D copy of your real water network. What happens in the ground, you see on screen — pressure, flow, leaks, and risks — before they become bursts, shutdowns, or water loss. It learns your network's voice with AI, then flags the moment a leak starts.</p>
+  </div>
+
+  <div class="section">
+    <h2><span class="num">1</span>How does it work?</h2>
+    <div class="steps">
+      <div class="step"><div class="sn">STEP 1</div><div class="st">Sense</div><div class="sd">Small ESP32 / iTALK-200 sensors on your pipeline send pressure, flow, and acoustic data.</div></div>
+      <div class="step"><div class="sn">STEP 2</div><div class="st">Learn</div><div class="sd">Our MLOps system learns your network's normal pattern with PyTorch — what your pipes sound like when healthy.</div></div>
+      <div class="step"><div class="sn">STEP 3</div><div class="st">Detect</div><div class="sd">When a leak, cavitation, or pressure drop starts, the Twin flags it in seconds — with location and leak size in L/s.</div></div>
+      <div class="step"><div class="sn">STEP 4</div><div class="st">Act</div><div class="sd">You get a clear location, a search radius (down to 310 m), and predicted impact — your team goes to the right place, first time.</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2><span class="num">2</span>What it does for your operations</h2>
+    <div class="benefits">
+      <div class="benefit"><div><div class="bt">Find leaks faster</div><div class="bd">From days of searching to minutes of locating. Less water lost, less road digging.</div></div></div>
+      <div class="benefit"><div><div class="bt">Prevent bursts</div><div class="bd">See pressure stress building before a pipe fails.</div></div></div>
+      <div class="benefit"><div><div class="bt">Save money</div><div class="bd">Less non-revenue water, less overtime, less emergency repair.</div></div></div>
+      <div class="benefit"><div><div class="bt">Prove compliance</div><div class="bd">Every event logged — pressure, flow, time, location. Ready for reporting.</div></div></div>
+      <div class="benefit"><div><div class="bt">Plan better</div><div class="bd">See which sections are under stress and plan maintenance, not emergencies.</div></div></div>
+      <div class="benefit"><div><div class="bt">Right place, first time</div><div class="bd">Hydro-Bayesian search ring converges to ~310 m — your team's search radius.</div></div></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Life Twin · Kariega MLOps C&amp;C</span>
+    <span>Page <b>1</b> / 2</span>
+  </div>
+</div>
+
+<!-- ─────────────────────────── PAGE 2 ─────────────────────────── -->
+<div class="page">
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo-box">LOGO</div>
+      <div>
+        <div class="brand-name">LIFE TWIN</div>
+        <div class="brand-sub">Gqeberha–Struandale Corridor</div>
+      </div>
+    </div>
+    <div class="topbar-right">5 nodes · 9.2 km<br><b>HBK Mk-III Localisation</b></div>
+  </div>
+
+  <div class="section">
+    <h2><span class="num">3</span>What you see</h2>
+    <p>A 3D map of your network. <b>Green = healthy, Yellow = warning, Red = fault.</b> Click any node for live telemetry. A Hydro-Bayesian (HBK) search ring converges from 10 km down to ~310 m when a fault is detected — that is your team's search radius.</p>
+  </div>
+
+  <div class="map-wrap">
+    <h3>Gqeberha → Struandale Pilot Corridor</h3>
+    <div class="map-sub">5 key nodes · 9.2 km trunk · Nelson Mandela Bay Metro Distribution Zone</div>
+    <svg class="map" viewBox="0 0 760 130" preserveAspectRatio="none">
+      <!-- terrain hints -->
+      <path d="M0 95 Q 120 80 240 88 T 480 82 T 760 78" stroke="#1e293b" stroke-width="1" fill="none"/>
+      <!-- pipeline -->
+      <path d="M40 70 C 160 40, 260 110, 360 60 S 560 30, 720 55" stroke="#0891b2" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- flow particles -->
+      <circle cx="120" cy="62" r="3" fill="#67e8f9" opacity=".8"/>
+      <circle cx="280" cy="78" r="3" fill="#67e8f9" opacity=".8"/>
+      <circle cx="440" cy="62" r="3" fill="#67e8f9" opacity=".8"/>
+      <circle cx="600" cy="48" r="3" fill="#67e8f9" opacity=".8"/>
+      <!-- nodes -->
+      <g font-family="IBM Plex Mono, monospace" font-size="7" fill="#e2e8f0">
+        <circle cx="40" cy="70" r="6" fill="#34d399"/><text x="40" y="92" text-anchor="middle">N1 · Bird St</text>
+        <circle cx="190" cy="55" r="6" fill="#34d399"/><text x="190" y="40" text-anchor="middle">N2 · North End</text>
+        <circle cx="350" cy="68" r="6" fill="#fbbf24"/><text x="350" y="53" text-anchor="middle">N3 · Neave/Korsten</text>
+        <circle cx="520" cy="58" r="6" fill="#34d399"/><text x="520" y="43" text-anchor="middle">N4 · Algoa Park</text>
+        <circle cx="720" cy="55" r="6" fill="#34d399"/><text x="720" y="40" text-anchor="middle">N5 · Struandale</text>
+      </g>
+      <!-- HBK ring around the candidate node -->
+      <circle cx="350" cy="68" r="22" fill="none" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"/>
+      <text x="350" y="115" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="6.5" fill="#fbbf24">HBK · 310 m radius</text>
+    </svg>
+    <div class="map-legend">
+      <span><i style="background:#34d399"></i>Healthy</span>
+      <span><i style="background:#fbbf24"></i>Warning / Candidate</span>
+      <span><i style="background:#ef4444"></i>Fault</span>
+      <span><i style="background:#67e8f9;opacity:.6"></i>Flow</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2><span class="num">4</span>What you need to start</h2>
+    <div class="start-grid">
+      <div class="start-card"><div class="n">01</div><div class="t">Your pipeline map / node locations</div></div>
+      <div class="start-card"><div class="n">02</div><div class="t">Existing sensors, or we install low-cost ESP32 / iTALK-200 units</div></div>
+      <div class="start-card"><div class="n">03</div><div class="t">One pilot section (1–2 km recommended)</div></div>
+    </div>
+  </div>
+
+  <div class="pilot">
+    <h3>30-day pilot offer</h3>
+    <p>We run a 30-day pilot on one section. You see live detection. If it doesn't save you time and water, you don't scale. No lock-in, no risk — just proof on your network.</p>
+  </div>
+
+  <div class="contact-block">
+    <div class="cl">Start the conversation</div>
+    <div class="cn">Life Twin · Kariega MLOps C&amp;C</div>
+    <div class="cv">Pilot corridor: Central Gqeberha → North End → Neave/Korsten → Algoa Park → Struandale</div>
+    <div class="cv" style="margin-top:6px; color:#67e8f9; font-weight:600;">[Your Name] · [Phone] · [Email]</div>
+  </div>
+
+  <div class="footer">
+    <span>Life Twin · Prospect Document</span>
+    <span>Page <b>2</b> / 2</span>
+  </div>
+</div>
+
+</body>
+</html>

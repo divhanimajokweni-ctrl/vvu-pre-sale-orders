@@ -1,0 +1,9 @@
+{
+  "publicKey": "MCowBQYDK2VwAyEAPnc1IWlmu7vpblXB2cJK+Tb4XI01lEFTcejWO+Jpk1E=",
+  "epoch": 0,
+  "status": "REVOKED",
+  "createdAt": "2026-11-20T09:44:01.560Z",
+  "revokedAt": "2026-12-03T09:13:34.687Z",
+  "revokedReason": "Epoch-1 re-anchor after chain corruption. The epoch-0 demo key was also previously exposed in a public release clone (removed since; burn note in the release history). Fingerprints only — key material retired.",
+  "fingerprint": "SHA256:b6228fb79b5f53eeb715f565df4ee072ec21ffb124f698e6e9369f288ca1b8cd:REVOKED"
+}
