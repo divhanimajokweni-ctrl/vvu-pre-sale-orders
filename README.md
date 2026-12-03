@@ -1,6 +1,6 @@
 # Venture Vision Ubuntu: A Local-First, Tamper-Evident MLOps Digital Twin for Municipal and Light-Industrial Infrastructure in Nelson Mandela Bay
 
-**Ndumiso Ngcobo** (narrator and keeper of the legend)
+**Ndumiso Ngcobo** (The narrative voice and keeper of the legend)
 Vaguely Vanity (Pty) Ltd t/a Venture Vision Ubuntu — Gqeberha, Eastern Cape, South Africa
 
 *Pre-sale engineering package · Kariega Epoch 1 · Workspace of record (this repository)*
@@ -618,7 +618,7 @@ flowchart TD
 Walk these rooms often enough and you will stop needing the map, cousin. But
 keep the map anyway — a house this full of truth deserves a legend.
 
-*— Ndumiso Ngcobo, Gqeberha*
+*— Written by Mihle Iviwe Majokweni, Director and Chief Executive, Venture Vision Ubuntu,  Gqeberha*
 
 ---
 
