@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "seq": 1000,
+    "root": "9b547580ac00b4781ea1375576f768fe9fa9eac1673061f250321f7fe76200cb"
+  },
+  {
+    "seq": 2000,
+    "root": "dbed63beceb61293b543d2d2877ce0f0f9f4128c091ef384b070cf9d80538aee"
+  }
+]
