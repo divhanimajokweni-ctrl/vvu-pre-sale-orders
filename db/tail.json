@@ -1,7 +1,7 @@
 {
-  "genesis": "9ce4a60f1c60db473f66f4d768011079c914062c325f586e237753e8175b271e",
-  "seq": 6476,
-  "head": "17dd29cde202dd20809a1c98b08c5181967e27b02d34543eb9256af6e5a2bbf1",
-  "entriesCount": 6477,
-  "updatedAt": "2026-12-03T15:37:04.834Z"
+  "genesis": "219c05ef69f56d2025f8ca2a996a8217fc43abced511800ae9f03e9d2a445f1e",
+  "seq": 193,
+  "head": "5b756cfe208c939c0f7bebad1b540d7ccb3e22369c73bca68e0321be2a05f200",
+  "entriesCount": 194,
+  "updatedAt": "2026-12-03T17:06:18.520Z"
 }

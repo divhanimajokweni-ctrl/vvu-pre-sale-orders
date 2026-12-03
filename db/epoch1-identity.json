@@ -1,0 +1,11 @@
+{
+  "publicKey": "MCowBQYDK2VwAyEAUEo8vWEFV74awok4ShW/0U+EwVoMfloXzu8hnKKJX9E=",
+  "pqPublicKey": "MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAET1yzE1Dsl6AybG0uygLvRog0R+HrQqMDFrExZ+FZmneQYFZCodRGpjPNAMmWTs7WcqTujRkUZXKqPBzpDKLsBwrHEAuvqxtq7tp0BzElEcHBcS1DOUFQNpVLogkEKeBP",
+  "restoredKeyFileEd25519": "MCowBQYDK2VwAyEAPnc1IWlmu7vpblXB2cJK+Tb4XI01lEFTcejWO+Jpk1E=",
+  "epoch": 1,
+  "status": "REVOKED",
+  "createdAt": "2026-12-03T09:13:34.687Z",
+  "revokedAt": "2026-12-03T17:03:16.927Z",
+  "revokedReason": "Epoch-2 re-anchor after a mid-epoch identity split (external workspace restore swapped the identity files mid-flight). Mixed signature regimes are unrepairable under WORM doctrine. Fingerprints only — key material retired.",
+  "fingerprint": "SHA256:5644aeb22bcf010fa4e1dcc4870423dd690a363144d5a9776a14b04ccd913671:REVOKED"
+}
