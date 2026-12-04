@@ -105,7 +105,8 @@ shipped.
 | `VVU_MAP.md` | The map of all twins, the war room, and the SIM mesh (ATLAS, SENTINEL, ORACLE, PIPELINE, and the rest of the family). |
 | `VVU_IP_PROTECTION.md` | **Local-only.** The IP protection dossier. It sits behind the publication firewall until the CIPC provisional is lodged — read it, but it never leaves this house. |
 | `MANIFEST.md` + `RUN_ORDER.md` | What is in the package, and in which order to run it, for the Life-Twin pipeline package. |
-| `CAPITAL_RAISING_STRATEGY.md` | **The January close-out strategy.** A self-contained master prompt covering all four funding fronts — Private Security operators in Gqeberha (Front 1, operational capital), Struandale industrial customers, non-equity profit-share benefactors, and MoA-gated municipal endorsement. Zero equity; prices of record only. |
+| `CAPITAL_RAISING_STRATEGY.md` | **The January close-out strategy (Rev 2).** A self-contained master prompt covering the financial constitution (0% Debt / 100% Founder Ownership) and all four funding fronts — Private Security operators in Gqeberha (Front 1, operational capital), the Struandale pre-paid offtake engine (4× Factory Annual = R19,960 or 14× Shadow Pilots = R20,986, funding the 30-box corridor), non-equity profit-share benefactors plus in-kind sponsorship and the Compute Stokvel ROSCA, and MoA-gated municipal endorsement with non-repayable grants (WRC R2,850,000). Zero equity, zero debt; prices of record only. |
+| `VVU_OFFTAKE_TERMS_SHEET.md` | **The client-facing pre-order offtake terms sheet** (VVU-OFFTAKE-STR-2026-V1): Option A — 90-Day Shadow Pilot R1,499 once-off (100% credited on conversion), Option B — Factory Annual Subscription R4,990/yr (pay 10 get 12). Passive read-only boundaries, POPIA/MNDA compliance, WORM proof, zero-debt financial characterization, and the Capitec banking verification block. |
 | `build_release_zip.sh` | The release builder: packages the sentinel bench deployment while stripping `__pycache__/`, `*.pyc`, `scratch/` and synthetic snapshots, and refuses to ship a non-empty bench ledger. |
 | `docs/AGENT_DVR_SETUP.md` | The Agent DVR wiring guide — webhook URL, X-VVU-Token header, `{NAME}`/`{UNIX}` body macros, verification curls, weapon-weights install. |
 | `docs/SENTINEL_BENCH_README.md` | The bench deployment README that ships inside the sentinel release ZIP as `README.md`. |
@@ -416,5 +417,13 @@ Gqeberha — operational capital** — pilots and leases on the Surveillance &
 farms tier funding the business, with Struandale industry, non-equity
 benefactors, and the municipal aspiration lined up behind it. The house
 sells proof; the proof is green; go and turn it into payroll.
+
+**The financial constitution (locked forever):** **0% debt taken · 0% equity
+surrendered · 100% founder control.** A business built on loans belongs to
+the lenders — this house borrows from no one. The 30-box Bird Street →
+Struandale corridor is paid for entirely by pre-paid offtake (4× Factory
+Annual = R19,960, or 14× Shadow Pilots = R20,986 — terms of record:
+`VVU_OFFTAKE_TERMS_SHEET.md`) or non-repayable grants. No interest owed, no
+lender owed, and Venture Vision Ubuntu stays 100% founder-owned forever.
 
 *— Ndumiso Ngcobo, Gqeberha*

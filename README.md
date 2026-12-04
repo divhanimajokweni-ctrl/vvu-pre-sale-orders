@@ -265,7 +265,20 @@ sellable service for private security operators:
 R1,499/mo) as the recurring base — followed by Struandale industrial
 customers, non-equity profit-share benefactors, and a MoA-gated municipal
 endorsement path. The full self-contained strategy prompt:
-`CAPITAL_RAISING_STRATEGY.md`. Zero equity, prices of record only.
+`CAPITAL_RAISING_STRATEGY.md` (Rev 2). Zero equity, zero debt, prices of
+record only.
+
+**The financial constitution — 0% Debt / 100% Founder Ownership:** no bank
+loans, no RBF, no profit-share loans, no equipment debt, no SEFA/IDC
+facilities, no convertible notes; zero equity surrendered at seed; absolute
+founder control. The target milestone: **30 units of VVU Box Rev B.1** along
+the 12 km Bird Street → Struandale uPVC industrial water corridor on a
+R15,000–R20,000 deployment budget (sub-R300 hardware BOM per unit,
+≈R9,000 for 30 boxes), funded entirely by pre-paid offtake — **4× Factory
+Annual subscriptions (R4,990) = R19,960** or **14× 90-Day Shadow Pilots
+(R1,499) = R20,986**. Client-facing terms of record:
+`VVU_OFFTAKE_TERMS_SHEET.md` (VVU-OFFTAKE-STR-2026-V1). No interest owed,
+no lender owed, 100% founder ownership forever.
 
 ## Contact and Pre-Order
 
