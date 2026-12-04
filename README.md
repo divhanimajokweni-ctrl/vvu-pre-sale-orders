@@ -230,6 +230,43 @@ assembled locally — and one legend, which follows.
    & Freeze Sheet, batch QC tracker, gate-alert firmware, and n8n workflow
    (`firmware/vvu-box-revb1/`; drawing of record: Doc `VVU-RB1-QC0A-01`).
 
+## 9 The Kariega Security Sentinel Pipeline (Rev 3 — January Close-Out)
+
+The January engineering close-out adds the **Security Sentinel** — the
+perimeter-security product that turns the estate's signed-truth spine into a
+sellable service for private security operators:
+
+- **Dual-stream CV pipeline** (`Kariega/sentinel/`): Stage-1 D1 sub-stream
+  tracking with homography ground velocity, Stage-2 full-res person-crop
+  inspection, loiter / sprint / wall-climb / dropped-bag threat states, and
+  a fail-closed stream watchdog (`CAMERA_STREAM_ABSENT` — never
+  interpolation).
+- **Cross-modal correlation** (`correlator.py`): gate reed-switch events +
+  vision threats inside a 15 s window escalate to
+  `ALERT:CRITICAL_BREACH_CORRELATED` with explicit `weapon_model_status`.
+- **Sole-writer WORM engine** (`kariega-engine/`, :3012, loopback-only):
+  isolated bench ledger (`kariega-engine/db/chain.jsonl`), genesis guard
+  (409 `GENESIS_MISMATCH` on any foreign ledger — the production Epoch-2
+  spine can never be silently extended), empty-hash rejection.
+- **Agent DVR adapter** (`comms-bridge/main.py` `/agent-dvr`, :3021,
+  loopback-only, X-VVU-Token): translates iSpy Agent DVR `{NAME}`/`{UNIX}`
+  webhooks into canonical EdgeEvents; snapshot SHA-256 always computed from
+  the real JPEG bytes on disk; the empty-file hash is rejected fail-closed.
+- **Proof status:** 3/3 isolated proof passes green, `CHAIN INTACT`
+  (0.3–0.45 s per pass), production spine byte-identical before/after every
+  run (`scratch/run_proof_tests.py` — spawns its own test services on
+  private ports with an isolated tmp ledger; every synthetic event tagged
+  `"sim": true`). Wiring guide: `docs/AGENT_DVR_SETUP.md`; release builder:
+  `build_release_zip.sh`.
+
+**January capital plan (close-out):** operational capital comes from
+**private security operators in Gqeberha** (Front 1) — the R1,499 Fixed
+90-Day Shadow Pilot as the wedge, the Surveillance & Farms fleet tier (from
+R1,499/mo) as the recurring base — followed by Struandale industrial
+customers, non-equity profit-share benefactors, and a MoA-gated municipal
+endorsement path. The full self-contained strategy prompt:
+`CAPITAL_RAISING_STRATEGY.md`. Zero equity, prices of record only.
+
 ## Contact and Pre-Order
 
 To book a 90-day pilot, send **Name + Location + what you want monitored**

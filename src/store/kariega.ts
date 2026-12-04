@@ -99,7 +99,7 @@ export const useKariega = create<KariegaStore>((set, get) => ({
         sim: snap.sim === true,
         bootedAt: snap.bootedAt,
         windows: snap.windows,
-        sites: snap.estate,
+        sites: snap.estate ?? [], // fail-closed: a snapshot without an estate renders an empty estate, never a crash
         agents: snap.agents,
         pipeline: snap.pipeline,
         events: snap.events,
@@ -124,7 +124,7 @@ export const useKariega = create<KariegaStore>((set, get) => ({
         sim: snap.sim === true,
         bootedAt: snap.bootedAt,
         windows: snap.windows,
-        sites: snap.estate,
+        sites: snap.estate ?? [],
         agents: snap.agents,
         pipeline: snap.pipeline,
         events: snap.events,
@@ -222,7 +222,8 @@ export const useKariega = create<KariegaStore>((set, get) => ({
 }))
 
 export function estateCounts(sites: Site[]) {
-  const assets = sites.flatMap((s) => s.assets)
+  // fail-closed: a missing/undefined sites array renders zero counts, never a crash
+  const assets = (sites ?? []).flatMap((s) => s.assets ?? [])
   return {
     total: assets.length,
     live: assets.filter((a) => a.state === 'LIVE').length,
@@ -230,6 +231,6 @@ export function estateCounts(sites: Site[]) {
     failClosed: assets.filter((a) => a.state === 'FAIL_CLOSED').length,
     leakActive: assets.filter((a) => a.state === 'LEAK_ACTIVE').length,
     breakerTripped: assets.filter((a) => a.state === 'BREAKER_TRIPPED').length,
-    sensors: assets.flatMap((a) => a.sensors),
+    sensors: assets.flatMap((a) => a.sensors ?? []),
   }
 }

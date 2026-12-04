@@ -105,3 +105,9 @@ github_pat*
 
 # ── chain identity private key (Ed25519 + PQ) — NEVER committed ──────────────
 db/identity-key.json
+
+# ── Python bench hygiene (sentinel pipeline, Engineering Audit Part 2 #5) ────
+__pycache__/
+*.pyc
+# synthetic bench snapshots never ride in a commit (snapshots ship as .gitkeep)
+Kariega/sentinel/snapshots/*.jpg

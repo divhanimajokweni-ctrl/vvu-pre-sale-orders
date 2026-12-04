@@ -59,6 +59,11 @@ mindmap
       whitepaper
       rate card
       evidence pack
+    The Security Sentinel Wing
+      Kariega/sentinel CV pipeline
+      kariega-engine 3012
+      kariega-ingestion 3013
+      Agent DVR adapter 3021
     The Rules
       No-Primitives Law
       fail-closed
@@ -100,6 +105,10 @@ shipped.
 | `VVU_MAP.md` | The map of all twins, the war room, and the SIM mesh (ATLAS, SENTINEL, ORACLE, PIPELINE, and the rest of the family). |
 | `VVU_IP_PROTECTION.md` | **Local-only.** The IP protection dossier. It sits behind the publication firewall until the CIPC provisional is lodged — read it, but it never leaves this house. |
 | `MANIFEST.md` + `RUN_ORDER.md` | What is in the package, and in which order to run it, for the Life-Twin pipeline package. |
+| `CAPITAL_RAISING_STRATEGY.md` | **The January close-out strategy.** A self-contained master prompt covering all four funding fronts — Private Security operators in Gqeberha (Front 1, operational capital), Struandale industrial customers, non-equity profit-share benefactors, and MoA-gated municipal endorsement. Zero equity; prices of record only. |
+| `build_release_zip.sh` | The release builder: packages the sentinel bench deployment while stripping `__pycache__/`, `*.pyc`, `scratch/` and synthetic snapshots, and refuses to ship a non-empty bench ledger. |
+| `docs/AGENT_DVR_SETUP.md` | The Agent DVR wiring guide — webhook URL, X-VVU-Token header, `{NAME}`/`{UNIX}` body macros, verification curls, weapon-weights install. |
+| `docs/SENTINEL_BENCH_README.md` | The bench deployment README that ships inside the sentinel release ZIP as `README.md`. |
 | `DEPLOYMENT_DESIGN.md` | The deployment design — how the Caddy gateway, the console, and the engines face the outside world through one door. |
 | `Final Kariega.zip`, `Final_Kariega_with_Pipe01_VAE_V2.zip`, `kariega-estate-code.zip`, `vvu_preorders_site.zip` | Frozen release artifacts. When we said "this is the version we tested," these are the versions we meant. They do not change. |
 | `Caddyfile` | The single front gate: one exposed port, everything behind it routed by `XTransformPort`. |
@@ -286,7 +295,8 @@ The Kariega Validated Asset Engine: our own small PyTorch brain that learned
 the difference between a healthy pipe and a lying one. Ingest, clean, train,
 validate, serve — `api/` (FastAPI), `mlops/` (the trained VAE,
 `normalizer.pt`, `scalers.json`, `threshold.txt` = 6.1449, `train_vae.py`,
-`serve_vae.py`), `tests/` (13/13 system tests green), `validate/`. Held-out
+`serve_vae.py`), `tests/` (13/13 system tests green), `validate/`, and
+`sentinel/` (the Security Sentinel wing — §11 below). Held-out
 false positives: 0 in 30. When a man from the metro asks "how do you know?",
 the answer is not a slogan — it is this folder.
 
@@ -334,11 +344,41 @@ controls. POPIA-clean: no analytics, no tracking pixels, no phone-home.
 
 ---
 
-## 11. The Storerooms — Everything Else
+## 11. The Security Sentinel Wing — `Kariega/sentinel/` + `kariega-engine/` + `kariega-ingestion/` + `scratch/`
+
+The January wing of the house: the perimeter-security product that turns
+the signed-truth spine into sellable evidence for private security
+operators. `Kariega/sentinel/` holds the dual-stream CV pipeline —
+`detector.py` (Stage-1 D1 sub-stream tracking with homography ground
+velocity, Stage-2 full-res person-crop inspection, loiter / sprint /
+wall-climb / dropped-bag threat states, a fail-closed stream watchdog, and
+honest `WEAPON_MODEL_ABSENT` telemetry when the ONNX weights are not
+installed — it will never fabricate a firearm), `correlator.py` (gate
+reed-switch + vision fusion into `ALERT:CRITICAL_BREACH_CORRELATED`),
+`calibrate_zone.py` + `config/zones.json`, and `tests/test_sentinel_e2e.py`
+(7 tests, real-bytes snapshot hashes, `"sim": true` tags, house endpoints
+defaulted to an unreachable sink so a bare test run can never write a live
+ledger). `kariega-engine/` is the sole WORM writer for the bench chain —
+loopback-locked, X-VVU-Token-guarded, ledger-isolated
+(`kariega-engine/db/chain.jsonl`, never the production Epoch-2 spine), with
+a genesis guard that answers any foreign ledger with 409 `GENESIS_MISMATCH`.
+`kariega-ingestion/` is the honest forwarder. `comms-bridge/main.py` (the
+LOCAL BENCH edition — the cloud Fly.io edition lives in `comms-bridge/app/`;
+never mix the two) carries the `/agent-dvr` adapter: it translates iSpy Agent
+DVR `{NAME}`/`{UNIX}` webhooks into canonical EdgeEvents, hashes the real
+JPEG bytes from disk, and rejects the empty-file SHA-256 fail-closed.
+`scratch/run_proof_tests.py` is the isolation proof: it spawns its own test
+services on private ports with a tmp ledger, runs the 3-pass proof suite,
+and hash-verifies the production spine is byte-identical before and after.
+Status: 3/3 green, `CHAIN INTACT`.
+
+---
+
+## 12. The Storerooms — Everything Else
 
 | Folder | What it keeps |
 |---|---|
-| `docs/` | The programme charter, the M0 baseline report, the Phase 3 water-meter spec, the prospectus draft, the Kariega operator's guide. |
+| `docs/` | The programme charter, the M0 baseline report, the Phase 3 water-meter spec, the prospectus draft, the Kariega operator's guide, `AGENT_DVR_SETUP.md` (Agent DVR wiring) and `SENTINEL_BENCH_README.md` (ships inside the sentinel release ZIP). |
 | `comms-bridge/` | The **deployment bundle** (not a sandbox mini-service): the FastAPI knowledge & edge bridge on :3021 — `POST /event` ingests Node B's compact JSON gate packets and answers with a <200-byte action directive (deterministic rule first, 1 ms, zero hallucination risk), `GET /ask` runs SQLite FTS5 retrieval over the VVU doc corpus (fail-closed: never crashes, never invents prices/PINs, never returns empty) with an optional local 1.5B SLM hook, `GET /map` serves the MapLibre GL offline-first HUD (no Google key), `GET /health` for Fly.io. Dockerfile + `fly.toml` (JNB, auto-stop machines) for the local-laptop / Fly.io split — bulky ZIM/OSM packs stay on-prem (Geofabrik SA extract ~280 MB, not the 89 GB planet dump); only this stateless router goes to the cloud. |
 | `agent-ctx/` | Agent working-notes: operational grid spec, Perry's routes, twin scene designs, neural observatory, ingestion and outreach verticals, the comms-bridge perimeter, the production transition plan. |
 | `marketing/` | The R399 approved poster — and the R350 draft kept beside it deliberately, labelled as a price conflict, so nobody ever prints the wrong price again. That is how a family remembers a scar. |
@@ -355,7 +395,7 @@ controls. POPIA-clean: no analytics, no tracking pixels, no phone-home.
 
 ---
 
-## 12. The Rules of the House (Again, Because They Bear Repeating)
+## 13. The Rules of the House (Again, Because They Bear Repeating)
 
 ```mermaid
 flowchart TD
@@ -369,5 +409,12 @@ flowchart TD
 
 Walk these rooms often enough and you will stop needing the map, cousin. But
 keep the map anyway — a house this full of truth deserves a legend.
+
+**January close-out (the last word of the season):** this caps our
+operation for January. The target for the new year is **Private Security in
+Gqeberha — operational capital** — pilots and leases on the Surveillance &
+farms tier funding the business, with Struandale industry, non-equity
+benefactors, and the municipal aspiration lined up behind it. The house
+sells proof; the proof is green; go and turn it into payroll.
 
 *— Ndumiso Ngcobo, Gqeberha*

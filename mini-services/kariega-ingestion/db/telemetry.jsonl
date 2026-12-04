@@ -64032,3 +64032,14 @@
 {"topic":"kariega/gqeberha/perimeter/CAM-05/telemetry/confidence","value":0.86,"provenance":"SIM","ts":"2026-12-03T17:37:15.152Z","receivedAt":"2026-12-03T17:37:15.153Z"}
 {"topic":"kariega/struandale/hydro/IMSAF-WTR-TANK-001/telemetry/acoustic_db","value":39.3,"unit":"dB","provenance":"SIM","ts":"2026-12-03T17:37:17.282Z","receivedAt":"2026-12-03T17:37:17.283Z"}
 {"topic":"kariega/struandale/hydro/IMSAF-WTR-TANK-001/telemetry/pressure_kpa","value":415,"unit":"kPa","provenance":"SIM","ts":"2026-12-03T17:37:17.282Z","receivedAt":"2026-12-03T17:37:17.283Z"}
+{"topic":"kariega/gqeberha/perimeter/CAM-05/telemetry/confidence","value":0.68,"provenance":"SIM","ts":"2026-12-03T17:37:20.156Z","receivedAt":"2026-12-03T17:37:20.156Z"}
+{"topic":"kariega/struandale/hydro/IMSAF-WTR-TANK-001/telemetry/acoustic_db","value":39.14,"unit":"dB","provenance":"SIM","ts":"2026-12-03T17:37:20.285Z","receivedAt":"2026-12-03T17:37:20.286Z"}
+{"topic":"kariega/struandale/hydro/IMSAF-WTR-TANK-001/telemetry/pressure_kpa","value":405.51,"unit":"kPa","provenance":"SIM","ts":"2026-12-03T17:37:20.285Z","receivedAt":"2026-12-03T17:37:20.286Z"}
+{"topic":"kariega/struandale/hydro/IMSAF-WTR-TANK-001/telemetry/acoustic_db","value":39.37,"unit":"dB","provenance":"SIM","ts":"2026-12-03T17:37:23.289Z","receivedAt":"2026-12-03T17:37:23.290Z"}
+{"topic":"kariega/struandale/hydro/IMSAF-WTR-TANK-001/telemetry/pressure_kpa","value":407.29,"unit":"kPa","provenance":"SIM","ts":"2026-12-03T17:37:23.289Z","receivedAt":"2026-12-03T17:37:23.290Z"}
+{"topic":"kariega/gqeberha/perimeter/CAM-05/telemetry/confidence","value":0.67,"provenance":"SIM","ts":"2026-12-03T17:37:25.159Z","receivedAt":"2026-12-03T17:37:25.160Z"}
+{"topic":"kariega/struandale/hydro/IMSAF-WTR-TANK-001/telemetry/acoustic_db","value":42.19,"unit":"dB","provenance":"SIM","ts":"2026-12-03T17:37:26.294Z","receivedAt":"2026-12-03T17:37:26.295Z"}
+{"topic":"kariega/struandale/hydro/IMSAF-WTR-TANK-001/telemetry/pressure_kpa","value":407.78,"unit":"kPa","provenance":"SIM","ts":"2026-12-03T17:37:26.294Z","receivedAt":"2026-12-03T17:37:26.295Z"}
+{"topic":"kariega/struandale/hydro/IMSAF-WTR-TANK-001/telemetry/acoustic_db","value":44.38,"unit":"dB","provenance":"SIM","ts":"2026-12-03T17:37:29.296Z","receivedAt":"2026-12-03T17:37:29.297Z"}
+{"topic":"kariega/struandale/hydro/IMSAF-WTR-TANK-001/telemetry/pressure_kpa","value":409.38,"unit":"kPa","provenance":"SIM","ts":"2026-12-03T17:37:29.296Z","receivedAt":"2026-12-03T17:37:29.297Z"}
+{"topic":"kariega/gqeberha/perimeter/CAM-05/telemetry/confidence","value":0.69,"provenance":"SIM","ts":"2026-12-03T17:37:30.159Z","receivedAt":"2026-12-03T17:37:30.160Z"}

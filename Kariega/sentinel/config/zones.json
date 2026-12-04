@@ -1,0 +1,101 @@
+{
+  "CAM-01": {
+    "camera_id": "CAM-01",
+    "description": "Kariega Main Perimeter & Gate Entrance",
+    "source_quad": [
+      [
+        200,
+        150
+      ],
+      [
+        1080,
+        150
+      ],
+      [
+        1200,
+        700
+      ],
+      [
+        80,
+        700
+      ]
+    ],
+    "target_quad": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        6.0,
+        0.0
+      ],
+      [
+        6.0,
+        15.0
+      ],
+      [
+        0.0,
+        15.0
+      ]
+    ],
+    "outer_buffer_poly": [
+      [
+        80,
+        150
+      ],
+      [
+        1200,
+        150
+      ],
+      [
+        1280,
+        720
+      ],
+      [
+        0,
+        720
+      ]
+    ],
+    "restricted_gate_poly": [
+      [
+        400,
+        300
+      ],
+      [
+        880,
+        300
+      ],
+      [
+        950,
+        650
+      ],
+      [
+        330,
+        650
+      ]
+    ],
+    "dwell_threshold_s": 10.0,
+    "sprint_threshold_kmh": 12.0,
+    "wall_climb_aspect_ratio_max": 1.25,
+    "wall_climb_sustain_s": 2.0,
+    "dropped_bag_dwell_s": 15.0,
+    "stream_loss_timeout_s": 15.0,
+    "homography_matrix": [
+      [
+        0.007366071428571432,
+        0.0016071428571428571,
+        -1.714285714285716
+      ],
+      [
+        0.0,
+        0.037500000000000006,
+        -5.6250000000000036
+      ],
+      [
+        0.0,
+        0.0005357142857142857,
+        1.0
+      ]
+    ]
+  }
+}
