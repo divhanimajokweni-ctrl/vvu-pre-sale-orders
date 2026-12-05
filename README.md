@@ -225,8 +225,11 @@ assembled locally — and one legend, which follows.
 5. Kariega Epoch 1 Evidence Pack (`vvu-whitepaper-src/`, provenance register + chart plates).
 6. VVU IP Protection Dossier (`VVU_IP_PROTECTION.md`, local-only).
 7. The Workspace Legend (`VVU-LEGEND.md`) — reproduced in full as Appendix A.
-8. SOP v3 — VVU Box v1 Technician Assembly Work-Order & Wiring SOP (`firmware/vvu-box-v1/`).
-9. VVU Box Rev B.1 Engineering-Signed Baseline + Anne Gate Phase 1 — QC-0A Measurement
+8. Appendix B+C+D — The VVU Reasoning Engine
+   (`VVU_APPENDIX_BCD_REASONING_ENGINE.md`): field theory + model
+   justification + the water and private-security reasoning engines.
+9. SOP v3 — VVU Box v1 Technician Assembly Work-Order & Wiring SOP (`firmware/vvu-box-v1/`).
+10. VVU Box Rev B.1 Engineering-Signed Baseline + Anne Gate Phase 1 — QC-0A Measurement
    & Freeze Sheet, batch QC tracker, gate-alert firmware, and n8n workflow
    (`firmware/vvu-box-revb1/`; drawing of record: Doc `VVU-RB1-QC0A-01`).
 

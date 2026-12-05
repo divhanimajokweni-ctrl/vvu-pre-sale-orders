@@ -181,6 +181,16 @@ We set a strict threshold at 6.1449. We tested it on 30 cases it had never seen 
 
 That is why we can sell this to Isuzu, to Water, to a farmer. We don't guess. We prove.
 
+*Full mathematical justification:* **Appendix B+C+D — The VVU Reasoning
+Engine** (`VVU_APPENDIX_BCD_REASONING_ENGINE.md`). The Gaussian shell
+proof behind the 6.1449 threshold (B.1), the vector-operator physics
+layer between pipe and model (B.2), the model map and what each model
+must beat (B.3), the complete Bird St → Struandale E2E construct (B.4),
+the 7 equations that run VVU (B.7), the water reasoning engine —
+time-to-disaster, leak location, money saved, payback (C.1–C.10), and
+the private-security translation of the same engine, people instead of
+water (D.1–D.10). Field Calculus + VAE + WORM = Signed Truth.
+
 ## 6. Pricing — Real Prices
 
 ### Hardware — Once-Off, You Own It

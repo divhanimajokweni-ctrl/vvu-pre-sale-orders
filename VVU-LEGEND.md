@@ -100,6 +100,7 @@ shipped.
 |---|---|
 | `README.md` | The paper of the house — written like an arXiv paper, carrying this legend inside it. Start there if you are new. |
 | `WHITEPAPER.md` | The VVU Whitepaper V2 — the problem, the product, the prices of record (§6), the go-to-market. The economic constitution. |
+| `VVU_APPENDIX_BCD_REASONING_ENGINE.md` | **Appendix B+C+D — the reasoning engine.** The mathematical spine of the house: the Gaussian shell proof behind the frozen 6.1449 VAE threshold, the vector operators (gradient / divergence / curl / Laplacian) that form the physics layer between the pipe and the model, the model map and what each model must beat, the 7 equations that run VVU (Euler → Calculus → Logs → Information Theory → Navier-Stokes → Fourier → Normal), and the water (C.1–C.10) and private-security (D.1–D.10) reasoning engines — every alert must carry *how much, how fast, how long till disaster, how much money*. Field Calculus + VAE + WORM = Signed Truth. |
 | `VVU_PRODUCTS.md` | The two product cards and the sell-router: **VVU Telemetry** (water / farm / factory / software — passive, read-only proof) vs **VVU Net** (WiFi / house / shop / school — FibreTime micro-vouchers, R5/day). |
 | `VVU_RATE_CARD.md` + `VVU_BOARD_TYPES_PRICING.csv` | The rate card and the board-type pricing matrix — the numbers a salesman may speak aloud. |
 | `VVU_MAP.md` | The map of all twins, the war room, and the SIM mesh (ATLAS, SENTINEL, ORACLE, PIPELINE, and the rest of the family). |
